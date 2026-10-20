@@ -133,7 +133,6 @@ function PairingSummaryRow({
     <Link href={detailsHref} push asChild>
       <Pressable className="min-h-14 flex-row items-center gap-2 rounded-xl bg-secondary p-3">
         <Text
-          numberOfLines={1}
           className="shrink-0 basis-1/3 text-sm font-bold text-secondary-foreground"
         >
           {result.key}
@@ -165,7 +164,6 @@ function ValueBadge({ label, muted = false }: { label: string; muted?: boolean }
       )}
     >
       <Text
-        numberOfLines={1}
         className={cn(
           "text-xs font-semibold",
           muted ? "text-muted-foreground" : "text-primary-foreground"
@@ -232,7 +230,7 @@ function ResultRow({
             <StyledImage uri={result.option} className="h-12 w-12 rounded-md" />
           )}
           {!isImage && (
-            <Text selectable numberOfLines={2} className="flex-1 text-sm text-secondary-foreground ml-2">
+            <Text selectable className="flex-1 text-sm text-secondary-foreground ml-2">
               {result.option}
             </Text>
           )}

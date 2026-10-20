@@ -138,7 +138,6 @@ function PairCell({
       style={{ borderCurve: "continuous" }}
     >
       <Text
-        numberOfLines={2}
         className={cn(
           "text-center text-sm font-semibold",
           active ? "text-foreground" : color ? color.text : "text-secondary-foreground"
