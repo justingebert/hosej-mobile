@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Link, Stack, useRouter } from "expo-router";
+import { DarkTheme, DefaultTheme, Link, Stack, ThemeProvider, useRouter } from "expo-router";
 import { useColorScheme } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 import { CircleHelp, User, X } from "lucide-react-native";
@@ -16,6 +16,13 @@ export function RootNavigator() {
   const join = useJoinByCode();
   const scheme = useColorScheme();
   const sheetBackground = scheme === "dark" ? "#0a0a0a" : "#ffffff";
+  // The navigator paints its theme background behind screens while they animate;
+  // without this it is always light and flashes white in dark mode.
+  const baseTheme = scheme === "dark" ? DarkTheme : DefaultTheme;
+  const navigationTheme = {
+    ...baseTheme,
+    colors: { ...baseTheme.colors, background: sheetBackground },
+  };
   const sharedHeaderOptions = {
     headerShown: true,
     headerShadowVisible: false,
@@ -74,54 +81,56 @@ export function RootNavigator() {
   // <Stack.Screen> / <Stack.Protected> children, so the authed group must NOT be
   // wrapped in a custom component (that silently drops the guard).
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: sheetBackground } }}>
-      <Stack.Protected guard={status === "authed"}>
-        <Stack.Screen
-          name="setup-name"
-          options={{
-            ...sharedHeaderOptions,
-            headerTitle: () => <GroupHeaderTitle>Profile</GroupHeaderTitle>,
-            headerBackVisible: false,
-          }}
-        />
-        <Stack.Screen
-          name="index"
-          options={{
-            ...sharedHeaderOptions,
-            headerTitle: () => <GroupHeaderTitle>Groups</GroupHeaderTitle>,
-            headerLeft: () => (
-              <Link href="/help" asChild>
-                <GroupHeaderButton>
-                  <Icon as={CircleHelp} className="size-5" />
-                </GroupHeaderButton>
-              </Link>
-            ),
-            headerRight: () => (
-              <Link href="/settings" asChild>
-                <GroupHeaderButton>
-                  <Icon as={User} className="size-5" />
-                </GroupHeaderButton>
-              </Link>
-            ),
-          }}
-        />
-        <Stack.Screen
-          name="help"
-          options={modalHeaderOptions("Help")}
-        />
-        <Stack.Screen
-          name="settings"
-          options={modalHeaderOptions("Settings")}
-        />
-        <Stack.Screen name="groups/create" options={formSheetOptions} />
-        <Stack.Screen name="groups/join" options={formSheetOptions} />
-        <Stack.Screen name="groups/[groupId]" />
-      </Stack.Protected>
-      <Stack.Protected guard={status !== "authed"}>
-        <Stack.Screen name="login" />
-      </Stack.Protected>
-      {/* Available signed-in or out: the invite deep link must open for new users. */}
-      <Stack.Screen name="join/[code]" />
-    </Stack>
+    <ThemeProvider value={navigationTheme}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: sheetBackground } }}>
+        <Stack.Protected guard={status === "authed"}>
+          <Stack.Screen
+            name="setup-name"
+            options={{
+              ...sharedHeaderOptions,
+              headerTitle: () => <GroupHeaderTitle>Profile</GroupHeaderTitle>,
+              headerBackVisible: false,
+            }}
+          />
+          <Stack.Screen
+            name="index"
+            options={{
+              ...sharedHeaderOptions,
+              headerTitle: () => <GroupHeaderTitle>Groups</GroupHeaderTitle>,
+              headerLeft: () => (
+                <Link href="/help" asChild>
+                  <GroupHeaderButton>
+                    <Icon as={CircleHelp} className="size-5" />
+                  </GroupHeaderButton>
+                </Link>
+              ),
+              headerRight: () => (
+                <Link href="/settings" asChild>
+                  <GroupHeaderButton>
+                    <Icon as={User} className="size-5" />
+                  </GroupHeaderButton>
+                </Link>
+              ),
+            }}
+          />
+          <Stack.Screen
+            name="help"
+            options={modalHeaderOptions("Help")}
+          />
+          <Stack.Screen
+            name="settings"
+            options={modalHeaderOptions("Settings")}
+          />
+          <Stack.Screen name="groups/create" options={formSheetOptions} />
+          <Stack.Screen name="groups/join" options={formSheetOptions} />
+          <Stack.Screen name="groups/[groupId]" />
+        </Stack.Protected>
+        <Stack.Protected guard={status !== "authed"}>
+          <Stack.Screen name="login" />
+        </Stack.Protected>
+        {/* Available signed-in or out: the invite deep link must open for new users. */}
+        <Stack.Screen name="join/[code]" />
+      </Stack>
+    </ThemeProvider>
   );
 }
