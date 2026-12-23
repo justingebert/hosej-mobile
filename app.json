@@ -87,6 +87,12 @@
         "projectId": "340071e6-6513-4537-9a5d-8bb5f5a49a4a"
       }
     },
-    "owner": "justingebert"
+    "owner": "justingebert",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/340071e6-6513-4537-9a5d-8bb5f5a49a4a"
+    }
   }
 }
