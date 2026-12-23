@@ -121,8 +121,22 @@ new RNR components by copying the uniwind source manually.
 - `Button` (`@/components/ui/button`) — real action buttons only. Variants:
   default, destructive, outline, secondary, ghost, link; sizes: default, sm, lg,
   icon. Put a `<Text>` child inside; it picks up the button's text color via
-  context automatically.
+  context automatically. The filled variants are the system's button
+  (`button-surface*.tsx`) stretched behind that label, so `className` is for
+  layout only: a background or border set there does nothing.
 - `Card` (`@/components/ui/card`) + `CardHeader/Title/Description/Content/Footer`.
+
+Native controls (Expo UI: SwiftUI on iOS, Jetpack Compose on Android). Open
+`hosejmobile://kit` to see them all; add new ones there.
+
+- `Segmented` — one choice out of a few short ones, also for tabs in a screen.
+- `Switch`, `Slider` — controlled, no label of their own.
+- `Menu` / `PhotoMenu` — the system's menu on top of any child.
+- `Sheet` — the system's bottom sheet. Plain `ScrollView`/`TextInput` inside; it
+  handles the keyboard, the bottom inset and Android's back button itself. Give
+  it a `height` when its content scrolls.
+- Wrap anything new in `NativeHost`, not Expo UI's `Host`: it swaps Android's
+  wallpaper colors for the app's.
 
 Conventions:
 - react-native `Text` → ui `Text` everywhere.

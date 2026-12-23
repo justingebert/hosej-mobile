@@ -1,6 +1,5 @@
 import { forwardRef, useImperativeHandle, useState } from "react";
-import { useWindowDimensions, View } from "react-native";
-import { BottomSheetScrollView, BottomSheetTextInput } from "@gorhom/bottom-sheet";
+import { ScrollView, TextInput, useWindowDimensions, View } from "react-native";
 import { Plus, Trash2 } from "lucide-react-native";
 import { useCSSVariable } from "uniwind";
 import { Button } from "@/components/ui/button";
@@ -61,12 +60,7 @@ export const JukeboxSettingsSheet = forwardRef<JukeboxSettingsSheetRef, Props>(
     return (
       // Names + a 4-row day grid fill the screen, so this one runs full-height
       // and scrolls inside.
-      <Sheet
-        ref={modalRef}
-        fullHeight
-        onDismiss={onDismiss}
-        android_keyboardInputMode="adjustResize"
-      >
+      <Sheet ref={modalRef} fullHeight onDismiss={onDismiss}>
         <SheetBody key={openKey} commitRef={commitRef} onClose={dismiss} {...props} />
       </Sheet>
     );
@@ -84,7 +78,7 @@ function SheetBody({
   const [days, setDays] = useState<number[]>(settings.activationDays);
   const [error, setError] = useState<string | null>(null);
 
-  // BottomSheetTextInput is a third-party component, so uniwind's className
+  // TextInput is a third-party component, so uniwind's className
   // doesn't reach it — style it from the theme variables instead.
   const foreground = useCSSVariable("--color-foreground") as string;
   const border = useCSSVariable("--color-border") as string;
@@ -164,7 +158,7 @@ function SheetBody({
     <>
       <FeatureSheetHeader title="Jukebox Settings" onClose={onClose} />
 
-      <BottomSheetScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 8 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 8 }}>
         <Text className="text-foreground">Jukeboxes</Text>
         <Text variant="muted" className="text-sm">
           Up to {MAX_JUKEBOXES} diffrent themes can run side by side each cycle. For example: Most Listened, Recommended, ...
@@ -173,9 +167,7 @@ function SheetBody({
         <View className="gap-2 pt-1">
           {names.map((name, index) => (
             <View key={index} className="flex-row items-center gap-2">
-              {/* Must be gorhom's input, not react-native's: only this one tells
-                  the sheet to lift when the keyboard opens. */}
-              <BottomSheetTextInput
+              <TextInput
                 value={name}
                 onChangeText={(value) => rename(index, value)}
                 editable={canEdit}
@@ -260,7 +252,7 @@ function SheetBody({
         </Text>
 
         {canEdit ? null : <ReadOnlyNote />}
-      </BottomSheetScrollView>
+      </ScrollView>
 
       {error ? <Text className="text-sm text-destructive">{error}</Text> : null}
 

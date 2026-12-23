@@ -9,9 +9,9 @@ import {
   ActivityIndicator,
   Linking,
   Pressable,
+  TextInput,
   View,
 } from "react-native";
-import { BottomSheetTextInput } from "@gorhom/bottom-sheet";
 import { Image } from "expo-image";
 import * as WebBrowser from "expo-web-browser";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -274,13 +274,7 @@ const LostAccountModal = forwardRef<LostAccountModalHandle, {
   };
 
   return (
-    <Sheet
-      ref={modalRef}
-      onDismiss={reset}
-      keyboardBehavior="interactive"
-      keyboardBlurBehavior="restore"
-      android_keyboardInputMode="adjustResize"
-    >
+    <Sheet ref={modalRef} onDismiss={reset}>
       <View className="gap-1">
         <Text variant="h3">Lost your account?</Text>
         <Text className="text-sm text-muted-foreground">
@@ -300,7 +294,7 @@ const LostAccountModal = forwardRef<LostAccountModalHandle, {
         </Text>
       </View>
 
-      <BottomSheetTextInput
+      <TextInput
         autoCapitalize="none"
         autoCorrect={false}
         spellCheck={false}

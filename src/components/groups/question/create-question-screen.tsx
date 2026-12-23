@@ -4,7 +4,7 @@ import { Pressable, TextInput, View, type TextInputInstance } from "react-native
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { ArrowLeftRight, List, ListChecks, type LucideIcon, Plus, Star, Trash, Type, Users } from "lucide-react-native";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { Icon } from "@/components/ui/icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
@@ -297,8 +297,7 @@ export function CreateQuestionScreen() {
           ) : null}
 
           {MULTISELECT_TYPES.includes(type) ? (
-            <Pressable
-              onPress={() => setMultiSelect((prev) => !prev)}
+            <View
               className={`flex-row items-center justify-between gap-3 rounded-2xl border px-5 py-3 ${
                 multiSelect ? "border-primary bg-primary/10" : "border-border bg-card"
               }`}
@@ -308,8 +307,8 @@ export function CreateQuestionScreen() {
                 <Icon as={ListChecks} className="size-5 text-foreground" />
                 <Text className="font-semibold text-foreground">Allow multiple answers</Text>
               </View>
-              <Checkbox checked={multiSelect} onCheckedChange={setMultiSelect} />
-            </Pressable>
+              <Switch value={multiSelect} onValueChange={setMultiSelect} />
+            </View>
           ) : null}
 
           {type === QuestionType.Pairing && pairing ? (

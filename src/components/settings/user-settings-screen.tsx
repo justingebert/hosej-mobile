@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Alert, Linking, Switch, View } from "react-native";
+import { Alert, Linking, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import Toast from "react-native-toast-message";
 import { Check, Copy, Trash2 } from "lucide-react-native";
 import { AvatarPicker } from "@/components/ui/avatar-picker";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
 import { Segmented } from "@/components/ui/segmented";
 import { ErrorCard } from "@/components/ui/error-card";

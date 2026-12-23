@@ -10,8 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorCard } from "@/components/ui/error-card";
 import { Screen } from "@/components/ui/screen";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Text } from "@/components/ui/text";
+import { Segmented } from "@/components/ui/segmented";
 import { JukeboxSearch } from "./jukebox-search";
 import { JukeboxSongList } from "./jukebox-song-list";
 import type { JukeboxDTO } from "@/lib/api/types/jukebox";
@@ -125,15 +124,15 @@ function JukeboxTabs({
   onSelect: (jukeboxId: string) => void;
 }) {
   return (
-    <Tabs value={activeId} onValueChange={onSelect}>
-      <TabsList>
-        {jukeboxes.map((jukebox, index) => (
-          <TabsTrigger key={jukebox._id} value={jukebox._id} className="flex-1">
-            <Text>{jukebox.title ?? `Jukebox ${index + 1}`}</Text>
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    </Tabs>
+    <Segmented
+      stretch
+      options={jukeboxes.map((jukebox, index) => ({
+        label: jukebox.title ?? `Jukebox ${index + 1}`,
+        value: jukebox._id,
+      }))}
+      value={activeId}
+      onChange={onSelect}
+    />
   );
 }
 

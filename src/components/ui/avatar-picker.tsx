@@ -1,17 +1,14 @@
-import { useRef } from "react";
 import { ActivityIndicator, View } from "react-native";
-import { HapticPressable } from "@/components/ui/haptic-pressable";
-import * as ImagePicker from "expo-image-picker";
-import { Camera, ImagePlus, Pencil, Trash2, type LucideIcon } from "lucide-react-native";
+import type { ImagePickerOptions } from "expo-image-picker";
+import { Pencil } from "lucide-react-native";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
-import { Sheet, type SheetHandle } from "@/components/ui/sheet";
+import { PhotoMenu } from "@/components/ui/photo-menu";
 import { Text } from "@/components/ui/text";
-import { cn } from "@/lib/utils";
 import type { PickedImage } from "@/lib/api/upload";
 
 // Square crop, modest quality — same shape the avatar upload has always used.
-const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
+const PICKER_OPTIONS: ImagePickerOptions = {
   mediaTypes: ["images"],
   allowsEditing: true, // iOS presents a square crop; aspect is Android-only.
   aspect: [1, 1],
@@ -33,11 +30,8 @@ type AvatarPickerProps = {
 };
 
 /**
- * Presentational avatar with an edit badge. Tapping it opens a gorhom bottom
- * sheet (Take Photo / Choose Photo / Remove). It owns the OS pickers and
- * permission prompts but does no network — the parent decides what to do with
- * the asset (upload now, or stage it). Permissions are requested on tap, never
- * at launch.
+ * Avatar with an edit badge; tapping it opens the photo menu. Does no network:
+ * the parent decides what to do with the photo (upload now, or stage it).
  */
 export function AvatarPicker({
   imageUri,
@@ -48,96 +42,30 @@ export function AvatarPicker({
   onPick,
   onRemove,
 }: AvatarPickerProps) {
-  const sheetRef = useRef<SheetHandle>(null);
-
-  const handleResult = (result: ImagePicker.ImagePickerResult) => {
-    if (result.canceled) return;
-    const asset = result.assets[0];
-    onPick({ uri: asset.uri, mimeType: asset.mimeType, fileName: asset.fileName });
-  };
-
-  const takePhoto = async () => {
-    sheetRef.current?.dismiss();
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) return;
-    handleResult(await ImagePicker.launchCameraAsync(PICKER_OPTIONS));
-  };
-
-  const choosePhoto = async () => {
-    sheetRef.current?.dismiss();
-    handleResult(await ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS));
-  };
-
-  const removePhoto = () => {
-    sheetRef.current?.dismiss();
-    onRemove();
-  };
-
   return (
-    <>
-      <HapticPressable
-        haptic="light"
-        className="relative self-center"
-        disabled={busy}
-        onPress={() => sheetRef.current?.present()}
-      >
-        <Avatar alt={alt} className={className}>
-          {imageUri ? <AvatarImage source={{ uri: imageUri }} /> : null}
-          <AvatarFallback>
-            <Text className="text-2xl font-bold text-foreground">{initial}</Text>
-          </AvatarFallback>
-        </Avatar>
-        {busy ? (
-          <View className="absolute inset-0 items-center justify-center rounded-full bg-black/40">
-            <ActivityIndicator color="#fff" />
-          </View>
-        ) : (
-          <View className="absolute bottom-0 right-0 rounded-full border-2 border-background bg-primary p-1.5">
-            <Icon as={Pencil} className="size-3.5 text-primary-foreground" />
-          </View>
-        )}
-      </HapticPressable>
-
-      <Sheet ref={sheetRef} className="gap-3">
-        <View className="overflow-hidden rounded-2xl bg-card">
-          <SheetAction icon={Camera} label="Take Photo" onPress={takePhoto} />
-          <View className="h-px bg-border" />
-          <SheetAction icon={ImagePlus} label="Choose Photo" onPress={choosePhoto} />
-          {imageUri ? (
-            <>
-              <View className="h-px bg-border" />
-              <SheetAction icon={Trash2} label="Remove Photo" destructive onPress={removePhoto} />
-            </>
-          ) : null}
+    <PhotoMenu
+      label={alt}
+      options={PICKER_OPTIONS}
+      onPick={onPick}
+      onRemove={imageUri ? onRemove : undefined}
+      disabled={busy}
+      className="self-center"
+    >
+      <Avatar alt={alt} className={className}>
+        {imageUri ? <AvatarImage source={{ uri: imageUri }} /> : null}
+        <AvatarFallback>
+          <Text className="text-2xl font-bold text-foreground">{initial}</Text>
+        </AvatarFallback>
+      </Avatar>
+      {busy ? (
+        <View className="absolute inset-0 items-center justify-center rounded-full bg-black/40">
+          <ActivityIndicator color="#fff" />
         </View>
-        <HapticPressable
-          className="items-center rounded-2xl bg-card p-4 active:opacity-70"
-          onPress={() => sheetRef.current?.dismiss()}
-        >
-          <Text className="font-semibold text-foreground">Cancel</Text>
-        </HapticPressable>
-      </Sheet>
-    </>
-  );
-}
-
-function SheetAction({
-  icon,
-  label,
-  destructive,
-  onPress,
-}: {
-  icon: LucideIcon;
-  label: string;
-  destructive?: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <HapticPressable className="flex-row items-center gap-3 p-4 active:bg-muted" onPress={onPress}>
-      <Icon as={icon} className={cn("size-5", destructive ? "text-destructive" : "text-foreground")} />
-      <Text className={cn("text-base", destructive ? "text-destructive" : "text-foreground")}>
-        {label}
-      </Text>
-    </HapticPressable>
+      ) : (
+        <View className="absolute bottom-0 right-0 rounded-full border-2 border-background bg-primary p-1.5">
+          <Icon as={Pencil} className="size-3.5 text-primary-foreground" />
+        </View>
+      )}
+    </PhotoMenu>
   );
 }

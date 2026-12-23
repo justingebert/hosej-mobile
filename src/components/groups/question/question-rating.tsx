@@ -66,11 +66,13 @@ export const QuestionRating = forwardRef<
             <Button
               key={r.value}
               variant={selected ? "default" : "secondary"}
-              className="h-20 flex-1 flex-col gap-1"
+              className="h-20 flex-1 px-0"
               onPress={() => onRate(r.value)}
             >
-              <Text className="text-3xl">{r.emoji}</Text>
-              <Text className="text-xs font-bold">{counts[r.value]}</Text>
+              <View className="items-center gap-1">
+                <Text className="text-3xl">{r.emoji}</Text>
+                <Text className="text-xs font-bold">{counts[r.value]}</Text>
+              </View>
             </Button>
           );
         })}

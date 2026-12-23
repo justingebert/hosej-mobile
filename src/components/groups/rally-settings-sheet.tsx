@@ -1,6 +1,5 @@
 import { forwardRef, useImperativeHandle, useState } from "react";
-import { useWindowDimensions, View } from "react-native";
-import { BottomSheetTextInput } from "@gorhom/bottom-sheet";
+import { TextInput, useWindowDimensions, View } from "react-native";
 import { useCSSVariable } from "uniwind";
 import { Segmented } from "@/components/ui/segmented";
 import { Sheet } from "@/components/ui/sheet";
@@ -19,10 +18,7 @@ import type { GroupRalliesFeatureDTO } from "@/lib/api/types/group";
 
 const MAX_RALLY_GAP_DAYS = 90;
 
-// A gorhom text input pads a *dynamically* sized sheet with dead space below the
-// content, which parked the actions well above the other feature sheets'. Fixing
-// the height side-steps it and lines all three footers up; the body grows to
-// fill, so the actions stay pinned at the bottom.
+// Fixed, so there is air between the fields and the actions at the bottom.
 const SHEET_HEIGHT = 440;
 
 type Settings = GroupRalliesFeatureDTO["settings"];
@@ -44,7 +40,7 @@ export const RallySettingsSheet = forwardRef<RallySettingsSheetRef, Props>(
     useImperativeHandle(ref, () => ({ present }), [present]);
 
     return (
-      <Sheet ref={modalRef} snapPoint={sheetHeight} onDismiss={onDismiss}>
+      <Sheet ref={modalRef} height={sheetHeight} onDismiss={onDismiss}>
         <SheetBody key={openKey} commitRef={commitRef} onClose={dismiss} {...props} />
       </Sheet>
     );
@@ -63,8 +59,6 @@ function SheetBody({
   // only has to be valid at commit time, where it's clamped to the server's range.
   const [gapText, setGapText] = useState(String(settings.rallyGapDays));
 
-  // BottomSheetTextInput is a third-party component, so uniwind's className
-  // doesn't reach it — style it from the theme variables instead.
   const foreground = useCSSVariable("--color-foreground") as string;
   const border = useCSSVariable("--color-border") as string;
   const card = useCSSVariable("--color-card") as string;
@@ -115,7 +109,7 @@ function SheetBody({
         <View className="gap-2">
           <Text className="text-foreground">Break between rallies</Text>
           <View className="flex-row items-center gap-3">
-            <BottomSheetTextInput
+            <TextInput
               value={gapText}
               onChangeText={setGapText}
               editable={canEdit}

@@ -1,6 +1,5 @@
 import { forwardRef, useImperativeHandle, useState } from "react";
-import { Alert, View } from "react-native";
-import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
+import { Alert, ScrollView, View } from "react-native";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
@@ -77,7 +76,7 @@ function SheetBody({
     <>
       <FeatureSheetHeader title="Question Settings" onClose={onClose} />
 
-      <BottomSheetScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 8 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 8 }}>
         <Text className="text-foreground">Questions per day</Text>
         <Segmented
           stretch
@@ -96,7 +95,7 @@ function SheetBody({
         <PackList groupId={groupId} canEdit={canEdit} />
 
         {canEdit ? null : <ReadOnlyNote />}
-      </BottomSheetScrollView>
+      </ScrollView>
 
       <FeatureSheetActions canEdit={canEdit} onClose={cancel} onSave={save} />
     </>

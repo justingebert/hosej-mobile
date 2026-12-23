@@ -1,7 +1,7 @@
 import { Pressable, TextInput, View } from "react-native";
 import { Plus, Trash } from "lucide-react-native";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import {
@@ -106,8 +106,7 @@ function ToggleRow({
   onCheckedChange: (next: boolean) => void;
 }) {
   return (
-    <Pressable
-      onPress={() => onCheckedChange(!checked)}
+    <View
       className={`flex-row items-center justify-between gap-3 rounded-2xl border px-5 py-3 ${
         checked ? "border-primary bg-primary/10" : "border-border bg-card"
       }`}
@@ -119,8 +118,8 @@ function ToggleRow({
           <Text className="text-xs text-muted-foreground">{description}</Text>
         ) : null}
       </View>
-      <Checkbox checked={checked} onCheckedChange={onCheckedChange} />
-    </Pressable>
+      <Switch value={checked} onValueChange={onCheckedChange} />
+    </View>
   );
 }
 

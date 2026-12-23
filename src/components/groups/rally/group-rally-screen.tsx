@@ -6,7 +6,7 @@ import { ChatComposer } from "@/components/chat/chat";
 import { ErrorCard } from "@/components/ui/error-card";
 import { Screen } from "@/components/ui/screen";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Segmented } from "@/components/ui/segmented";
 import { Text } from "@/components/ui/text";
 import { useMarkFeatureSeen } from "@/lib/api/activity";
 import { useActiveRallies } from "@/lib/api/rally";
@@ -74,18 +74,15 @@ export function GroupRallyScreen() {
           {/* A group can run several concurrent rallies; one is the default. */}
           {loadedRally && rallies.length > 1 ? (
             <View className="bg-background px-4 py-2">
-              <Tabs
+              <Segmented
+                stretch
+                options={rallies.map((rally, index) => ({
+                  label: `Rally ${index + 1}`,
+                  value: rally._id,
+                }))}
                 value={loadedRally._id}
-                onValueChange={setSelectedId}
-              >
-                <TabsList>
-                  {rallies.map((rally, index) => (
-                    <TabsTrigger key={rally._id} value={rally._id} className="flex-1">
-                      <Text>{`Rally ${index + 1}`}</Text>
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-              </Tabs>
+                onChange={setSelectedId}
+              />
             </View>
           ) : null}
 
