@@ -7,4 +7,7 @@ function devApiUrlFromExpoHost(): string {
   return `http://${host}:${DEV_API_PORT}`;
 }
 
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? devApiUrlFromExpoHost();
+// Release builds and over-the-air updates must never fall back to a dev machine.
+export const API_URL =
+  process.env.EXPO_PUBLIC_API_URL ??
+  (__DEV__ ? devApiUrlFromExpoHost() : "https://www.hosej.app");
