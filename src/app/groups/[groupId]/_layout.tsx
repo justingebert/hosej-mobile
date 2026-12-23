@@ -27,7 +27,7 @@ export default function GroupLayout() {
     headerTitle: () => <GroupHeaderTitle>{title}</GroupHeaderTitle>,
     headerBackVisible: false,
     headerLeft: () => (
-      <GroupHeaderButton onPress={router.back}>
+      <GroupHeaderButton onPress={() => router.back()}>
         <Icon as={ArrowLeft} className="size-5" />
       </GroupHeaderButton>
     ),
@@ -37,7 +37,7 @@ export default function GroupLayout() {
     presentation: "modal" as const,
     headerTitle: () => <GroupHeaderTitle>{title}</GroupHeaderTitle>,
     headerRight: () => (
-      <GroupHeaderButton onPress={router.back}>
+      <GroupHeaderButton onPress={() => router.back()}>
         <Icon as={X} className="size-5" />
       </GroupHeaderButton>
     ),

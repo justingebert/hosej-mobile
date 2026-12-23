@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useGroupId } from "@/lib/group-id";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, TextInput, View, type TextInputInstance } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { ArrowLeftRight, List, ListChecks, type LucideIcon, Plus, Star, Trash, Type, Users } from "lucide-react-native";
 import { Button } from "@/components/ui/button";
@@ -68,7 +68,7 @@ export function CreateQuestionScreen() {
   const [options, setOptions] = useState<string[]>(["", ""]);
   const [multiSelect, setMultiSelect] = useState(false);
   const [pairing, setPairing] = useState<PairingConfig | null>(null);
-  const optionInputRefs = useRef<(TextInput | null)[]>([]);
+  const optionInputRefs = useRef<(TextInputInstance | null)[]>([]);
   const pendingOptionFocusIndex = useRef<number | null>(null);
 
   const members = group?.members ?? [];

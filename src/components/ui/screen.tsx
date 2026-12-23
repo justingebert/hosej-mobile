@@ -1,5 +1,5 @@
 import { forwardRef, type ReactNode } from "react";
-import { RefreshControl, ScrollView } from "react-native";
+import { RefreshControl, ScrollView, type ScrollViewInstance } from "react-native";
 
 type ScreenProps = {
   children: ReactNode;
@@ -17,7 +17,7 @@ type ScreenProps = {
  * content insets, and optional pull-to-refresh. Use this instead of hand-rolling
  * a ScrollView + RefreshControl in every screen.
  */
-export const Screen = forwardRef<ScrollView, ScreenProps>(function Screen(
+export const Screen = forwardRef<ScrollViewInstance, ScreenProps>(function Screen(
   {
     children,
     onRefresh,

@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
-import { useHeaderHeight } from "@react-navigation/elements";
+import { KeyboardAvoidingView, Platform, ScrollView, View, type ScrollViewInstance } from "react-native";
+import { useHeaderHeight } from "expo-router/react-navigation";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChatComposer } from "@/components/chat/chat";
 import { ErrorCard } from "@/components/ui/error-card";
@@ -35,7 +35,7 @@ export function GroupRallyScreen() {
   // measures relative to its parent — so it must offset by the header height,
   // otherwise the composer hides behind the keyboard.
   const headerHeight = useHeaderHeight();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const groupId = useGroupId();
   useMarkFeatureSeen(groupId, "rally");
   const { user } = useAuth();

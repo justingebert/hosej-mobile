@@ -21,6 +21,7 @@
       }
     },
     "android": {
+      "package": "app.hosej",
       "icon": "./assets/images/app-icon-light.png",
       "predictiveBackGestureEnabled": false
     },

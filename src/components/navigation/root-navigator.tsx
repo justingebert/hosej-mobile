@@ -29,7 +29,7 @@ export function RootNavigator() {
     headerTitle: () => <GroupHeaderTitle>{title}</GroupHeaderTitle>,
     headerBackVisible: false,
     headerRight: () => (
-      <GroupHeaderButton onPress={router.back}>
+      <GroupHeaderButton onPress={() => router.back()}>
         <Icon as={X} className="size-5" />
       </GroupHeaderButton>
     ),
