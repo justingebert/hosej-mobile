@@ -1,4 +1,4 @@
-import { type Href, Stack, useGlobalSearchParams, useRouter } from "expo-router";
+import { type Href, Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useColorScheme } from "react-native";
 
 import { GroupHeaderButton, GroupHeaderTitle } from "@/components/groups/group-header";
@@ -11,7 +11,9 @@ import { Text } from "@/components/ui/text";
 export default function GroupLayout() {
   const router = useRouter();
   const scheme = useColorScheme();
-  const { groupId } = useGlobalSearchParams<{ groupId: string }>();
+  // Local, not global: the global params lose `groupId` as soon as a link (e.g. an
+  // invite) opens another route while this group is still mounted underneath.
+  const { groupId } = useLocalSearchParams<{ groupId: string }>();
   const { data: group } = useGroup(groupId);
   const headerBackground = scheme === "dark" ? "#0a0a0a" : "#ffffff";
   const sharedHeaderOptions = {
