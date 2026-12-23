@@ -161,10 +161,10 @@ export function GroupHistoryScreen() {
               <View className="py-4">
                 <Skeleton className="h-10 w-full rounded-md" />
               </View>
-            ) : null
+            ) : undefined
           }
           refreshControl={
-            <RefreshControl refreshing={isRefetching && !isFetchingNextPage} onRefresh={refetch} />
+            <RefreshControl refreshing={isRefetching && !isFetchingNextPage} onRefresh={() => void refetch()} />
           }
         />
       )}

@@ -18,7 +18,7 @@ Sentry.init({
 });
 
 export const unstable_settings = {
-  initialRouteName: "index",
+  anchor: "index",
 };
 
 SplashScreen.preventAutoHideAsync().catch(() => {});

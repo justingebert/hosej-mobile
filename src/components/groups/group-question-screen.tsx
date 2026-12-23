@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useGroupId } from "@/lib/group-id";
-import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, View, type ScrollViewInstance } from "react-native";
 import { useActiveQuestions, useVoteOnQuestion } from "@/lib/api/questions";
 import { useMarkFeatureSeen } from "@/lib/api/activity";
 import { QuestionTabContent } from "@/components/groups/question/question-tab-content";
@@ -18,7 +18,7 @@ import {
 import { QuestionSubmitButton } from "@/components/groups/question/question-submit-button";
 import { ChatComposer } from "@/components/chat/chat";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useHeaderHeight } from "@react-navigation/elements";
+import { useHeaderHeight } from "expo-router/react-navigation";
 
 export function GroupQuestionScreen() {
   const insets = useSafeAreaInsets();
@@ -26,7 +26,7 @@ export function GroupQuestionScreen() {
   // measures relative to its parent — so it must offset by the header height,
   // otherwise the composer hides behind the keyboard.
   const headerHeight = useHeaderHeight();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const groupId = useGroupId();
   useMarkFeatureSeen(groupId, "question");
   const {
