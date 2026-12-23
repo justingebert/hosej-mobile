@@ -3,7 +3,6 @@ import { StatusBar } from "expo-status-bar";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
-import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import {
   SafeAreaProvider,
   initialWindowMetrics,
@@ -21,15 +20,13 @@ export function AppProviders({ children }: { children: ReactNode }) {
       <KeyboardProvider>
         <SafeAreaProvider initialMetrics={initialWindowMetrics}>
           <QueryClientProvider client={queryClient}>
-            <BottomSheetModalProvider>
-              <AuthProvider>
-                <PushBridge />
-                <HeartbeatBridge />
-                {children}
-              </AuthProvider>
-              <StatusBar style="auto" />
-              <Toast config={toastConfig} topOffset={60} />
-            </BottomSheetModalProvider>
+            <AuthProvider>
+              <PushBridge />
+              <HeartbeatBridge />
+              {children}
+            </AuthProvider>
+            <StatusBar style="auto" />
+            <Toast config={toastConfig} topOffset={60} />
           </QueryClientProvider>
         </SafeAreaProvider>
       </KeyboardProvider>

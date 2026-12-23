@@ -4,8 +4,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Pressable, useWindowDimensions, View } from "react-native";
-import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
+import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { Check } from "lucide-react-native";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -50,7 +49,7 @@ export const GroupHistoryFilterSheet = forwardRef<GroupHistoryFilterSheetRef, Pr
   const dismiss = () => modalRef.current?.dismiss();
 
   return (
-    <Sheet ref={modalRef} snapPoint={sheetHeight}>
+    <Sheet ref={modalRef} height={sheetHeight}>
       <SheetBody key={openKey} onClose={dismiss} {...props} />
     </Sheet>
   );
@@ -81,7 +80,7 @@ function SheetBody({
     <>
       <Text variant="large">Filters</Text>
 
-      <BottomSheetScrollView style={{ flex: 1 }}>
+      <ScrollView style={{ flex: 1 }}>
         <Text variant="muted" className="mb-2">
           Type
         </Text>
@@ -113,7 +112,7 @@ function SheetBody({
             ))}
           </View>
         )}
-      </BottomSheetScrollView>
+      </ScrollView>
 
       <View className="flex-row gap-3 pt-1">
         <Button

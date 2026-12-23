@@ -2,117 +2,129 @@ import { TextClassContext } from "@/components/ui/text";
 import { haptics, type HapticStyle } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
-import { Platform, Pressable, type GestureResponderEvent } from "react-native";
+import { Children, isValidElement, type ReactNode } from "react";
+import { Pressable, View, type ViewProps } from "react-native";
+import { ButtonSurface } from "./button-surface";
 
-const buttonVariants = cva(
-  cn(
-    "group shrink-0 flex-row items-center justify-center gap-2 rounded-md shadow-none",
-    Platform.select({
-      web: "focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive whitespace-nowrap outline-none transition-all focus-visible:ring-[3px] disabled:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
-    })
-  ),
-  {
-    variants: {
-      variant: {
-        default: cn(
-          "bg-primary active:bg-primary/90 shadow-sm shadow-black/5",
-          Platform.select({ web: "hover:bg-primary/90" })
-        ),
-        destructive: cn(
-          "bg-destructive active:bg-destructive/90 dark:bg-destructive/60 shadow-sm shadow-black/5",
-          Platform.select({
-            web: "hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
-          })
-        ),
-        outline: cn(
-          "border-border bg-background active:bg-accent dark:bg-input/30 dark:border-input dark:active:bg-input/50 border shadow-sm shadow-black/5",
-          Platform.select({
-            web: "hover:bg-accent dark:hover:bg-input/50",
-          })
-        ),
-        secondary: cn(
-          "bg-secondary active:bg-secondary/80 shadow-sm shadow-black/5",
-          Platform.select({ web: "hover:bg-secondary/80" })
-        ),
-        ghost: cn(
-          "active:bg-accent dark:active:bg-accent/50",
-          Platform.select({ web: "hover:bg-accent dark:hover:bg-accent/50" })
-        ),
-        link: "",
-      },
-      size: {
-        default: cn("h-10 px-4 py-2 sm:h-9", Platform.select({ web: "has-[>svg]:px-3" })),
-        sm: cn("h-9 gap-1.5 rounded-md px-3 sm:h-8", Platform.select({ web: "has-[>svg]:px-2.5" })),
-        lg: cn("h-11 rounded-md px-6 sm:h-10", Platform.select({ web: "has-[>svg]:px-4" })),
-        icon: "h-10 w-10 sm:h-9 sm:w-9",
-      },
+const buttonVariants = cva("shrink-0 flex-row items-center justify-center gap-2", {
+  variants: {
+    size: {
+      default: "h-11 px-5",
+      sm: "h-9 gap-1.5 px-4",
+      lg: "h-[50px] px-6",
+      icon: "h-10 w-10",
     },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
-    },
-  }
-);
+  },
+  defaultVariants: { size: "default" },
+});
 
-const buttonTextVariants = cva(
-  cn(
-    "text-foreground text-sm font-medium",
-    Platform.select({ web: "pointer-events-none transition-colors" })
-  ),
-  {
-    variants: {
-      variant: {
-        default: "text-primary-foreground",
-        destructive: "text-white",
-        outline: cn(
-          "group-active:text-accent-foreground",
-          Platform.select({ web: "group-hover:text-accent-foreground" })
-        ),
-        secondary: "text-secondary-foreground",
-        ghost: "group-active:text-accent-foreground",
-        link: cn(
-          "text-primary group-active:underline",
-          Platform.select({ web: "underline-offset-4 hover:underline group-hover:underline" })
-        ),
-      },
-      size: {
-        default: "",
-        sm: "",
-        lg: "",
-        icon: "",
-      },
+const buttonTextVariants = cva("font-medium", {
+  variants: {
+    variant: {
+      default: "text-primary-foreground",
+      destructive: "text-white",
+      outline: "text-foreground",
+      secondary: "text-secondary-foreground",
+      ghost: "text-foreground",
+      link: "text-primary",
     },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
+    size: {
+      default: "text-base",
+      sm: "text-sm",
+      lg: "text-base",
+      icon: "text-base",
     },
-  }
-);
+  },
+  defaultVariants: { variant: "default", size: "default" },
+});
 
-type ButtonProps = React.ComponentProps<typeof Pressable> &
-  React.RefAttributes<typeof Pressable> &
-  VariantProps<typeof buttonVariants> & {
+type ButtonProps = Omit<ViewProps, "children"> &
+  VariantProps<typeof buttonTextVariants> & {
+    children?: ReactNode;
+    disabled?: boolean;
+    onPress?: () => void;
     /** Haptic fired on press. Defaults to "light"; pass false to disable. */
     haptic?: HapticStyle | false;
   };
 
-function Button({ className, variant, size, haptic = "light", onPress, ...props }: ButtonProps) {
-  function handlePress(event: GestureResponderEvent) {
+/**
+ * The system's own button (Liquid Glass on iOS, Material on Android) with a
+ * React Native label on top. React Native decides the size, so `className`
+ * works for layout (`flex-1`, `h-20`), while colour and shape are the system's.
+ *
+ * `ghost` and `link` have no background to be native about; they are plain
+ * pressable text.
+ */
+function Button({
+  className,
+  variant,
+  size,
+  haptic = "light",
+  disabled = false,
+  onPress,
+  children,
+  accessibilityLabel,
+  ...props
+}: ButtonProps) {
+  function handlePress() {
     if (haptic) haptics[haptic]();
-    onPress?.(event);
+    onPress?.();
+  }
+
+  const layout = cn(buttonVariants({ size }), className);
+
+  if (variant === "ghost" || variant === "link") {
+    return (
+      <TextClassContext.Provider value={buttonTextVariants({ variant, size })}>
+        <Pressable
+          {...props}
+          className={cn(layout, "active:opacity-50", disabled && "opacity-50")}
+          role="button"
+          accessibilityLabel={accessibilityLabel}
+          disabled={disabled}
+          onPress={handlePress}
+        >
+          {children}
+        </Pressable>
+      </TextClassContext.Provider>
+    );
   }
 
   return (
-    <TextClassContext.Provider value={buttonTextVariants({ variant, size })}>
-      <Pressable
-        className={cn(props.disabled && "opacity-50", buttonVariants({ variant, size }), className)}
-        role="button"
-        onPress={handlePress}
-        {...props}
-      />
+    <TextClassContext.Provider
+      value={cn(buttonTextVariants({ variant, size }), disabled && "text-muted-foreground")}
+    >
+      {/* Claiming the touch keeps a pressable card around the button from
+          firing too: React Native doesn't know the native button took it. */}
+      <View {...props} className={layout} onStartShouldSetResponder={() => true}>
+        <ButtonSurface
+          variant={variant ?? "default"}
+          label={accessibilityLabel ?? textOf(children)}
+          disabled={disabled}
+          onPress={handlePress}
+        />
+        <View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          className="shrink grow flex-row items-center justify-center gap-2"
+        >
+          {children}
+        </View>
+      </View>
     </TextClassContext.Provider>
   );
 }
 
-export { Button, buttonTextVariants, buttonVariants };
+/** What a screen reader says: the words inside the button. */
+function textOf(node: ReactNode): string {
+  return Children.toArray(node)
+    .map((child) =>
+      isValidElement<{ children?: ReactNode }>(child) ? textOf(child.props.children) : String(child)
+    )
+    .join("")
+    .trim();
+}
+
+export { Button };
 export type { ButtonProps };

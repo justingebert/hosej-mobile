@@ -7,8 +7,7 @@ import {
 } from "react";
 import { useLocalSearchParams } from "expo-router";
 import { useGroupId } from "@/lib/group-id";
-import { Pressable, useWindowDimensions, View } from "react-native";
-import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
+import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { Check, Filter, X } from "lucide-react-native";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -410,7 +409,7 @@ function MemberFilterBar({
   // undefined hit-priority across platforms and reads as a button within a button.
   return (
     <View className="flex-row items-center gap-2">
-      <Button variant="outline" className="flex-1 justify-between" onPress={onOpen}>
+      <Button variant="outline" className="flex-1" onPress={onOpen}>
         <Icon as={Filter} className="size-4" />
         <Text numberOfLines={1} className="flex-1">
           {selectedMember ? selectedMember.name : "Filter by member"}
@@ -451,10 +450,10 @@ const MemberFilterSheet = forwardRef<
   };
 
   return (
-    <Sheet ref={modalRef} snapPoint={sheetHeight}>
+    <Sheet ref={modalRef} height={sheetHeight}>
       <Text variant="large">Filter by member</Text>
 
-      <BottomSheetScrollView style={{ flex: 1 }}>
+      <ScrollView style={{ flex: 1 }}>
         <MemberFilterRow
           label="All votes"
           selected={selectedMemberId == null}
@@ -480,7 +479,7 @@ const MemberFilterSheet = forwardRef<
             ))}
           </View>
         )}
-      </BottomSheetScrollView>
+      </ScrollView>
     </Sheet>
   );
 });

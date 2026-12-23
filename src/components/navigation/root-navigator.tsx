@@ -128,6 +128,8 @@ export function RootNavigator() {
         <Stack.Protected guard={status !== "authed"}>
           <Stack.Screen name="login" />
         </Stack.Protected>
+        {/* Hidden: every shared control on one page. */}
+        <Stack.Screen name="kit" options={modalHeaderOptions("Building blocks")} />
         {/* Available signed-in or out: the invite deep link must open for new users. */}
         <Stack.Screen name="join/[code]" />
       </Stack>

@@ -1,12 +1,11 @@
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { View } from "react-native";
-import * as ImagePicker from "expo-image-picker";
-import { Camera, CheckCircle2, ImagePlus, type LucideIcon } from "lucide-react-native";
+import type { ImagePickerOptions } from "expo-image-picker";
+import { Camera, CheckCircle2 } from "lucide-react-native";
 import { Button } from "@/components/ui/button";
-import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { Icon } from "@/components/ui/icon";
-import { Sheet, type SheetHandle } from "@/components/ui/sheet";
+import { PhotoMenu } from "@/components/ui/photo-menu";
 import { Text } from "@/components/ui/text";
 import { AspectImage } from "@/components/groups/question/aspect-image";
 import { useSubmitPhoto } from "@/lib/api/rally";
@@ -18,7 +17,7 @@ import { deriveSubmissionWindow } from "./rally-utils";
 
 // No cropping and a light touch on quality: composition is the thing being
 // judged, so the entry should be the photo the user actually took.
-const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
+const PICKER_OPTIONS: ImagePickerOptions = {
   mediaTypes: ["images"],
   quality: 0.7,
 };
@@ -37,7 +36,6 @@ export function RallySubmit({
 }) {
   const groupId = useGroupId();
   const { user } = useAuth();
-  const sheetRef = useRef<SheetHandle>(null);
   const [picked, setPicked] = useState<PickedImage | null>(null);
   const submit = useSubmitPhoto(groupId, rally._id, user?.id);
 
@@ -45,24 +43,6 @@ export function RallySubmit({
   // Recomputed on render only — a refetch or a phase change is soon enough for
   // a whole-days readout, and there's no clock to keep in sync.
   const submissionWindow = deriveSubmissionWindow(rally);
-
-  const handleResult = (result: ImagePicker.ImagePickerResult) => {
-    if (result.canceled) return;
-    const asset = result.assets[0];
-    setPicked({ uri: asset.uri, mimeType: asset.mimeType, fileName: asset.fileName });
-  };
-
-  const takePhoto = async () => {
-    sheetRef.current?.dismiss();
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) return;
-    handleResult(await ImagePicker.launchCameraAsync(PICKER_OPTIONS));
-  };
-  
-  const choosePhoto = async () => {
-    sheetRef.current?.dismiss();
-    handleResult(await ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS));
-  };
 
   return (
     <View className="grow gap-6">
@@ -96,13 +76,16 @@ export function RallySubmit({
             >
               <Text>{submit.isPending ? "Submitting…" : "Submit this photo"}</Text>
             </Button>
-            <Button
-              variant="ghost"
+            <PhotoMenu
+              label="Pick a different photo"
+              options={PICKER_OPTIONS}
+              onPick={setPicked}
               disabled={submit.isPending}
-              onPress={() => sheetRef.current?.present()}
             >
-              <Text>Pick a different photo</Text>
-            </Button>
+              <Button variant="ghost" disabled={submit.isPending}>
+                <Text>Pick a different photo</Text>
+              </Button>
+            </PhotoMenu>
           </View>
         </View>
       ) : (
@@ -112,26 +95,14 @@ export function RallySubmit({
               <Icon as={Camera} className="size-10 text-muted-foreground" />
             </View>
           </View>
-          <Button size="lg" className="w-full" onPress={() => sheetRef.current?.present()}>
-            <Icon as={Camera} className="size-5" />
-            <Text>Add your photo</Text>
-          </Button>
+          <PhotoMenu label="Add your photo" options={PICKER_OPTIONS} onPick={setPicked}>
+            <Button size="lg">
+              <Icon as={Camera} className="size-5" />
+              <Text>Add your photo</Text>
+            </Button>
+          </PhotoMenu>
         </View>
       )}
-
-      <Sheet ref={sheetRef} className="gap-3">
-        <View className="overflow-hidden rounded-2xl bg-card">
-          <SheetAction icon={Camera} label="Take Photo" onPress={takePhoto} />
-          <View className="h-px bg-border" />
-          <SheetAction icon={ImagePlus} label="Choose Photo" onPress={choosePhoto} />
-        </View>
-        <HapticPressable
-          className="items-center rounded-2xl bg-card p-4 active:opacity-70"
-          onPress={() => sheetRef.current?.dismiss()}
-        >
-          <Text className="font-semibold text-foreground">Cancel</Text>
-        </HapticPressable>
-      </Sheet>
     </View>
   );
 }
@@ -146,22 +117,5 @@ function SubmissionWindowBar({ progress, label }: { progress: number; label: str
         {label}
       </Text>
     </View>
-  );
-}
-
-function SheetAction({
-  icon,
-  label,
-  onPress,
-}: {
-  icon: LucideIcon;
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <HapticPressable className="flex-row items-center gap-3 p-4 active:bg-muted" onPress={onPress}>
-      <Icon as={icon} className="size-5 text-foreground" />
-      <Text className="text-base text-foreground">{label}</Text>
-    </HapticPressable>
   );
 }
