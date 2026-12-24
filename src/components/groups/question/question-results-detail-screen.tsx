@@ -219,7 +219,9 @@ function Details({
         />
       ))}
       <Hint text={notVoted} />
-      <Hint text={isRating ? null : nobodyPicked(unpicked.map(nameOf))} />
+      <Hint
+        text={isRating ? null : nobodyPicked(unpicked.map(nameOf), questionType === "users")}
+      />
     </>
   );
 }

@@ -50,10 +50,19 @@ export function QuestionResults({
   const { groupId, _id: id } = question;
   const results = useQuestionResults(groupId, id);
   const group = useGroup(groupId);
+  // The longest questions fill two pages, and the results would be below them.
+  const [short, setShort] = useState(question.question.length > 300);
 
   return (
     <View>
-      <Text variant="heading">{question.question}</Text>
+      <Text variant="heading" numberOfLines={short ? 5 : undefined}>
+        {question.question}
+      </Text>
+      {short ? (
+        <Button variant="link" size="sm" className="self-start px-0" onPress={() => setShort(false)}>
+          <Text>Show all</Text>
+        </Button>
+      ) : null}
       {question.image && question.imageUrl ? (
         <View className="mt-3.5">
           <QuestionPicture uri={question.imageUrl} cacheKey={question.image} onRetry={onReload} />

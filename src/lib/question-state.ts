@@ -355,9 +355,10 @@ export function joinWords(words: string[], last: "and" | "or"): string {
   return `${words.slice(0, -1).join(", ")} ${last} ${words[words.length - 1]}`;
 }
 
-export function nobodyPicked(labels: string[]): string | null {
+export function nobodyPicked(labels: string[], people = false): string | null {
   if (labels.length === 0) return null;
-  return `Nobody picked ${joinWords(labels.map((label) => `“${shorten(label)}”`), "or")}`;
+  const words = people ? labels : labels.map((label) => `“${shorten(label)}”`);
+  return `Nobody picked ${joinWords(words, "or")}`;
 }
 
 /** The first sentence, or as many words as fit in 40 characters. */
