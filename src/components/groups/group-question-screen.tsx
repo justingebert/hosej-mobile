@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useGroupId } from "@/lib/group-id";
-import { KeyboardAvoidingView, Platform, ScrollView, View, type ScrollViewInstance } from "react-native";
+import { View, type ScrollViewInstance } from "react-native";
 import { useActiveQuestions, useVoteOnQuestion } from "@/lib/api/questions";
 import { useMarkFeatureSeen } from "@/lib/api/activity";
 import { QuestionTabContent } from "@/components/groups/question/question-tab-content";
 import { QuestionEmptyGuide } from "@/components/groups/question/question-empty-guide";
 import { QuestionSkeleton } from "@/components/groups/question/question-states";
+import { BottomBar } from "@/components/ui/bottom-bar";
 import { ErrorCard } from "@/components/ui/error-card";
 import { Screen } from "@/components/ui/screen";
 import { QuestionTabs } from "@/components/groups/question/question-tabs";
@@ -17,15 +18,8 @@ import {
 } from "@/lib/api/types/question";
 import { QuestionSubmitButton } from "@/components/groups/question/question-submit-button";
 import { ChatComposer } from "@/components/chat/chat";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useHeaderHeight } from "expo-router/react-navigation";
 
 export function GroupQuestionScreen() {
-  const insets = useSafeAreaInsets();
-  // This screen sits below a native Stack header, but KeyboardAvoidingView
-  // measures relative to its parent — so it must offset by the header height,
-  // otherwise the composer hides behind the keyboard.
-  const headerHeight = useHeaderHeight();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const groupId = useGroupId();
   useMarkFeatureSeen(groupId, "question");
@@ -86,77 +80,63 @@ export function GroupQuestionScreen() {
   };
 
   return (
-    // The home-indicator inset lives on this outer wrapper — *outside* the
-    // KeyboardAvoidingView — so the footer clears it when the keyboard is closed
-    // but hugs the keyboard (no leftover gap) when it's open. The KAV gets
-    // bg-background so its padding strip doesn't leak white behind the keyboard's
-    // rounded corners.
-    <View className="flex-1 bg-background" style={{ paddingBottom: insets.bottom }}>
-    <KeyboardAvoidingView
-      className="flex-1 bg-background"
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      keyboardVerticalOffset={headerHeight}
-    >
-      <View className="flex-1 bg-background">
-        {loadedQuestion ? (
-          <View className="bg-background px-4 pb-3 pt-2">
-            <QuestionTabs
-              activeQuestionId={loadedQuestion.question._id}
-              questions={flatQuestions}
-              onSelect={setSelectedQuestionId}
-            />
-          </View>
-        ) : null}
+    <View className="flex-1 bg-background">
+      {loadedQuestion ? (
+        <View className="bg-background px-4 pb-3 pt-2">
+          <QuestionTabs
+            activeQuestionId={loadedQuestion.question._id}
+            questions={flatQuestions}
+            onSelect={setSelectedQuestionId}
+          />
+        </View>
+      ) : null}
 
-        <Screen
-          ref={scrollRef}
-          onRefresh={refetch}
-          refreshing={isRefetching}
-          contentContainerClassName={
-            loadedQuestion ? "grow gap-6 px-4 pt-1 pb-4" : undefined
-          }
-        >
-          {isPending ? (
-            <QuestionSkeleton />
-          ) : isError ? (
-            <ErrorCard
-              title="Could not load questions"
-              error={error}
-              onRetry={refetch}
-              isRetrying={isRefetching}
-            />
-          ) : flatQuestions.length === 0 ? (
-            <QuestionEmptyGuide groupId={groupId} />
-          ) : loadedQuestion ? (
-            <QuestionTabContent
-              key={loadedQuestion.question._id}
-              question={loadedQuestion.question}
-              response={draftResponse}
-              onResponseChange={setDraftResponse}
-              justVoted={loadedQuestion.question._id === justVotedId}
-            />
-          ) : null}
-        </Screen>
-
-        {showSubmitFooter ? (
-          <View className="border-border bg-background px-4 pb-2 pt-3">
-            <QuestionSubmitButton
-              canSubmit={!!submittableResponse}
-              isSubmitting={voteMutation.isPending}
-              onSubmit={submitVote}
-            />
-          </View>
-        ) : composerChatId ? (
-          <View className="border-t border-border bg-background px-4 pb-2 pt-3">
-            <ChatComposer
-              groupId={groupId}
-              chatId={composerChatId}
-              onSent={scrollChatToEnd}
-            />
-          </View>
+      <Screen
+        ref={scrollRef}
+        fill={!showSubmitFooter && !composerChatId}
+        onRefresh={refetch}
+        refreshing={isRefetching}
+        contentContainerClassName={
+          loadedQuestion ? "grow gap-6 px-4 pt-1 pb-4" : undefined
+        }
+      >
+        {isPending ? (
+          <QuestionSkeleton />
+        ) : isError ? (
+          <ErrorCard
+            title="Could not load questions"
+            error={error}
+            onRetry={refetch}
+            isRetrying={isRefetching}
+          />
+        ) : flatQuestions.length === 0 ? (
+          <QuestionEmptyGuide groupId={groupId} />
+        ) : loadedQuestion ? (
+          <QuestionTabContent
+            key={loadedQuestion.question._id}
+            question={loadedQuestion.question}
+            response={draftResponse}
+            onResponseChange={setDraftResponse}
+            justVoted={loadedQuestion.question._id === justVotedId}
+          />
         ) : null}
-      </View>
-    </KeyboardAvoidingView>
+      </Screen>
+
+      {showSubmitFooter ? (
+        <BottomBar>
+          <QuestionSubmitButton
+            canSubmit={!!submittableResponse}
+            isSubmitting={voteMutation.isPending}
+            onSubmit={submitVote}
+          />
+        </BottomBar>
+      ) : composerChatId ? (
+        <ChatComposer
+          groupId={groupId}
+          chatId={composerChatId}
+          onShowLatest={scrollChatToEnd}
+        />
+      ) : null}
     </View>
   );
 }

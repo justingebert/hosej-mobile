@@ -55,7 +55,7 @@ export function questionCard(
       tone: "plain",
       headline: everyone ? "Everyone answered" : "You’ve answered",
       line: !everyone
-        ? `Waiting for ${listNames(missing.map(({ name }) => name))}`
+        ? `Waiting for ${listNames(missing.map(({ name }) => name.trim()))}`
         : allAnswers === 1
           ? "Your answer is in"
           : `All ${allAnswers} answers are in`,
