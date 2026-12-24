@@ -2,11 +2,10 @@ import { useEffect } from "react";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter } from "expo-router";
 import { useColorScheme } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
-import { useJoinByCode } from "@/lib/api/groups";
 import { useUser } from "@/lib/api/user";
 import { useAuth } from "@/lib/auth/auth-context";
-import { clearPendingInvite, getPendingInvite } from "@/lib/auth/session";
 import { ConnectionRequiredScreen } from "@/components/navigation/connection-required-screen";
+import { useFirstStart } from "@/components/onboarding/use-first-start";
 import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { useHeaderOptions } from "@/components/ui/header";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,7 +14,6 @@ import { UserAvatar } from "@/components/ui/user-avatar";
 export function RootNavigator() {
   const { isRetryingSession, needsNameSetup, retrySession, status } = useAuth();
   const router = useRouter();
-  const join = useJoinByCode();
   const scheme = useColorScheme();
   const headerOptions = useHeaderOptions();
   // The navigator paints its theme background behind screens while they animate;
@@ -35,14 +33,7 @@ export function RootNavigator() {
     if (status === "authed" && needsNameSetup) router.replace("/setup-name");
   }, [needsNameSetup, router, status]);
 
-  useEffect(() => {
-    if (status !== "authed" || needsNameSetup) return;
-    const pending = getPendingInvite();
-    if (!pending) return;
-    clearPendingInvite();
-    join.mutate(pending);
-    router.replace("/");
-  }, [status, needsNameSetup, join, router]);
+  useFirstStart();
 
   if (status === "loading") return null;
 
@@ -62,10 +53,7 @@ export function RootNavigator() {
     <ThemeProvider value={navigationTheme}>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor } }}>
         <Stack.Protected guard={status === "authed"}>
-          <Stack.Screen
-            name="setup-name"
-            options={{ ...headerOptions, title: "Profile", headerBackVisible: false }}
-          />
+          <Stack.Screen name="setup-name" />
           <Stack.Screen
             name="index"
             options={{
