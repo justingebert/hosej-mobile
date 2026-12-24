@@ -6,7 +6,7 @@ import { Sheet, type SheetHandle } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { PairingKeySource } from "@/lib/api/types/question";
-import { personByName, textLines, valuesFor, type Voter } from "@/lib/question-state";
+import { pairingKeys, personByName, textLines, valuesFor, type Voter } from "@/lib/question-state";
 import { cn } from "@/lib/utils";
 import { Answer, type VotingProps } from "./answer";
 import { usePageSize } from "./use-page-size";
@@ -19,7 +19,7 @@ export function PairingVoting({ question, draft, onChange, people }: VotingProps
 
   const pairs = draft && !Array.isArray(draft) ? draft : {};
   const withFaces = question.pairing?.keySource === PairingKeySource.Members;
-  const rows = (question.pairing?.keys ?? [])
+  const rows = pairingKeys(question)
     .map((key): { key: string; person: Voter | null; label: string } => {
       const person = withFaces ? personByName(key, people) : null;
       return { key, person, label: person?.label ?? key.trim() };

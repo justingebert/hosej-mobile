@@ -8,7 +8,7 @@ type Song = { _id: string; ratings: Rating[]; userHasRated: boolean };
 type Scored<S> = S & { score: number | null };
 
 /**
- * The songs you can still rate, and the others with the best first. The server
+ * The songs you can still rate as they came in, and the others with the best first. The server
  * also calls your own song rated, because you can't rate it.
  *
  * `sent`: ratings you have just sent, by song. They count before the songs have
@@ -19,7 +19,10 @@ export function songLists<S extends Song>(
   sent: Record<string, number>,
   me: User
 ): { toRate: S[]; rated: Scored<S>[] } {
-  const toRate = songs.filter((song) => !song.userHasRated && !(song._id in sent));
+  // The server sorts by rating, which would tell who is ahead.
+  const toRate = songs
+    .filter((song) => !song.userHasRated && !(song._id in sent))
+    .sort((a, b) => (a._id < b._id ? -1 : 1));
   const rated = songs
     .filter((song) => !toRate.includes(song))
     .map((song) => (song.userHasRated ? song : withRating(song, { userId: me, rating: sent[song._id] })))

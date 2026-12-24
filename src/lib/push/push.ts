@@ -159,21 +159,24 @@ export function setupForegroundHandler() {
 // opens the feature screen for its group, not a specific question or song.
 export type PushTarget = { groupId: string; feature: "question" | "jukebox" | "rally" };
 
-// The sender's `type` maps 1:1 onto a feature screen.
+// The sender's `type` maps 1:1 onto a feature screen. A chat message belongs to
+// one of the three, which its `entityModel` tells.
 const FEATURE_BY_PUSH_TYPE: Record<string, PushTarget["feature"]> = {
   jukeboxNew: "jukebox",
   rallyNew: "rally",
+  Jukebox: "jukebox",
+  Rally: "rally",
 };
 
 // `type` is set by the sender (see the backend's notify() data payload).
 // Anything unrecognised — including pushes sent before a type existed — falls
-// back to the question screen, which is where chat lives too.
+// back to the question screen.
 export function readPushTarget(
   data: Record<string, unknown> | undefined
 ): PushTarget | null {
   const groupId = typeof data?.groupId === "string" ? data.groupId : null;
   if (!groupId) return null;
-  const type = typeof data?.type === "string" ? data.type : "";
+  const type = String((data?.type === "chat" ? data.entityModel : data?.type) ?? "");
   return { groupId, feature: FEATURE_BY_PUSH_TYPE[type] ?? "question" };
 }
 

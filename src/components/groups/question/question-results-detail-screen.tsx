@@ -28,6 +28,7 @@ import {
   layoutOf,
   missingLine,
   nobodyPicked,
+  pairingRows,
   personByName,
   personOf,
   topPick,
@@ -275,7 +276,7 @@ function PairingDetails({ question, data, group, name }: DetailsProps & { name?:
 
   return (
     <View>
-      {data.pairingResults?.map(({ key, valueCounts }) => {
+      {pairingRows(data.pairingResults).map(({ key, valueCounts }) => {
         const person = personIn(key);
         return (
           <PersonRow

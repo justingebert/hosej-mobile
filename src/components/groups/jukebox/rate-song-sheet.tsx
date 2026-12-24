@@ -82,6 +82,7 @@ function RateSong({
 
       <Slider
         label="Rating from 1 to 100"
+        valueLabel={rating ? String(rating) : "No number yet"}
         min={MIN_SONG_RATING}
         max={MAX_SONG_RATING}
         // In the middle until you touch it: every number then takes a move.

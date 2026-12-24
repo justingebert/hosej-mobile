@@ -10,6 +10,7 @@ import {
   layoutOf,
   missingLine,
   nobodyPicked,
+  pairingRows,
   personByName,
   personOf,
   ratingOf,
@@ -192,6 +193,16 @@ test("pairing counts down until everyone has one", () => {
   const all = { Ada: "X", "Bo ": "X", Cy: "Y" };
   assert.deepEqual(vote(question, all), { label: "Vote", response: all });
   assert.equal(vote(pairing("open", ["Tea", "Milk"], ["X", "Y"], "custom"), {}).label, "2 left");
+});
+
+test("two people with the same name share one row", () => {
+  const question = pairing("open", ["Ben", "Mia", "Ben"], ["X", "Y"]);
+  assert.equal(vote(question, { Ben: "X" }).label, "1 person left");
+  assert.deepEqual(vote(question, { Ben: "X", Mia: "Y" }).response, { Ben: "X", Mia: "Y" });
+  assert.deepEqual(pairingRows([{ key: "Ben" }, { key: "Mia" }, { key: "Ben" }]), [
+    { key: "Ben" },
+    { key: "Mia" },
+  ]);
 });
 
 test("pairing with fewer matches than people is done when they are used up", () => {

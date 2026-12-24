@@ -172,6 +172,7 @@ function RatingVoting({ draft, onChange }: VotingProps) {
       </View>
       <Slider
         label="Rating from 1 to 10"
+        valueLabel={rating || "No number yet"}
         min={1}
         max={10}
         // In the middle until you touch it: every number then takes a move.

@@ -28,7 +28,6 @@ export function StartButtons({ groupId }: { groupId: string }) {
   const start = () =>
     activate.mutate(undefined, {
       onSuccess: ({ activated }) => {
-        // Takes the place of the hook's own message.
         if (activated === 0) toastInfo("No questions left", "Write one for your group.");
       },
     });
@@ -42,7 +41,7 @@ export function StartButtons({ groupId }: { groupId: string }) {
         size="lg"
         variant="secondary"
         className="mt-2"
-        onPress={() => router.navigate(`/groups/${groupId}/create?tab=question` as Href)}
+        onPress={() => router.dismissTo(`/groups/${groupId}/create?tab=question` as Href)}
       >
         <Text>Write a question</Text>
       </Button>

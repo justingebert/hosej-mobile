@@ -32,7 +32,7 @@ export function RallyEmptyGuide({ groupId }: { groupId: string }) {
         size="lg"
         variant="secondary"
         className="mt-2"
-        onPress={() => router.navigate(`/groups/${groupId}/create?tab=rally` as Href)}
+        onPress={() => router.dismissTo(`/groups/${groupId}/create?tab=rally` as Href)}
       >
         <Text>Write a task</Text>
       </Button>

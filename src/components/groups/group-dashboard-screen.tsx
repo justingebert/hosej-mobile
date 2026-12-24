@@ -1,5 +1,4 @@
-import { type Href, useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useRef } from "react";
+import { type Href, useRouter } from "expo-router";
 import { View } from "react-native";
 import { StartButtons } from "@/components/groups/question/question-empty-guide";
 import { AvatarStack } from "@/components/ui/avatar-stack";
@@ -25,6 +24,8 @@ import {
   type FeatureLine,
   type QuestionCard,
 } from "@/lib/home-state";
+import { usePullToRefresh } from "@/lib/use-pull-to-refresh";
+import { useRefetchOnReturn } from "@/lib/use-refetch-on-return";
 
 export function GroupDashboardScreen() {
   const groupId = useGroupId();
@@ -41,32 +42,20 @@ export function GroupDashboardScreen() {
   // Opening the Rally page is what makes "See who won" old news, and only the
   // group knows when that was.
   const refetchGroup = group.refetch;
-  const opened = useRef(false);
-  useFocusEffect(
-    useCallback(() => {
-      if (opened.current) void refetchGroup();
-      opened.current = true;
-    }, [refetchGroup])
-  );
+  useRefetchOnReturn(refetchGroup);
 
   const isPending = questions.isPending || group.isPending;
   const isLoadingError = questions.isLoadingError || group.isLoadingError;
   const members = group.data?.members ?? [];
   const lastSeenRally = members.find((member) => member.user === userId)?.lastSeenAt.rally ?? null;
 
-  const refetchMain = () => {
-    void questions.refetch();
-    void refetchGroup();
-  };
-  const refetchAll = () => {
-    refetchMain();
-    void refetchMissed();
-    void rallies.refetch();
-    void jukeboxes.refetch();
-  };
+  const refetchMain = () => Promise.all([questions.refetch(), refetchGroup()]);
+  const pull = usePullToRefresh(() =>
+    Promise.all([refetchMain(), refetchMissed(), rallies.refetch(), jukeboxes.refetch()])
+  );
 
   return (
-    <Screen fill onRefresh={refetchAll} refreshing={questions.isRefetching}>
+    <Screen fill {...pull}>
       {isPending ? (
         <MainCardSkeleton />
       ) : isLoadingError ? (

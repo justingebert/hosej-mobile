@@ -1,16 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { View } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
-import { useCSSVariable } from "uniwind";
 import { usePageSize } from "@/components/groups/question/use-page-size";
 import { Button } from "@/components/ui/button";
 import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { PhotoViewer } from "@/components/ui/photo-viewer";
+import { ResultFill } from "@/components/ui/result-bar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StyledImage } from "@/components/ui/styled-image";
 import { Text } from "@/components/ui/text";
@@ -147,13 +141,6 @@ function ResultRow({
   animate: boolean;
   onPress: () => void;
 }) {
-  const backgroundColor = useCSSVariable("--color-fill") as string;
-  const width = useSharedValue(animate ? 0 : percent);
-  useEffect(() => {
-    width.value = withTiming(percent, { duration: 600, easing: Easing.out(Easing.cubic) });
-  }, [percent, width]);
-  const fillStyle = useAnimatedStyle(() => ({ width: `${width.value}%` }));
-
   return (
     <HapticPressable
       role="button"
@@ -163,10 +150,7 @@ function ResultRow({
       className="min-h-[72px] flex-row items-center gap-3.5 overflow-hidden rounded-3xl bg-card py-2 pl-2 pr-[18px] active:opacity-80"
       style={{ borderCurve: "continuous" }}
     >
-      {/* Its own layer: a width in percent would leave out the row's padding. */}
-      <View className="absolute inset-0">
-        <Animated.View style={[{ flex: 1, backgroundColor }, fillStyle]} />
-      </View>
+      <ResultFill percent={percent} animate={animate} />
       <StyledImage uri={uri} cacheKey={id} className="size-14 rounded-[18px]" />
       <Text className="flex-1 font-semibold" numberOfLines={1}>
         {label}

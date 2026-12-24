@@ -1,5 +1,5 @@
-import { type Href, useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useRef } from "react";
+import { type Href, useRouter } from "expo-router";
+import { useCallback } from "react";
 import { View } from "react-native";
 import { FillRow } from "@/components/groups/fill-row";
 import { BigNumberCard, NumberCard, NumberCards } from "@/components/groups/number-cards";
@@ -23,16 +23,10 @@ import {
   questionsLeft,
   ringParts,
 } from "@/lib/group-stats";
+import type { QuestionType } from "@/lib/api/types/question";
+import { KIND_NAMES } from "@/lib/question-kinds";
 import { usePullToRefresh } from "@/lib/use-pull-to-refresh";
-
-const KINDS: Record<string, string> = {
-  custom: "Custom",
-  users: "People",
-  text: "Text",
-  pairing: "Pairing",
-  rating: "Rating",
-  image: "Pictures",
-};
+import { useRefetchOnReturn } from "@/lib/use-refetch-on-return";
 
 export function GroupStatsScreen() {
   const groupId = useGroupId();
@@ -48,13 +42,7 @@ export function GroupStatsScreen() {
 
   // The tab stays alive in the background, and answers and messages come from
   // other pages.
-  const opened = useRef(false);
-  useFocusEffect(
-    useCallback(() => {
-      if (opened.current) void refetch();
-      opened.current = true;
-    }, [refetch])
-  );
+  useRefetchOnReturn(refetch);
 
   const pull = usePullToRefresh(refetch);
 
@@ -95,7 +83,7 @@ function Stats({ group, stats }: { group: GroupWithAdminDTO; stats: GroupStatsDT
     }))
   );
   const kinds = ringParts(
-    stats.questionsByType.map(({ _id, count }) => ({ label: KINDS[_id] ?? _id, value: count }))
+    stats.questionsByType.map(({ _id, count }) => ({ label: KIND_NAMES[_id as QuestionType] ?? _id, value: count }))
   );
 
   return (

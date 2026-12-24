@@ -195,6 +195,9 @@ function ChatMessagesSkeleton() {
   );
 }
 
+/** Started messages by chat, for when you look at another question or page. */
+const unsent = new Map<string, string>();
+
 /**
  * The message field at the bottom of the page, above the keyboard while you
  * type. Goes after `Screen`, once the user has participated (old questions have
@@ -211,7 +214,8 @@ export function ChatComposer({
   onShowLatest: () => void;
 }) {
   const { user } = useAuth();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(unsent.get(chatId) ?? "");
+  useEffect(() => void unsent.set(chatId, text), [chatId, text]);
   const addMessage = useAddMessage(
     groupId,
     chatId,
