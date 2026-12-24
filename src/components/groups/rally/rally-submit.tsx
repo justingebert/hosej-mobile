@@ -1,121 +1,137 @@
-
-import { useState } from "react";
-import { View } from "react-native";
 import type { ImagePickerOptions } from "expo-image-picker";
-import { Camera, CheckCircle2 } from "lucide-react-native";
+import { View } from "react-native";
+import { usePageSize } from "@/components/groups/question/use-page-size";
+import { BottomBar } from "@/components/ui/bottom-bar";
 import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
+import { Card } from "@/components/ui/card";
 import { PhotoMenu } from "@/components/ui/photo-menu";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
-import { AspectImage } from "@/components/ui/aspect-image";
-import { useSubmitPhoto } from "@/lib/api/rally";
+import { useRallySubmissions } from "@/lib/api/rally";
+import type { RallyDTO } from "@/lib/api/types/rally";
 import type { PickedImage } from "@/lib/api/upload";
 import { useAuth } from "@/lib/auth/auth-context";
-import { useGroupId } from "@/lib/group-id";
-import type { RallyDTO } from "@/lib/api/types/rally";
-import { deriveSubmissionWindow } from "./rally-utils";
+import { textLines } from "@/lib/question-state";
+import { collecting, sentLine, taskSize } from "@/lib/rally-state";
+import { SinglePhoto } from "./rally-photo";
+import { RallyTask } from "./rally-task";
 
-// No cropping and a light touch on quality: composition is the thing being
-// judged, so the entry should be the photo the user actually took.
-const PICKER_OPTIONS: ImagePickerOptions = {
-  mediaTypes: ["images"],
-  quality: 0.7,
+// No cropping and little compression: the photo itself is what people vote on.
+const PICKER_OPTIONS: ImagePickerOptions = { mediaTypes: ["images"], quality: 0.7 };
+
+// Close lines, as in the drawing.
+const TASK_STYLES = {
+  60: "text-[60px] leading-[60px] tracking-[-2.7px]",
+  48: "",
+  34: "text-[34px] leading-[38px] tracking-[-0.7px]",
+  28: "text-[28px] leading-[33px] tracking-[-0.6px]",
 };
 
-/**
- * Submission phase. Deliberately shows only the *count* of entries, never the
- * entries themselves — seeing everyone else's photo before you shoot yours would
- * turn the challenge into a copying exercise.
- */
-export function RallySubmit({
+/** The task, and how many photos are in. */
+export function RallyCollecting({
   rally,
-  hasSubmitted,
+  onPick,
 }: {
   rally: RallyDTO;
-  hasSubmitted: boolean;
+  onPick: (photo: PickedImage) => void;
 }) {
-  const groupId = useGroupId();
-  const { user } = useAuth();
-  const [picked, setPicked] = useState<PickedImage | null>(null);
-  const submit = useSubmitPhoto(groupId, rally._id, user?.id);
-
-  const count = rally.submissions.length;
-  // Recomputed on render only — a refetch or a phase change is soon enough for
-  // a whole-days readout, and there's no clock to keep in sync.
-  const submissionWindow = deriveSubmissionWindow(rally);
+  const page = usePageSize();
+  const { count, line } = collecting(rally);
+  const task = rally.task.trim();
+  // 48: the card's own edges.
+  const size = taskSize((px) =>
+    textLines(task, px * Math.min(page.fontScale, 1.1), page.width - 48)
+  );
 
   return (
-    <View className="grow gap-6">
-      <View className="gap-2">
-        <Text variant="muted" className="text-center text-sm">
-          {count} submissions
-        </Text>
-        {submissionWindow ? <SubmissionWindowBar {...submissionWindow} /> : null}
+    <Card tone="active" className="grow">
+      <Text variant="headline" className={`px-1 ${TASK_STYLES[size]}`}>
+        {task}
+      </Text>
+      <View className="mt-auto px-1 pb-[18px] pt-6">
+        <Text className="font-semibold">{count}</Text>
+        <Text className="text-muted-foreground">{line}</Text>
       </View>
-
-      {hasSubmitted ? (
-        <View className="items-center gap-3 py-8">
-          <View className="size-16 items-center justify-center rounded-full bg-primary/10">
-            <Icon as={CheckCircle2} className="size-8 text-primary" />
-          </View>
-          <Text className="text-lg font-semibold text-foreground">Photo submitted</Text>
-          <Text variant="muted" className="text-center text-sm">
-            Voting opens once submissions close.
-          </Text>
-        </View>
-      ) : picked ? (
-        <View className="grow gap-4">
-          <AspectImage uri={picked.uri} className="rounded-2xl" />
-          {/* `mt-auto` eats the spare height, so the actions land at the bottom
-              on a short preview and sit right under a tall one. */}
-          <View className="mt-auto gap-2">
-            <Button
-              size="lg"
-              disabled={submit.isPending}
-              onPress={() => submit.mutate(picked, { onSuccess: () => setPicked(null) })}
-            >
-              <Text>{submit.isPending ? "Submitting…" : "Submit this photo"}</Text>
-            </Button>
-            <PhotoMenu
-              label="Pick a different photo"
-              options={PICKER_OPTIONS}
-              onPick={setPicked}
-              disabled={submit.isPending}
-            >
-              <Button variant="ghost" disabled={submit.isPending}>
-                <Text>Pick a different photo</Text>
-              </Button>
-            </PhotoMenu>
-          </View>
-        </View>
-      ) : (
-        <View className="grow gap-6 py-8">
-          <View className="grow items-center justify-center">
-            <View className="size-24 items-center justify-center rounded-full border border-border bg-muted/50">
-              <Icon as={Camera} className="size-10 text-muted-foreground" />
-            </View>
-          </View>
-          <PhotoMenu label="Add your photo" options={PICKER_OPTIONS} onPick={setPicked}>
-            <Button size="lg">
-              <Icon as={Camera} className="size-5" />
-              <Text>Add your photo</Text>
-            </Button>
-          </PhotoMenu>
-        </View>
-      )}
-    </View>
+      <PhotoMenu label="Add your photo" options={PICKER_OPTIONS} onPick={onPick}>
+        <Button size="lg">
+          <Text>Add your photo</Text>
+        </Button>
+      </PhotoMenu>
+    </Card>
   );
 }
 
-function SubmissionWindowBar({ progress, label }: { progress: number; label: string }) {
+/** The photo you picked, before it is sent. */
+export function RallyCheck({ rally, photo }: { rally: RallyDTO; photo: PickedImage }) {
   return (
-    <View className="gap-2">
-      <View className="h-1.5 overflow-hidden rounded-full bg-muted">
-        <View className="h-full rounded-full bg-primary" style={{ width: `${progress * 100}%` }} />
-      </View>
-      <Text variant="muted" className="text-center text-xs">
-        {label}
+    <>
+      <RallyTask task={rally.task} />
+      <SinglePhoto
+        id={photo.uri}
+        uri={photo.uri}
+        label="Your photo"
+        className="mt-1.5 min-h-[280px] grow"
+      />
+    </>
+  );
+}
+
+export function RallyCheckBar({
+  isSending,
+  onSend,
+  onPick,
+}: {
+  isSending: boolean;
+  onSend: () => void;
+  onPick: (photo: PickedImage) => void;
+}) {
+  return (
+    <BottomBar>
+      <Button size="lg" disabled={isSending} onPress={onSend}>
+        <Text>{isSending ? "Sending" : "Send this photo"}</Text>
+      </Button>
+      <PhotoMenu
+        label="Pick another one"
+        options={PICKER_OPTIONS}
+        onPick={onPick}
+        disabled={isSending}
+        className="mt-2"
+      >
+        <Button size="lg" variant="secondary" disabled={isSending}>
+          <Text>Pick another one</Text>
+        </Button>
+      </PhotoMenu>
+    </BottomBar>
+  );
+}
+
+/** Your photo is in, and there is nothing to do but wait. */
+export function RallySent({ rally }: { rally: RallyDTO }) {
+  const { user } = useAuth();
+  const { data, isPending, isError, refetch } = useRallySubmissions(rally.groupId, rally._id);
+  const mine = data?.find((submission) => submission.userId === user?.id);
+
+  return (
+    <Card className="grow">
+      <Text variant="headline" className="px-1">
+        Your photo is in
       </Text>
-    </View>
+      <Text className="mb-5 mt-2 px-1 text-muted-foreground">{sentLine(rally)}</Text>
+      {isPending ? (
+        <Skeleton className="min-h-[240px] grow rounded-[32px]" />
+      ) : isError ? (
+        <Button variant="link" size="sm" className="self-start px-1" onPress={() => refetch()}>
+          <Text>Couldn’t load your photo · Try again</Text>
+        </Button>
+      ) : mine ? (
+        <SinglePhoto
+          id={mine._id}
+          uri={mine.imageUrl}
+          label="Your photo"
+          onReload={refetch}
+          className="min-h-[240px] grow"
+        />
+      ) : null}
+    </Card>
   );
 }
