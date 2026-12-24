@@ -1,5 +1,5 @@
 import { X } from "lucide-react-native";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { Keyboard, TextInput, View, type TextInputInstance } from "react-native";
 import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { Icon } from "@/components/ui/icon";
@@ -22,13 +22,7 @@ export function AnswerFields({
   onChange: (items: string[]) => void;
 }) {
   const fields = useRef<(TextInputInstance | null)[]>([]);
-  // A new field can only take the cursor once it is there.
   const focusNew = useRef(false);
-
-  useEffect(() => {
-    if (focusNew.current) fields.current[items.length - 1]?.focus();
-    focusNew.current = false;
-  }, [items.length]);
 
   const addField = () => {
     focusNew.current = true;
@@ -49,6 +43,13 @@ export function AnswerFields({
             ref={(field) => {
               fields.current[index] = field;
             }}
+            // A new field takes the cursor once it is on the screen, or the page
+            // doesn't know where to scroll to.
+            onLayout={() => {
+              if (!focusNew.current || index < items.length - 1) return;
+              focusNew.current = false;
+              requestAnimationFrame(() => fields.current[index]?.focus());
+            }}
             value={item}
             onChangeText={(text) => onChange(items.map((old, i) => (i === index ? text : old)))}
             placeholder={`${name} ${index + 1}`}
@@ -59,7 +60,7 @@ export function AnswerFields({
             maxFontSizeMultiplier={2}
             placeholderTextColorClassName="accent-muted-foreground"
             selectionColorClassName="accent-foreground"
-            className="min-h-11 flex-1 text-[17px] font-semibold text-foreground"
+            className="min-h-11 flex-1 px-0 text-[17px] font-semibold text-foreground"
           />
           {item || items.length > 2 ? (
             <HapticPressable
