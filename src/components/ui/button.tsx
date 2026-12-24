@@ -9,16 +9,16 @@ import { ButtonSurface } from "./button-surface";
 const buttonVariants = cva("shrink-0 flex-row items-center justify-center gap-2", {
   variants: {
     size: {
-      default: "min-h-11 px-5",
-      sm: "min-h-11 gap-1.5 px-[18px]",
-      lg: "min-h-[52px] px-6",
+      default: "min-h-11 px-5 py-2",
+      sm: "min-h-11 gap-1.5 px-[18px] py-2",
+      lg: "min-h-[52px] px-6 py-2",
       icon: "h-11 w-11",
     },
   },
   defaultVariants: { size: "default" },
 });
 
-const buttonTextVariants = cva("font-semibold", {
+const buttonTextVariants = cva("text-center font-semibold", {
   variants: {
     variant: {
       default: "text-primary-foreground",

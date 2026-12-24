@@ -49,7 +49,7 @@ export function ChatMessages({ groupId, chatId }: { groupId: string; chatId: str
 
   return (
     <View className="gap-2.5">
-      <Text role="heading" className="text-[20px] font-semibold leading-[26px]">
+      <Text variant="heading" className="text-[20px] font-semibold leading-[26px]">
         Chat
       </Text>
 

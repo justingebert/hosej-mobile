@@ -57,11 +57,15 @@ const ROLE: Partial<Record<TextVariant, Role>> = {
   code: Platform.select({ web: "code" as Role }),
 };
 
-/** Text grows with the phone's setting, big text less so it still fits. */
+/**
+ * Text grows with the phone's setting, at most to twice its size. Big text grows
+ * less: at 1.3 "answered" no longer fits next to the ring and breaks in two.
+ */
 const MAX_GROWTH: Partial<Record<TextVariant, number>> = {
-  headline: 1.3,
+  headline: 1.1,
   title: 1.3,
   question: 1.3,
+  heading: 1.3,
 };
 
 const TextClassContext = React.createContext<string | undefined>(undefined);
