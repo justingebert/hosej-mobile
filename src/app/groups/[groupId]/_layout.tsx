@@ -1,5 +1,9 @@
 import { type Href, Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { getFocusedRouteNameFromRoute } from "expo-router/react-navigation";
+import {
+  getFocusedRouteNameFromRoute,
+  useNavigationState,
+  useRoute,
+} from "expo-router/react-navigation";
 import { Trophy } from "lucide-react-native";
 
 import { HeaderBackButton, HeaderButton, useHeaderOptions } from "@/components/ui/header";
@@ -13,6 +17,10 @@ export default function GroupLayout() {
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
   const { data: group } = useGroup(groupId);
   const headerOptions = useHeaderOptions();
+  const { key } = useRoute();
+  const firstPage = useNavigationState(
+    (state) => state.routes.find((route) => route.key === key)?.state?.routes[0].key
+  );
 
   const tabTitles: Record<string, string> = {
     dashboard: group?.name ?? "",
@@ -25,12 +33,12 @@ export default function GroupLayout() {
   return (
     <GroupIdProvider groupId={groupId}>
       <Stack
-        screenOptions={({ navigation, route }) => ({
+        screenOptions={({ route }) => ({
           ...headerOptions,
           // A link or a notification opens a page with no Home below it, and then
           // the system shows no back button.
           headerLeft:
-            navigation.getState().routes[0].key === route.key
+            route.key === firstPage
               ? () => (
                   <HeaderBackButton
                     label="Back"
