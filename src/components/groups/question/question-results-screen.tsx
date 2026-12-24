@@ -13,14 +13,14 @@ import { useRefresh } from "./use-refresh";
 export function QuestionResultsScreen() {
   const groupId = useGroupId();
   const { questionId } = useLocalSearchParams<{ questionId: string }>();
-  const { data: question, error, isError, isPending } = useQuestion(groupId, questionId);
+  const { data: question, error, isLoadingError, isPending } = useQuestion(groupId, questionId);
   const { refreshing, refresh } = useRefresh(groupId);
 
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
       {isPending ? (
         <QuestionSkeleton />
-      ) : isError ? (
+      ) : isLoadingError ? (
         <ErrorCard
           title="Couldn’t load this question"
           error={error}

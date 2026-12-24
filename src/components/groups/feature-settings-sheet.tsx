@@ -1,140 +1,127 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import { View } from "react-native";
-import { X } from "lucide-react-native";
 import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
-import { Text } from "@/components/ui/text";
 import type { SheetHandle } from "@/components/ui/sheet";
+import { Text } from "@/components/ui/text";
 
-/** 1–3 — the shared range for the "how many run at once" settings. */
-export const COUNT_OPTIONS = [1, 2, 3].map((n) => ({ label: String(n), value: String(n) }));
+export type SettingsSheetRef = { present: () => void };
 
-export type FeatureSheetRef = { present: () => void };
-
-/** Where a sheet body parks its commit function for the outer `onDismiss`. */
-export type CommitRef = RefObject<(() => void) | null>;
+/** What every settings sheet gets. */
+export type SettingsSheetProps = {
+  ref: Ref<SettingsSheetRef>;
+  canEdit: boolean;
+  /** Who can change it, for everyone else. */
+  adminName?: string;
+};
 
 /**
- * Wiring every feature sheet shares: the modal ref, a fresh `openKey` per
- * present (re-mounting the body resets its draft to the saved settings), and the
- * dismiss hook-up.
- *
- * A bottom sheet can be closed by swiping it down, which hits neither Cancel nor
- * Save — so on dismiss we flush whatever commit the body parked, rather than
- * silently dropping the edits.
+ * The draft of a settings sheet. It starts from what is saved each time the sheet
+ * opens, and `onClose` gets it however the sheet closes, except through Cancel.
  */
-export function useFeatureSheet() {
-  const modalRef = useRef<SheetHandle>(null);
-  const commitRef: CommitRef = useRef<(() => void) | null>(null);
-  const [openKey, setOpenKey] = useState(0);
+export function useSettingsDraft<S extends object>({
+  ref,
+  saved,
+  canEdit,
+  onClose,
+}: Pick<SettingsSheetProps, "ref" | "canEdit"> & {
+  saved: S;
+  /** `opened` is what the draft started from: someone else may have saved since. */
+  onClose: (draft: S, opened: S) => void;
+}) {
+  const sheet = useRef<SheetHandle>(null);
+  const cancelled = useRef(false);
+  const [opened, setOpened] = useState(saved);
+  const [draft, setDraft] = useState(saved);
+
+  useImperativeHandle(ref, () => ({
+    present: () => {
+      cancelled.current = false;
+      setOpened(saved);
+      setDraft(saved);
+      sheet.current?.present();
+    },
+  }));
 
   return {
-    modalRef,
-    commitRef,
-    openKey,
-    present: () => {
-      setOpenKey((key) => key + 1);
-      modalRef.current?.present();
+    draft,
+    change: (part: Partial<S>) => setDraft((current) => ({ ...current, ...part })),
+    sheetProps: {
+      ref: sheet,
+      onDismiss: () => {
+        if (canEdit && !cancelled.current) onClose(draft, opened);
+      },
     },
-    dismiss: () => modalRef.current?.dismiss(),
-    onDismiss: () => {
-      commitRef.current?.();
-      commitRef.current = null;
+    save: () => sheet.current?.dismiss(),
+    cancel: () => {
+      cancelled.current = true;
+      sheet.current?.dismiss();
     },
   };
 }
 
-/**
- * Body side of the above. Re-registers `commit` on every render so the parked
- * closure always sees the current draft.
- *
- * Call `markSettled()` from Save and Cancel: both dismiss the sheet, which fires
- * `onDismiss` straight after, and without the flag Save would write twice and
- * Cancel would write the very draft it discarded.
- */
-export function useCommitOnDismiss(
-  commitRef: CommitRef,
-  commit: () => void,
-  canEdit: boolean
-) {
-  const settled = useRef(false);
-
-  useEffect(() => {
-    commitRef.current = () => {
-      if (settled.current || !canEdit) return;
-      commit();
-    };
-  });
-
-  return () => {
-    settled.current = true;
-  };
-}
-
-/**
- * Header for a feature settings sheet: centred title with a close button in the
- * top-right corner. The X is the button form of the swipe-down, so it dismisses
- * the same way — the parked commit flushes the draft.
- */
-export function FeatureSheetHeader({
+export function SheetHeader({
   title,
-  onClose,
+  action,
+  onPress,
 }: {
   title: string;
-  onClose: () => void;
+  action: "Cancel" | "Close";
+  onPress: () => void;
 }) {
   return (
-    // Row is button-height so the absolute X can't push the title off-centre.
-    <View className="h-10 items-center justify-center">
-      <Text variant="large">{title}</Text>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="absolute right-0"
-        accessibilityLabel="Close settings"
-        onPress={onClose}
-      >
-        <Icon as={X} className="size-5 text-muted-foreground" />
+    <View className="min-h-11 flex-row items-center justify-between gap-3">
+      <Text variant="question" className="shrink">
+        {title}
+      </Text>
+      <Button variant="ghost" className="px-0" onPress={onPress}>
+        <Text className="font-normal text-muted-foreground">{action}</Text>
       </Button>
     </View>
   );
 }
 
-/**
- * Footer for a feature settings sheet. Every member can open these sheets to
- * see how their group is configured, so it's the write path that's gated: a
- * non-admin gets no footer at all and closes via the header's X.
- */
-export function FeatureSheetActions({
+export function SheetSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View className="gap-2">
+      <Text role="heading" className="font-semibold">
+        {title}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+export function ReadOnlyNote({ adminName }: { adminName?: string }) {
+  return (
+    <Text variant="secondary" className="text-muted-foreground">
+      Only {adminName ?? "the admin"} can change this.
+    </Text>
+  );
+}
+
+/** Below the settings: the button, or why there is none. */
+export function SheetFooter({
   canEdit,
-  onClose,
+  adminName,
+  problem,
   onSave,
-  saveDisabled,
-}: {
-  canEdit: boolean;
-  onClose: () => void;
+}: Omit<SettingsSheetProps, "ref"> & {
+  /** Why it can't be saved like this. */
+  problem?: string | null;
   onSave: () => void;
-  saveDisabled?: boolean;
 }) {
-  if (!canEdit) return null;
+  if (!canEdit) return <ReadOnlyNote adminName={adminName} />;
 
   return (
-    <View className="flex-row gap-3">
-      <Button variant="outline" className="flex-1" onPress={onClose}>
-        <Text>Cancel</Text>
-      </Button>
-      <Button className="flex-1" disabled={saveDisabled} onPress={onSave}>
+    <View className="gap-2">
+      {problem ? (
+        <Text accessibilityLiveRegion="polite" className="text-destructive">
+          {problem}
+        </Text>
+      ) : null}
+      <Button size="lg" disabled={!!problem} onPress={onSave}>
         <Text>Save</Text>
       </Button>
     </View>
-  );
-}
-
-/** Says why the controls above are inert. Render only when `canEdit` is false. */
-export function ReadOnlyNote() {
-  return (
-    <Text variant="muted" className="text-sm">
-      Only the group admin can change these settings.
-    </Text>
   );
 }
