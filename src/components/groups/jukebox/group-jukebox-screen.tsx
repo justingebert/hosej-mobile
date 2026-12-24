@@ -1,7 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, View, type ScrollViewInstance } from "react-native";
-import { useHeaderHeight } from "expo-router/react-navigation";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { View, type ScrollViewInstance } from "react-native";
 import { useGroupId } from "@/lib/group-id";
 import { useMarkFeatureSeen } from "@/lib/api/activity";
 import { useActiveJukeboxes } from "@/lib/api/jukebox";
@@ -16,11 +14,6 @@ import { JukeboxSongList } from "./jukebox-song-list";
 import type { JukeboxDTO } from "@/lib/api/types/jukebox";
 
 export function GroupJukeboxScreen() {
-  const insets = useSafeAreaInsets();
-  // This screen sits below a native Stack header, but KeyboardAvoidingView
-  // measures relative to its parent — so it must offset by the header height,
-  // otherwise the composer hides behind the keyboard.
-  const headerHeight = useHeaderHeight();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const groupId = useGroupId();
   useMarkFeatureSeen(groupId, "jukebox");
@@ -42,74 +35,59 @@ export function GroupJukeboxScreen() {
   }, []);
 
   return (
-    // The home-indicator inset lives on this outer wrapper — *outside* the
-    // KeyboardAvoidingView — so the footer clears it when the keyboard is closed
-    // but hugs the keyboard (no leftover gap) when it's open.
-    <View className="flex-1 bg-background" style={{ paddingBottom: insets.bottom }}>
-      <KeyboardAvoidingView
-        className="flex-1 bg-background"
-        // Only lift for the composer. The pre-submit search screen has no footer
-        // and relies on the ScrollView's own keyboard insets below; running both
-        // would double-compensate.
-        behavior={composerChatId && Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={headerHeight}
+    <View className="flex-1 bg-background">
+      <Screen
+        ref={scrollRef}
+        fill={!composerChatId}
+        onRefresh={refetch}
+        refreshing={isRefetching}
+        avoidKeyboard={!composerChatId}
       >
-        <View className="flex-1 bg-background">
-          <Screen
-            ref={scrollRef}
-            onRefresh={refetch}
-            refreshing={isRefetching}
-            avoidKeyboard={!composerChatId}
-          >
-            {isPending ? (
-              <JukeboxSkeleton />
-            ) : isError ? (
-              <ErrorCard
-                title="Could not load the jukebox"
-                error={error}
-                onRetry={refetch}
-                isRetrying={isRefetching}
+        {isPending ? (
+          <JukeboxSkeleton />
+        ) : isError ? (
+          <ErrorCard
+            title="Could not load the jukebox"
+            error={error}
+            onRetry={refetch}
+            isRetrying={isRefetching}
+          />
+        ) : jukeboxes.length === 0 ? (
+          <EmptyState
+            title="No jukebox running"
+            description="Nothing to vote on right now — a new jukebox opens automatically."
+          />
+        ) : activeJukebox ? (
+          <View className="gap-4">
+            {/* A group can run several concurrent jukeboxes; one is the default. */}
+            {jukeboxes.length > 1 ? (
+              <JukeboxTabs
+                jukeboxes={jukeboxes}
+                activeId={activeJukebox._id}
+                onSelect={setSelectedId}
               />
-            ) : jukeboxes.length === 0 ? (
-              <EmptyState
-                title="No jukebox running"
-                description="Nothing to vote on right now — a new jukebox opens automatically."
-              />
-            ) : activeJukebox ? (
-              <View className="gap-4">
-                {/* A group can run several concurrent jukeboxes; one is the default. */}
-                {jukeboxes.length > 1 ? (
-                  <JukeboxTabs
-                    jukeboxes={jukeboxes}
-                    activeId={activeJukebox._id}
-                    onSelect={setSelectedId}
-                  />
-                ) : null}
-
-                {activeJukebox.userHasSubmitted ? (
-                  <JukeboxSongList jukebox={activeJukebox} />
-                ) : (
-                  <JukeboxSearch jukebox={activeJukebox} />
-                )}
-
-                {composerChatId ? (
-                  <ChatMessages groupId={groupId} chatId={composerChatId} />
-                ) : null}
-              </View>
             ) : null}
-          </Screen>
 
-          {composerChatId ? (
-            <View className="border-t border-border bg-background px-4 pb-2 pt-3">
-              <ChatComposer
-                groupId={groupId}
-                chatId={composerChatId}
-                onSent={scrollChatToEnd}
-              />
-            </View>
-          ) : null}
-        </View>
-      </KeyboardAvoidingView>
+            {activeJukebox.userHasSubmitted ? (
+              <JukeboxSongList jukebox={activeJukebox} />
+            ) : (
+              <JukeboxSearch jukebox={activeJukebox} />
+            )}
+
+            {composerChatId ? (
+              <ChatMessages groupId={groupId} chatId={composerChatId} />
+            ) : null}
+          </View>
+        ) : null}
+      </Screen>
+
+      {composerChatId ? (
+        <ChatComposer
+          groupId={groupId}
+          chatId={composerChatId}
+          onShowLatest={scrollChatToEnd}
+        />
+      ) : null}
     </View>
   );
 }

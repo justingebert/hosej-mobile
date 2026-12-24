@@ -1,7 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, View, type ScrollViewInstance } from "react-native";
-import { useHeaderHeight } from "expo-router/react-navigation";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { View, type ScrollViewInstance } from "react-native";
 import { ChatComposer } from "@/components/chat/chat";
 import { ErrorCard } from "@/components/ui/error-card";
 import { Screen } from "@/components/ui/screen";
@@ -30,11 +28,6 @@ const PHASE_LABEL: Partial<Record<RallyStatus, string>> = {
 };
 
 export function GroupRallyScreen() {
-  const insets = useSafeAreaInsets();
-  // This screen sits below a native Stack header, but KeyboardAvoidingView
-  // measures relative to its parent — so it must offset by the header height,
-  // otherwise the composer hides behind the keyboard.
-  const headerHeight = useHeaderHeight();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const groupId = useGroupId();
   useMarkFeatureSeen(groupId, "rally");
@@ -61,69 +54,57 @@ export function GroupRallyScreen() {
   }, []);
 
   return (
-    // The home-indicator inset lives on this outer wrapper — *outside* the
-    // KeyboardAvoidingView — so the footer clears it when the keyboard is closed
-    // but hugs the keyboard (no leftover gap) when it's open.
-    <View className="flex-1 bg-background" style={{ paddingBottom: insets.bottom }}>
-      <KeyboardAvoidingView
-        className="flex-1 bg-background"
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={headerHeight}
-      >
-        <View className="flex-1 bg-background">
-          {/* A group can run several concurrent rallies; one is the default. */}
-          {loadedRally && rallies.length > 1 ? (
-            <View className="bg-background px-4 py-2">
-              <Segmented
-                stretch
-                options={rallies.map((rally, index) => ({
-                  label: `Rally ${index + 1}`,
-                  value: rally._id,
-                }))}
-                value={loadedRally._id}
-                onChange={setSelectedId}
-              />
-            </View>
-          ) : null}
-
-          <Screen
-            ref={scrollRef}
-            onRefresh={refetch}
-            refreshing={isRefetching}
-            contentContainerClassName={loadedRally ? "grow gap-6 px-4 py-2" : undefined}
-          >
-            {isPending ? (
-              <RallySkeleton />
-            ) : isError ? (
-              <ErrorCard
-                title="Could not load rallies"
-                error={error}
-                onRetry={refetch}
-                isRetrying={isRefetching}
-              />
-            ) : rallies.length === 0 ? (
-              <RallyEmptyGuide groupId={groupId} />
-            ) : loadedRally ? (
-              <RallyPhase
-                key={loadedRally._id}
-                rally={loadedRally}
-                hasSubmitted={hasSubmitted}
-                showResults={showResults}
-              />
-            ) : null}
-          </Screen>
-
-          {composerChatId ? (
-            <View className="border-t border-border bg-background px-4 pb-2 pt-3">
-              <ChatComposer
-                groupId={groupId}
-                chatId={composerChatId}
-                onSent={scrollChatToEnd}
-              />
-            </View>
-          ) : null}
+    <View className="flex-1 bg-background">
+      {/* A group can run several concurrent rallies; one is the default. */}
+      {loadedRally && rallies.length > 1 ? (
+        <View className="bg-background px-4 py-2">
+          <Segmented
+            stretch
+            options={rallies.map((rally, index) => ({
+              label: `Rally ${index + 1}`,
+              value: rally._id,
+            }))}
+            value={loadedRally._id}
+            onChange={setSelectedId}
+          />
         </View>
-      </KeyboardAvoidingView>
+      ) : null}
+
+      <Screen
+        ref={scrollRef}
+        fill={!composerChatId}
+        onRefresh={refetch}
+        refreshing={isRefetching}
+        contentContainerClassName={loadedRally ? "grow gap-6 px-4 py-2" : undefined}
+      >
+        {isPending ? (
+          <RallySkeleton />
+        ) : isError ? (
+          <ErrorCard
+            title="Could not load rallies"
+            error={error}
+            onRetry={refetch}
+            isRetrying={isRefetching}
+          />
+        ) : rallies.length === 0 ? (
+          <RallyEmptyGuide groupId={groupId} />
+        ) : loadedRally ? (
+          <RallyPhase
+            key={loadedRally._id}
+            rally={loadedRally}
+            hasSubmitted={hasSubmitted}
+            showResults={showResults}
+          />
+        ) : null}
+      </Screen>
+
+      {composerChatId ? (
+        <ChatComposer
+          groupId={groupId}
+          chatId={composerChatId}
+          onShowLatest={scrollChatToEnd}
+        />
+      ) : null}
     </View>
   );
 }

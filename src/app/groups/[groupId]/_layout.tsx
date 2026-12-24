@@ -6,11 +6,6 @@ import { HeaderButton, useHeaderOptions } from "@/components/ui/header";
 import { useGroup } from "@/lib/api/groups";
 import { GroupIdProvider } from "@/lib/group-id";
 
-// A link or a notification into a group opens Home underneath, so there is a way back.
-export const unstable_settings = {
-  anchor: "(tabs)",
-};
-
 export default function GroupLayout() {
   const router = useRouter();
   // Local, not global: the global params lose `groupId` as soon as a link (e.g. an
@@ -29,7 +24,23 @@ export default function GroupLayout() {
 
   return (
     <GroupIdProvider groupId={groupId}>
-      <Stack screenOptions={headerOptions}>
+      <Stack
+        screenOptions={({ navigation, route }) => ({
+          ...headerOptions,
+          // A link or a notification opens a page with no Home below it, and then
+          // the system shows no back button.
+          headerLeft:
+            navigation.getState().routes[0].key === route.key
+              ? () => (
+                  <HeaderButton
+                    icon={ChevronLeft}
+                    label="Back"
+                    onPress={() => router.replace(`/groups/${groupId}/dashboard` as Href)}
+                  />
+                )
+              : undefined,
+        })}
+      >
         <Stack.Screen
           name="(tabs)"
           options={({ route }) => {
