@@ -44,7 +44,7 @@ export function Field({
         {...props}
         className={cn(
           "min-h-11 flex-1 text-[17px] text-foreground",
-          multiline && "py-[11px]",
+          multiline && "py-[11px] align-top",
           inputClassName
         )}
       />
