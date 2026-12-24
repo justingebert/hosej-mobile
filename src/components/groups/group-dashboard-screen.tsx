@@ -1,168 +1,203 @@
-import { Link, type Href } from "expo-router";
-import { Camera, Radio, type LucideIcon } from "lucide-react-native";
-import { Pressable, View } from "react-native";
-import { useCSSVariable } from "uniwind";
-import { useGroupId } from "@/lib/group-id";
-import { useActiveQuestions } from "@/lib/api/questions";
-import { useMissedActivity } from "@/lib/api/activity";
-import { ActivityBadge } from "@/components/ui/activity-badge";
+import { type Href, useRouter } from "expo-router";
+import { View } from "react-native";
+import { StartButtons } from "@/components/groups/question/question-empty-guide";
+import { AvatarStack } from "@/components/ui/avatar-stack";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { ErrorCard } from "@/components/ui/error-card";
-import { HapticPressable } from "@/components/ui/haptic-pressable";
-import { Icon } from "@/components/ui/icon";
-import { RadialProgress } from "@/components/ui/radial-progress";
+import { ProgressRing } from "@/components/ui/progress-ring";
 import { Screen } from "@/components/ui/screen";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
+import type { Person } from "@/components/ui/user-avatar";
+import { useMissedActivity } from "@/lib/api/activity";
+import { useGroup } from "@/lib/api/groups";
+import { useActiveJukeboxes } from "@/lib/api/jukebox";
+import { useActiveQuestions } from "@/lib/api/questions";
+import { useActiveRallies } from "@/lib/api/rally";
+import { useAuth } from "@/lib/auth/auth-context";
+import { useGroupId } from "@/lib/group-id";
+import {
+  jukeboxLine,
+  questionCard,
+  rallyLine,
+  type FeatureLine,
+  type QuestionCard,
+} from "@/lib/home-state";
+import { usePullToRefresh } from "@/lib/use-pull-to-refresh";
+import { useRefetchOnReturn } from "@/lib/use-refetch-on-return";
 
 export function GroupDashboardScreen() {
   const groupId = useGroupId();
-  const questionHref = `/groups/${groupId}/question` as Href;
-  const { data, error, isError, isPending, isRefetching, refetch } = useActiveQuestions(groupId);
+  const { user } = useAuth();
+  const userId = user?.id ?? "";
 
-  // Decoration, not a data region: an absent/failed result just renders no dot,
-  // so this gets no pending/error branch of its own.
-  const { data: missed } = useMissedActivity(groupId);
+  const questions = useActiveQuestions(groupId);
+  const group = useGroup(groupId);
+  const rallies = useActiveRallies(groupId);
+  const jukeboxes = useActiveJukeboxes(groupId);
+  // Only a number on the button: without it, the button just shows no number.
+  const { data: missed, refetch: refetchMissed } = useMissedActivity(groupId);
 
-  // Traffic-light ring (web parity): red < 33 < orange < 66 < green.
-  // useCSSVariable resolves to a hex string on native; cast for the SVG stroke.
-  const red = useCSSVariable("--color-destructive") as string;
-  const orange = useCSSVariable("--color-chart-3") as string;
-  const green = useCSSVariable("--color-success") as string;
-  const track = useCSSVariable("--color-muted") as string;
+  // Opening the Rally page is what makes "See who won" old news, and only the
+  // group knows when that was.
+  const refetchGroup = group.refetch;
+  useRefetchOnReturn(refetchGroup);
 
-  const questions = data?.questions ?? [];
-  const completion = data?.completionPercentage ?? 0;
-  const total = questions.length;
-  const answered = questions.filter((q) => q.userHasVoted).length;
-  const ringColor = completion < 33 ? red : completion < 66 ? orange : green;
+  const isPending = questions.isPending || group.isPending;
+  const isLoadingError = questions.isLoadingError || group.isLoadingError;
+  const members = group.data?.members ?? [];
+  const lastSeenRally = members.find((member) => member.user === userId)?.lastSeenAt.rally ?? null;
+
+  const refetchMain = () => Promise.all([questions.refetch(), refetchGroup()]);
+  const pull = usePullToRefresh(() =>
+    Promise.all([refetchMain(), refetchMissed(), rallies.refetch(), jukeboxes.refetch()])
+  );
 
   return (
-    <Screen
-      onRefresh={refetch}
-      refreshing={isRefetching}
-      contentContainerClassName="grow justify-center gap-4 px-4 pb-24"
-    >
+    <Screen fill {...pull}>
       {isPending ? (
-        <DailyQuestionSkeleton />
-      ) : isError ? (
+        <MainCardSkeleton />
+      ) : isLoadingError ? (
         <ErrorCard
-          title="Could not load today's question"
-          error={error}
-          onRetry={refetch}
-          isRetrying={isRefetching}
+          title="Couldn’t load today’s question"
+          error={questions.error ?? group.error}
+          onRetry={refetchMain}
+          isRetrying={questions.isRefetching || group.isRefetching}
         />
       ) : (
-        // The card is overflow-hidden, so the corner badge hangs off this wrapper.
-        <View className="relative">
-          <Link href={questionHref} asChild>
-            <Pressable
-              className="flex-row items-center justify-between gap-4 overflow-hidden rounded-2xl border border-border bg-card px-5 py-5 active:opacity-80"
-              style={{
-                borderCurve: "continuous",
-                boxShadow: "0 1px 3px rgba(0, 0, 0, 0.06)",
-              }}
-            >
-              <View className="flex-1 gap-1">
-                <Text className="text-2xl font-extrabold text-card-foreground">
-                  Daily Question
-                </Text>
-                <Text className="text-sm text-muted-foreground">
-                  {total > 0 ? `you: ${answered}/${total} · ` : ""}tap to answer
-                </Text>
-              </View>
-
-              <RadialProgress
-                value={completion}
-                color={ringColor}
-                trackColor={track}
-                size={84}
-                strokeWidth={9}
-              >
-                <Text className="text-base font-extrabold text-card-foreground">
-                  {completion}%
-                </Text>
-              </RadialProgress>
-            </Pressable>
-          </Link>
-
-          {(missed?.question ?? 0) > 0 ? (
-            <ActivityBadge
-              count={missed?.question ?? 0}
-              className="absolute -right-1 -top-1"
-            />
-          ) : null}
-        </View>
+        <MainCard
+          groupId={groupId}
+          state={questionCard(questions.data?.questions ?? [], members, userId)}
+          people={members.map(({ user: id, name, avatarUrl }) => ({ id, name, avatarUrl }))}
+          news={missed?.question ?? 0}
+        />
       )}
 
-      <FeatureLinkCard
-        icon={Camera}
-        title="Rally"
-        subtitle="submit a photo, vote on the rest"
-        href={`/groups/${groupId}/rally` as Href}
-        activityCount={missed?.rally ?? 0}
-      />
-      <FeatureLinkCard
-        icon={Radio}
-        title="Jukebox"
-        subtitle="drop a track, rate the rest"
-        href={`/groups/${groupId}/jukebox` as Href}
-        activityCount={missed?.jukebox ?? 0}
-      />
+      <View className="flex-row gap-2.5">
+        <FeatureCard
+          title="Rally"
+          href={`/groups/${groupId}/rally` as Href}
+          isPending={rallies.isPending || group.isPending}
+          line={rallies.data && rallyLine(rallies.data, userId, lastSeenRally)}
+        />
+        <FeatureCard
+          title="Jukebox"
+          href={`/groups/${groupId}/jukebox` as Href}
+          isPending={jukeboxes.isPending}
+          line={jukeboxes.data && jukeboxLine(jukeboxes.data, userId)}
+        />
+      </View>
     </Screen>
   );
 }
 
-function FeatureLinkCard({
-  icon,
-  title,
-  subtitle,
-  href,
-  activityCount,
+function MainCard({
+  groupId,
+  state,
+  people,
+  news,
 }: {
-  icon: LucideIcon;
-  title: string;
-  subtitle: string;
-  href: Href;
-  activityCount: number;
+  groupId: string;
+  state: QuestionCard;
+  people: Person[];
+  news: number;
 }) {
+  const router = useRouter();
+  const openQuestion = () => router.push(`/groups/${groupId}/question` as Href);
+  const answered = state.answered.flatMap((id) => people.find((person) => person.id === id) ?? []);
+
   return (
-    // The card is overflow-hidden, so the corner badge hangs off this wrapper.
-    <View className="relative">
-      <Link href={href} asChild>
-        <HapticPressable
-          className="flex-row items-center justify-between gap-4 overflow-hidden rounded-2xl border border-border bg-card px-5 py-5 active:opacity-80"
-          style={{
-            borderCurve: "continuous",
-            boxShadow: "0 1px 3px rgba(0, 0, 0, 0.06)",
-          }}
-        >
-          <View className="flex-1 gap-1">
-            <Text className="text-2xl font-extrabold text-card-foreground">{title}</Text>
-            <Text className="text-sm text-muted-foreground">{subtitle}</Text>
+    <Card
+      tone={state.tone}
+      className="grow"
+      // The whole card opens the question, and a screen reader still finds the
+      // texts and the button one by one.
+      onPress={state.action === "start" ? undefined : openQuestion}
+      accessible={false}
+    >
+      <View className="flex-row items-start justify-between gap-3 px-1">
+        <Text variant="headline" className="flex-1">
+          {state.headline}
+        </Text>
+        {state.ring ? (
+          <View className="mt-[3px]">
+            <ProgressRing
+              value={(state.ring.done / state.ring.total) * 100}
+              label={`${state.ring.done} of ${state.ring.total} answers are in`}
+            />
           </View>
+        ) : null}
+      </View>
 
-          <View className="size-[84px] items-center justify-center rounded-full bg-primary/5">
-            <Icon as={icon} className="size-10 text-primary" />
-          </View>
-        </HapticPressable>
-      </Link>
+      <View className="mt-auto gap-2 px-1 pb-[18px] pt-6">
+        {answered.length > 0 ? <AvatarStack people={answered} label="Answered" /> : null}
+        <Text className="text-muted-foreground">{state.line}</Text>
+      </View>
 
-      {activityCount > 0 ? (
-        <ActivityBadge count={activityCount} className="absolute -right-1.5 -top-1.5" />
-      ) : null}
-    </View>
+      {state.action === "start" ? (
+        <StartButtons groupId={groupId} />
+      ) : (
+        <Button size="lg" onPress={openQuestion}>
+          <Text>{state.action === "answer" ? "Answer" : "Results and chat"}</Text>
+          {state.action === "results" && news > 0 ? (
+            <Text className="font-normal">{news} new</Text>
+          ) : null}
+        </Button>
+      )}
+    </Card>
   );
 }
 
-function DailyQuestionSkeleton() {
+function FeatureCard({
+  title,
+  href,
+  isPending,
+  line,
+}: {
+  title: string;
+  href: Href;
+  isPending: boolean;
+  /** Missing when it failed to load: the card shows its name and still opens. */
+  line?: FeatureLine;
+}) {
+  const router = useRouter();
+
+  if (isPending) {
+    return (
+      <Card size="small" className="min-h-[150px] flex-1 justify-between">
+        <Skeleton className="mt-1 h-5 w-[84px]" />
+        <Skeleton className="mb-1 h-4 w-[118px]" />
+      </Card>
+    );
+  }
+
   return (
-    <View className="flex-row items-center justify-between gap-4 rounded-2xl border border-border bg-card px-5 py-5">
-      <View className="flex-1 gap-2">
-        <Skeleton className="h-3 w-28 rounded-full" />
-        <Skeleton className="h-6 w-40 rounded-md" />
-        <Skeleton className="h-4 w-32 rounded-md" />
+    <Card
+      size="small"
+      className="min-h-[150px] flex-1 justify-between gap-4"
+      onPress={() => router.push(href)}
+    >
+      <Text variant="heading">{title}</Text>
+      {line ? (
+        <Text className={line.todo ? "font-semibold" : "text-muted-foreground"}>{line.text}</Text>
+      ) : null}
+    </Card>
+  );
+}
+
+function MainCardSkeleton() {
+  return (
+    <Card className="min-h-[280px] grow" accessible accessibilityLabel="Loading">
+      <View className="flex-row justify-between px-1 pt-2">
+        <View className="gap-4">
+          <Skeleton className="h-[34px] w-[130px]" />
+          <Skeleton className="h-[34px] w-[190px]" />
+        </View>
+        <View className="-mt-[5px] size-11 rounded-full border-[7px] border-control" />
       </View>
-      <Skeleton className="size-[84px] rounded-full" />
-    </View>
+      <Skeleton className="mb-5 ml-1 mt-auto h-4 w-[180px]" />
+      <Skeleton className="h-[52px] rounded-full" />
+    </Card>
   );
 }

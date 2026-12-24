@@ -1,32 +1,42 @@
-import { useCallback, useRef, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
-import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { useFocusEffect } from "expo-router";
 import { ArrowUp } from "lucide-react-native";
-import { useCSSVariable } from "uniwind";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Pressable, View } from "react-native";
+import { KeyboardEvents } from "react-native-keyboard-controller";
 
+import { BottomBar } from "@/components/ui/bottom-bar";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { Icon } from "@/components/ui/icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { useAddMessage, useChat } from "@/lib/api/chat";
+import { useGroup } from "@/lib/api/groups";
+import type { ChatMessageDTO } from "@/lib/api/types/chat";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useReportAction } from "@/lib/moderation";
 import { setActiveChat } from "@/lib/push/push";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 
 // Inline, read-only message list. Feature-agnostic: questions, rallies and the
 // jukebox all mount it with their own entity's chat id.
 export function ChatMessages({
   groupId,
   chatId,
+  onShowLatest,
 }: {
   groupId: string;
   chatId: string;
+  /** Scroll to the end: your new message is there. */
+  onShowLatest?: () => void;
 }) {
   const { user } = useAuth();
-  const { data, isPending, isError, refetch } = useChat(groupId, chatId);
-  const reportContent = useReportAction();
+  const { data, isPending, isLoadingError, refetch } = useChat(groupId, chatId);
+  // Messages only carry a name, the photos come from the group. Without them
+  // the faces are initials.
+  const { data: group } = useGroup(groupId);
 
   // Web parity: revalidate when you return to the screen (no polling). Skip the
   // first focus — the query already fetches on mount. While focused, mark this chat
@@ -46,104 +56,167 @@ export function ChatMessages({
 
   const messages = data?.messages ?? [];
 
+  // Once it is laid out, or the page would only scroll to the message before.
+  const shown = useRef<number | null>(null);
+  const onLayout = () => {
+    const isNew = shown.current !== null && messages.length > shown.current;
+    shown.current = messages.length;
+    if (isNew && user && messages[messages.length - 1].user?._id === user.id) onShowLatest?.();
+  };
+
   return (
-    <View className="gap-3">
-      <Text variant="muted" className="text-xs font-semibold uppercase tracking-wide">
-        Discussion
+    <View className="gap-2.5">
+      <Text variant="heading" className="text-[20px] font-semibold leading-[26px]">
+        Chat
       </Text>
 
       {isPending ? (
         <ChatMessagesSkeleton />
-      ) : isError ? (
-        <Button variant="link" size="sm" onPress={() => refetch()} className="self-start">
-          <Text>Couldn’t load chat · Try again</Text>
+      ) : isLoadingError ? (
+        <Button variant="link" size="sm" onPress={() => refetch()} className="self-start px-0">
+          <Text>Couldn’t load the chat · Try again</Text>
         </Button>
       ) : messages.length === 0 ? (
-        <Text variant="muted" className="text-sm">
-          No messages.
+        <Text className="text-subtle-foreground" onLayout={onLayout}>
+          No messages yet
         </Text>
       ) : (
-        messages.map((msg, index) => {
-          const mine = !!user && msg.user?._id === user.id;
-          const author = msg.user;
-          const bubble = (
-            <View
-              className={`max-w-[80%] rounded-2xl px-3 py-2 ${
-                mine ? "bg-primary" : "bg-secondary"
-              }`}
-            >
-              {!mine ? (
-                <Text className="mb-0.5 text-xs font-bold text-muted-foreground">
-                  {author?.username ?? "Unknown"}
-                </Text>
-              ) : null}
-              <Text className={mine ? "text-primary-foreground" : "text-secondary-foreground"}>
-                {msg.message}
-              </Text>
-            </View>
-          );
-          return (
-            <View key={index} className={mine ? "items-end" : "items-start"}>
-              {mine || !author ? (
-                bubble
-              ) : (
-                // Long-press is the platform idiom for "act on this message" — a
-                // visible report button on every bubble would be noise. Messages
-                // have no id of their own, so the chat + timestamp locates one.
-                <Pressable
-                  accessibilityHint="Long press to report this message"
-                  onLongPress={() =>
-                    reportContent("message", {
-                      targetType: "message",
-                      targetId: `${chatId}:${msg.createdAt}`,
-                      reportedUser: author._id,
-                      groupId,
-                      content: msg.message,
-                    })
-                  }
-                >
-                  {bubble}
-                </Pressable>
-              )}
-            </View>
-          );
-        })
+        <View className="gap-2" onLayout={onLayout}>
+          {messages.map((message, index) => {
+            const author = message.user?._id;
+            return (
+              <Message
+                key={index}
+                groupId={groupId}
+                chatId={chatId}
+                message={message}
+                mine={!!user && author === user.id}
+                avatarUrl={group?.members.find((member) => member.user === author)?.avatarUrl}
+                first={index === 0 || messages[index - 1].user?._id !== author}
+                last={
+                  index === messages.length - 1 || messages[index + 1].user?._id !== author
+                }
+              />
+            );
+          })}
+        </View>
       )}
+    </View>
+  );
+}
+
+function Message({
+  groupId,
+  chatId,
+  message,
+  mine,
+  avatarUrl,
+  first,
+  last,
+}: {
+  groupId: string;
+  chatId: string;
+  message: ChatMessageDTO;
+  mine: boolean;
+  avatarUrl?: string;
+  /** Of several in a row by the same person: the name is above the first ... */
+  first: boolean;
+  /** ... and the face next to the last. */
+  last: boolean;
+}) {
+  const reportContent = useReportAction();
+  const author = message.user?.deletedAt ? null : message.user;
+  const name = author?.username ?? "Deleted user";
+
+  if (mine) {
+    return (
+      <View
+        accessible
+        accessibilityLabel={`You: ${message.message}`}
+        className="max-w-[80%] self-end rounded-[20px] bg-primary px-3.5 py-[9px]"
+        style={{ borderCurve: "continuous" }}
+      >
+        <Text className="text-primary-foreground">{message.message}</Text>
+      </View>
+    );
+  }
+
+  // Messages have no id of their own, so the chat + timestamp locates one.
+  const report = author
+    ? () =>
+        reportContent("message", {
+          targetType: "message",
+          targetId: `${chatId}:${message.createdAt}`,
+          reportedUser: author._id,
+          groupId,
+          content: message.message,
+        })
+    : undefined;
+
+  return (
+    <View className={cn("flex-row items-end gap-2", first && "mt-1")}>
+      {last ? (
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <UserAvatar id={author?._id ?? null} name={name} avatarUrl={avatarUrl} size={30} />
+        </View>
+      ) : (
+        <View className="w-[30px]" />
+      )}
+      <View className="max-w-[80%] shrink items-start gap-1">
+        {first ? (
+          <Text variant="caption" className="ml-3.5 font-semibold" numberOfLines={1}>
+            {name}
+          </Text>
+        ) : null}
+        {/* Long-press is the platform idiom for "act on this message" — a
+            visible report button on every bubble would be noise. */}
+        <Pressable
+          accessibilityLabel={`${name}: ${message.message}`}
+          accessibilityActions={report ? [{ name: "longpress", label: "Report" }] : undefined}
+          onAccessibilityAction={report}
+          onLongPress={report}
+          className="rounded-[20px] bg-card px-3.5 py-[9px]"
+          style={{ borderCurve: "continuous" }}
+        >
+          <Text>{message.message}</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
 
 function ChatMessagesSkeleton() {
   return (
-    <View className="gap-3">
-      <View className="items-start">
-        <Skeleton className="h-9 w-2/5 rounded-2xl" />
-      </View>
-      <View className="items-end">
-        <Skeleton className="h-9 w-1/2 rounded-2xl" />
-      </View>
-      <View className="items-start">
-        <Skeleton className="h-9 w-1/3 rounded-2xl" />
-      </View>
+    <View className="gap-2">
+      <Skeleton className="ml-[38px] h-10 w-2/5 rounded-[20px]" />
+      <Skeleton className="h-10 w-1/2 self-end rounded-[20px]" />
+      <Skeleton className="ml-[38px] h-10 w-1/3 rounded-[20px]" />
     </View>
   );
 }
 
-// Write-side compose bar. Pinned as the host screen's footer once the user has
-// participated (read-only history has no composer). `onSent` lets the host
-// scroll the new message into view.
+/** Started messages by account and chat, for when you look at another question or page. */
+const unsent = new Map<string, string>();
+
+/**
+ * The message field at the bottom of the page, above the keyboard while you
+ * type. Goes after `Screen`, once the user has participated (old questions have
+ * no composer).
+ */
 export function ChatComposer({
   groupId,
   chatId,
-  onSent,
+  onShowLatest,
 }: {
   groupId: string;
   chatId: string;
-  onSent?: () => void;
+  /** Scroll to the end: the keyboard has opened. */
+  onShowLatest: () => void;
 }) {
   const { user } = useAuth();
-  const [text, setText] = useState("");
-  const placeholderColor = useCSSVariable("--color-muted-foreground");
+  const draftKey = `${user?.id}:${chatId}`;
+  const [text, setText] = useState(unsent.get(draftKey) ?? "");
+  useEffect(() => void unsent.set(draftKey, text), [draftKey, text]);
   const addMessage = useAddMessage(
     groupId,
     chatId,
@@ -151,41 +224,61 @@ export function ChatComposer({
   );
   const trimmed = text.trim();
 
+  const focused = useRef(false);
+  useEffect(() => {
+    const subscription = KeyboardEvents.addListener("keyboardDidShow", () => {
+      if (focused.current) onShowLatest();
+    });
+    return () => subscription.remove();
+  }, [onShowLatest]);
+
   const send = () => {
     if (!trimmed || addMessage.isPending) return;
     const message = trimmed;
     setText("");
-    onSent?.();
     // Restore the draft if the send fails (the mutation also rolls back its
-    // optimistic message + toasts) so the user doesn't have to retype.
-    addMessage.mutate(message, { onError: () => setText(message) });
+    // optimistic message + toasts) so the user doesn't have to retype. It goes
+    // in front of what they have typed since. Not `mutate` with a callback: that
+    // one is dropped if they leave the page meanwhile.
+    addMessage.mutateAsync(message).catch(() => {
+      const restored = [message, unsent.get(draftKey)].filter(Boolean).join("\n");
+      unsent.set(draftKey, restored);
+      setText(restored);
+    });
   };
 
   return (
-    <View className="flex-row items-end gap-1 rounded-2xl bg-card py-1.5 pl-4 pr-1.5">
-      <TextInput
+    <BottomBar line>
+      <Field
         value={text}
         onChangeText={setText}
-        placeholder="Message…"
-        placeholderTextColor={placeholderColor as string}
+        placeholder="Message"
         multiline
-        className="max-h-28 flex-1 py-1 text-base text-foreground"
+        onFocus={() => {
+          focused.current = true;
+        }}
+        onBlur={() => {
+          focused.current = false;
+        }}
+        className="rounded-[22px] pr-1"
+        inputClassName="max-h-32"
+        right={
+          trimmed ? (
+            <HapticPressable
+              haptic="light"
+              role="button"
+              accessibilityLabel="Send"
+              onPress={send}
+              disabled={addMessage.isPending}
+              className="size-11 items-center justify-center active:opacity-70"
+            >
+              <View className="size-9 items-center justify-center rounded-full bg-primary">
+                <Icon as={ArrowUp} className="text-primary-foreground" />
+              </View>
+            </HapticPressable>
+          ) : null
+        }
       />
-      <HapticPressable
-        haptic="light"
-        onPress={send}
-        disabled={!trimmed || addMessage.isPending}
-        hitSlop={8}
-        className={cn(
-          "size-9 items-center justify-center rounded-full",
-          trimmed && "bg-primary"
-        )}
-      >
-        <Icon
-          as={ArrowUp}
-          className={trimmed ? "text-primary-foreground" : "text-muted-foreground"}
-        />
-      </HapticPressable>
-    </View>
+    </BottomBar>
   );
 }

@@ -22,6 +22,7 @@ export function useUpdateUser() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: userKeys.me,
     mutationFn: (data: UpdateUserData) =>
       apiFetch<UserDTO>("/api/users", {
         method: "PUT",
@@ -48,7 +49,11 @@ export function useUpdateUser() {
       if (context?.previous) queryClient.setQueryData(userKeys.me, context.previous);
     },
     onSuccess: (user) => {
+      // Another change is on its way: this answer doesn't have it yet, and a switch would jump back.
+      if (queryClient.isMutating({ mutationKey: userKeys.me }) > 1) return;
       queryClient.setQueryData(userKeys.me, user);
+      // Two quick changes may be answered in the wrong order, so ask once more.
+      void queryClient.invalidateQueries({ queryKey: userKeys.me });
     },
   });
 }

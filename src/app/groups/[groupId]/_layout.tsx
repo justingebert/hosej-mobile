@@ -1,108 +1,92 @@
 import { type Href, Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useColorScheme } from "react-native";
+import {
+  getFocusedRouteNameFromRoute,
+  useNavigationState,
+  useRoute,
+} from "expo-router/react-navigation";
+import { Trophy } from "lucide-react-native";
 
-import { GroupHeaderButton, GroupHeaderTitle } from "@/components/groups/group-header";
+import { HeaderBackButton, HeaderButton, useHeaderOptions } from "@/components/ui/header";
 import { useGroup } from "@/lib/api/groups";
-import { ArrowLeft, Users, X } from "lucide-react-native";
-import { Icon } from "@/components/ui/icon";
 import { GroupIdProvider } from "@/lib/group-id";
-import { Text } from "@/components/ui/text";
 
 export default function GroupLayout() {
   const router = useRouter();
-  const scheme = useColorScheme();
   // Local, not global: the global params lose `groupId` as soon as a link (e.g. an
   // invite) opens another route while this group is still mounted underneath.
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
   const { data: group } = useGroup(groupId);
-  const headerBackground = scheme === "dark" ? "#0a0a0a" : "#ffffff";
-  const sharedHeaderOptions = {
-    headerShown: true,
-    headerShadowVisible: false,
-    headerStyle: { backgroundColor: headerBackground },
-    headerTitleAlign: "center" as const,
+  const headerOptions = useHeaderOptions();
+  const { key } = useRoute();
+  const firstPage = useNavigationState(
+    (state) => state.routes.find((route) => route.key === key)?.state?.routes[0].key
+  );
+
+  const tabTitles: Record<string, string> = {
+    dashboard: group?.name ?? "",
+    history: "History",
+    create: "Create",
+    stats: "Stats",
+    settings: "Settings",
   };
-  const backHeaderOptions = (title: string) => ({
-    ...sharedHeaderOptions,
-    headerTitle: () => <GroupHeaderTitle>{title}</GroupHeaderTitle>,
-    headerBackVisible: false,
-    headerLeft: () => (
-      <GroupHeaderButton onPress={() => router.back()}>
-        <Icon as={ArrowLeft} className="size-5" />
-      </GroupHeaderButton>
-    ),
-  });
-  const modalHeaderOptions = (title: string) => ({
-    ...sharedHeaderOptions,
-    presentation: "modal" as const,
-    headerTitle: () => <GroupHeaderTitle>{title}</GroupHeaderTitle>,
-    headerRight: () => (
-      <GroupHeaderButton onPress={() => router.back()}>
-        <Icon as={X} className="size-5" />
-      </GroupHeaderButton>
-    ),
-  });
 
   return (
     <GroupIdProvider groupId={groupId}>
-      <Stack screenOptions={{ headerShown: false }}>
+      <Stack
+        screenOptions={({ route }) => ({
+          ...headerOptions,
+          // A link or a notification opens a page with no Home below it, and then
+          // the system shows no back button.
+          headerLeft:
+            route.key === firstPage
+              ? () => (
+                  <HeaderBackButton
+                    label="Back"
+                    onPress={() => router.replace(`/groups/${groupId}/dashboard` as Href)}
+                  />
+                )
+              : undefined,
+        })}
+      >
         <Stack.Screen
           name="(tabs)"
-          options={{
-            ...sharedHeaderOptions,
-            headerTitle: () => <GroupHeaderTitle>{group?.name ?? "Group"}</GroupHeaderTitle>,
-            headerBackVisible: false,
-            headerLeft: () => (
-              <GroupHeaderButton onPress={() => router.dismissTo("/")}>
-                <Icon as={Users} className="size-5" />
-              </GroupHeaderButton>
-            ),
-            headerRight: () => (
-              <GroupHeaderButton
-                onPress={() => router.push(`/groups/${groupId}/leaderboard` as Href)}
-              >
-                <Text>👖</Text>
-              </GroupHeaderButton>
-            ),
+          options={({ route }) => {
+            const tab = getFocusedRouteNameFromRoute(route) ?? "dashboard";
+            const hasLeaderboard = tab === "dashboard" || tab === "stats";
+            return {
+              title: tabTitles[tab],
+              headerLeft: () => (
+                <HeaderBackButton label="All groups" onPress={() => router.dismissTo("/")} />
+              ),
+              headerRight: hasLeaderboard
+                ? () => (
+                    <HeaderButton
+                      icon={Trophy}
+                      label="Leaderboard"
+                      onPress={() => router.push(`/groups/${groupId}/leaderboard` as Href)}
+                    />
+                  )
+                : undefined,
+            };
           }}
         />
         <Stack.Screen
           name="question"
-          options={{
-            ...backHeaderOptions("Daily Questions"),
-            animation: "fade_from_bottom",
-          }}
+          options={{ title: "Today’s question", animation: "fade_from_bottom" }}
         />
+        <Stack.Screen name="rally" options={{ title: "Rally", animation: "fade_from_bottom" }} />
         <Stack.Screen
           name="jukebox"
-          options={{
-            ...backHeaderOptions("Jukebox"),
-            animation: "fade_from_bottom",
-          }}
+          options={{ title: "Jukebox", animation: "fade_from_bottom" }}
         />
-        <Stack.Screen
-          name="rally"
-          options={{
-            ...backHeaderOptions("Rallies"),
-            animation: "fade_from_bottom",
-          }}
-        />
-        <Stack.Screen
-          name="question/[questionId]/index"
-          options={backHeaderOptions("Results")}
-        />
+        <Stack.Screen name="question/[questionId]/index" options={{ title: "Question" }} />
         <Stack.Screen
           name="question/[questionId]/resultsdetailed"
-          options={backHeaderOptions("Results")}
+          options={{ title: "Who voted what" }}
         />
-        <Stack.Screen
-          name="leaderboard"
-          options={modalHeaderOptions("Leaderboard")}
-        />
-        <Stack.Screen
-          name="remaining"
-          options={modalHeaderOptions("Remaining")}
-        />
+        <Stack.Screen name="leaderboard" options={{ title: "Leaderboard" }} />
+        <Stack.Screen name="remaining" options={{ title: "Questions left" }} />
+        <Stack.Screen name="people" options={{ title: "People" }} />
       </Stack>
     </GroupIdProvider>
   );

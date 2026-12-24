@@ -1,82 +1,83 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { Meh, ThumbsDown, ThumbsUp } from "lucide-react-native";
 import { View } from "react-native";
-import { Button } from "@/components/ui/button";
-import { Sheet, type SheetHandle } from "@/components/ui/sheet";
+import { HapticPressable } from "@/components/ui/haptic-pressable";
+import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { useRateQuestion } from "@/lib/api/questions";
-import type { QuestionWithUserStateDTO, UserRating } from "@/lib/api/types/question";
+import type { QuestionDTO, QuestionWithUserStateDTO } from "@/lib/api/types/question";
+import { cn } from "@/lib/utils";
 
-type RateValue = Exclude<UserRating, null>;
+const RATINGS = [
+  { value: "bad", icon: ThumbsDown, label: "Bad" },
+  { value: "ok", icon: Meh, label: "OK" },
+  { value: "good", icon: ThumbsUp, label: "Good" },
+] as const;
 
-const RATINGS: { value: RateValue; emoji: string }[] = [
-  { value: "bad", emoji: "👎" },
-  { value: "ok", emoji: "👌" },
-  { value: "good", emoji: "👍" },
-];
-
-export type QuestionRatingHandle = { present: () => void };
-
-// Post-vote meta-rating of the question itself, in a bottom sheet only. Auto-opens
-// once right after voting (`autoOpen`); otherwise opened via `present()` (the
-// tappable prompt card). Rating-only by design — options live in the results bars
-// / detailed page, not here (bundling them in was the confusing pattern we replaced).
-export const QuestionRating = forwardRef<
-  QuestionRatingHandle,
-  { question: QuestionWithUserStateDTO; autoOpen: boolean }
->(function QuestionRating({ question, autoOpen }, ref) {
-  const sheetRef = useRef<SheetHandle>(null);
+/** What you think of the question itself. The counts show once you have said it. */
+export function QuestionRating({ question }: { question: QuestionWithUserStateDTO }) {
   const rate = useRateQuestion(question.groupId);
-
-  const counts: Record<RateValue, number> = {
-    bad: question.rating.bad?.length ?? 0,
-    ok: question.rating.ok?.length ?? 0,
-    good: question.rating.good?.length ?? 0,
-  };
-
-  useImperativeHandle(ref, () => ({ present: () => sheetRef.current?.present() }), []);
-
-  // Present once when this question was just voted on, without re-popping on
-  // every re-render (pull-to-refresh, optimistic cache writes).
-  const presented = useRef(false);
-  useEffect(() => {
-    if (autoOpen && !presented.current) {
-      presented.current = true;
-      sheetRef.current?.present();
-    }
-  }, [autoOpen]);
-
-  const onRate = (value: RateValue) => {
-    if (question.userRating !== value) {
-      rate.mutate({ questionId: question._id, rating: value });
-    }
-    // Brief pause so the highlight/count update is visible before the sheet closes.
-    setTimeout(() => sheetRef.current?.dismiss(), 300);
-  };
+  const rated = question.userRating;
 
   return (
-    <Sheet ref={sheetRef}>
-      <Text variant="large" className="text-center">
-        How was this question?
+    <View className="flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <Text className="shrink text-subtle-foreground">
+        {rated ? "Thanks" : "How was this question?"}
       </Text>
-
-      <View className="flex-row gap-3">
-        {RATINGS.map((r) => {
-          const selected = question.userRating === r.value;
+      <View className="flex-row gap-1.5">
+        {RATINGS.map(({ value, icon, label }) => {
+          const selected = rated === value;
+          const count = question.rating[value].length;
+          const color = selected ? "text-primary-foreground" : undefined;
           return (
-            <Button
-              key={r.value}
-              variant={selected ? "default" : "secondary"}
-              className="h-20 flex-1 px-0"
-              onPress={() => onRate(r.value)}
+            <HapticPressable
+              key={value}
+              role="radio"
+              accessibilityLabel={rated ? `${label}, ${count}` : label}
+              accessibilityState={{ checked: selected }}
+              onPress={() => {
+                if (!selected) rate.mutate({ questionId: question._id, rating: value });
+              }}
+              className={cn(
+                "h-11 min-w-11 flex-row items-center justify-center gap-1.5 rounded-full px-3",
+                selected ? "bg-primary" : "bg-card active:bg-control"
+              )}
             >
-              <View className="items-center gap-1">
-                <Text className="text-3xl">{r.emoji}</Text>
-                <Text className="text-xs font-bold">{counts[r.value]}</Text>
-              </View>
-            </Button>
+              <Icon as={icon} size={18} className={color} />
+              {rated ? (
+                <Text variant="secondary" className={cn("font-semibold text-foreground", color)}>
+                  {count}
+                </Text>
+              ) : null}
+            </HapticPressable>
           );
         })}
       </View>
-    </Sheet>
+    </View>
   );
-});
+}
+
+/** For old questions: how people rated it. Nothing when nobody did. */
+export function RatingCounts({ rating }: { rating: QuestionDTO["rating"] }) {
+  if (RATINGS.every(({ value }) => rating[value].length === 0)) return null;
+
+  return (
+    <View className="min-h-11 flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <Text className="shrink text-subtle-foreground">How people rated it</Text>
+      <View className="flex-row gap-4">
+        {RATINGS.map(({ value, icon, label }) => (
+          <View
+            key={value}
+            accessible
+            accessibilityLabel={`${label}, ${rating[value].length}`}
+            className="flex-row items-center gap-1.5"
+          >
+            <Icon as={icon} size={18} className="text-subtle-foreground" />
+            <Text variant="secondary" className="font-semibold">
+              {rating[value].length}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}

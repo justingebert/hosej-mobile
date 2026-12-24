@@ -18,7 +18,7 @@ let pendingDeviceId: string | null = null;
 // bounce so the flow resumes once they're authed. In-memory only: the whole bounce
 // happens within one app session (no restart), so there's nothing to persist — and
 // not persisting means a stale code can never auto-join someone on a later normal
-// launch. Consumed (cleared) by root-navigator when it performs the resume join.
+// launch. Consumed (cleared) by useFirstStart when it performs the resume join.
 let pendingInvite: string | null = null;
 let authRevision = 0;
 

@@ -1,7 +1,7 @@
 import { BottomSheetModal, type BottomSheetMethods } from "@expo/ui/community/bottom-sheet";
 import { forwardRef, useImperativeHandle, useMemo, useRef, type ReactNode } from "react";
 import { View } from "react-native";
-import { useCSSVariable } from "uniwind";
+import { ScopedVariables, useCSSVariable } from "uniwind";
 import { cn } from "@/lib/utils";
 
 const FULL_HEIGHT = ["100%"];
@@ -32,8 +32,13 @@ export const Sheet = forwardRef<SheetHandle, SheetProps>(function Sheet(
 ) {
   const sheetRef = useRef<BottomSheetMethods>(null);
   // A step lighter than the page in dark mode, or the sheet melts into the backdrop.
-  const background = useCSSVariable("--color-popover") as string;
+  // So are the cards and fields in it.
+  const [background, card] = useCSSVariable(["--color-popover", "--color-popover-card"]) as string[];
   const backgroundStyle = useMemo(() => ({ backgroundColor: background }), [background]);
+  const colors = useMemo(
+    () => ({ "--color-surface": background, "--color-card": card }),
+    [background, card]
+  );
 
   useImperativeHandle(
     ref,
@@ -57,7 +62,7 @@ export const Sheet = forwardRef<SheetHandle, SheetProps>(function Sheet(
         className={cn("gap-4 px-5 pb-3 pt-3", fullHeight && "flex-1", className)}
         style={{ height: fullHeight ? undefined : height }}
       >
-        {children}
+        <ScopedVariables variables={colors}>{children}</ScopedVariables>
       </View>
     </BottomSheetModal>
   );

@@ -37,7 +37,7 @@ export interface RallyDTO {
   lengthInDays: number;
   // The *nominal* submission window, not enforced deadlines. Null until the
   // rally is scheduled. Only ever rendered as a coarse "about N days" — see
-  // deriveSubmissionWindow in rally-utils.ts for why never a countdown.
+  // deriveSubmissionWindow in lib/rally-state.ts for why never a countdown.
   startTime: string | null;
   submissionEnd: string | null;
   createdBy: string;

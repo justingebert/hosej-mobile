@@ -1,228 +1,173 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { View } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
+import { usePageSize } from "@/components/groups/question/use-page-size";
 import { Button } from "@/components/ui/button";
 import { HapticPressable } from "@/components/ui/haptic-pressable";
+import { PhotoViewer } from "@/components/ui/photo-viewer";
+import { ResultFill } from "@/components/ui/result-bar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StyledImage } from "@/components/ui/styled-image";
 import { Text } from "@/components/ui/text";
-import { UserAvatar } from "@/components/ui/user-avatar";
-import { AspectImage } from "@/components/groups/question/aspect-image";
-import { ChatMessages } from "@/components/chat/chat";
+import { useGroup } from "@/lib/api/groups";
 import { useRallySubmissions } from "@/lib/api/rally";
-import { useGroupId } from "@/lib/group-id";
-import { useReportAction } from "@/lib/moderation";
-import type { RallyDTO } from "@/lib/api/types/rally";
-import { PhotoViewer } from "./photo-viewer";
-import {
-  MEDALS,
-  findFeaturedWinner,
-  rankSubmissions,
-  votePercentage,
-  type RankedSubmission,
-} from "./rally-utils";
+import { RallyStatus, type RallyDTO } from "@/lib/api/types/rally";
+import { useAuth } from "@/lib/auth/auth-context";
+import { personOf, textLines } from "@/lib/question-state";
+import { resultOf } from "@/lib/rally-state";
+import { RallyPhoto } from "./rally-photo";
+import { RallyTask } from "./rally-task";
+import { useReportPhoto } from "./use-report-photo";
 
-// Matches the question feature's result bars so the two features speak the same
-// visual language for "share of the vote".
-const RESULT_FILL_MS = 800;
-
-/**
- * Results. Shown once you've voted (and through the results phase), so this is
- * where the anonymity of the voting phase lifts and names appear.
- */
-export function RallyResults({ rally }: { rally: RallyDTO }) {
-  const groupId = useGroupId();
-  const { data, isPending, isError, refetch } = useRallySubmissions(groupId, rally._id);
+/** Who is ahead or has won, and everybody's votes. From here on photos have names. */
+export function RallyResults({
+  rally,
+  animate,
+}: {
+  rally: RallyDTO;
+  /** Fill the bars: right after voting, once. */
+  animate: boolean;
+}) {
+  const { user } = useAuth();
+  const userId = user?.id ?? "";
+  const { width, fontScale } = usePageSize();
+  const { data, isPending, isLoadingError, refetch } = useRallySubmissions(rally.groupId, rally._id);
+  const { data: group } = useGroup(rally.groupId);
+  const reportPhoto = useReportPhoto(rally);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
-  const reportContent = useReportAction();
 
   if (isPending) return <ResultsSkeleton />;
 
-  if (isError) {
+  if (isLoadingError) {
     return (
-      <Button variant="link" size="sm" onPress={() => refetch()} className="self-start">
-        <Text>Couldn&rsquo;t load results · Try again</Text>
-      </Button>
+      <View className="gap-1.5">
+        <RallyTask task={rally.task} />
+        <Button variant="link" size="sm" className="self-start px-1" onPress={() => refetch()}>
+          <Text>Couldn’t load the results · Try again</Text>
+        </Button>
+      </View>
     );
   }
 
-  const submissions = data ?? [];
-  if (submissions.length === 0) {
-    return (
-      <Text variant="muted" className="text-center text-sm">
-        Nobody submitted a photo for this one.
-      </Text>
-    );
-  }
-
-  const ranked = rankSubmissions(submissions);
-  const winner = findFeaturedWinner(ranked);
-  const runnersUp = winner ? ranked.slice(1) : ranked;
-  const totalVotes = ranked.reduce((sum, submission) => sum + submission.votes.length, 0);
-  const photos = ranked.map((submission) => ({
+  const { headline, line, winners, rows } = resultOf(
+    data.map((submission) => ({
+      ...submission,
+      label: personOf(submission, group?.members ?? [], userId).label,
+    })),
+    {
+      task: rally.task,
+      finished: rally.status === RallyStatus.Results,
+      userId,
+      members: group?.members,
+    }
+  );
+  const photos = [...winners, ...rows].map((submission) => ({
     id: submission._id,
     uri: submission.imageUrl,
+    label: submission.userId === userId ? "Your photo" : `Photo by ${submission.label}`,
+    onReport: submission.userId === userId ? undefined : () => reportPhoto(submission),
   }));
+  // A name can be one long word, which would break in the middle.
+  const fits = textLines(headline, 50 * Math.min(fontScale, 1.1), width - 8) <= 3;
 
   return (
-    <View className="gap-6">
-      {winner ? (
-        <WinnerCard
-          submission={winner}
-          totalVotes={totalVotes}
+    <View className="gap-2.5">
+      <View className="gap-1.5 px-1 pb-1.5">
+        <Text variant={fits ? "headline" : "title"}>{headline}</Text>
+        <Text className="text-muted-foreground">{line}</Text>
+      </View>
+
+      {winners.length === 1 ? (
+        <RallyPhoto
+          {...photos[0]}
           onPress={() => setOpenIndex(0)}
+          onReload={refetch}
+          className="h-[270px]"
         />
+      ) : winners.length > 1 ? (
+        <View className="flex-row flex-wrap gap-2.5">
+          {winners.map(({ _id, label }, index) => (
+            <View key={_id} className="gap-1.5" style={{ width: (width - 10) / 2 }}>
+              <RallyPhoto
+                {...photos[index]}
+                onPress={() => setOpenIndex(index)}
+                onReload={refetch}
+                className="h-[176px] rounded-[28px]"
+              />
+              <Text className="px-1 font-semibold" numberOfLines={1}>
+                {label}
+              </Text>
+            </View>
+          ))}
+        </View>
       ) : null}
 
-      <View className="gap-4">
-        {runnersUp.map((submission, index) => (
-          <ResultCard
-            key={submission._id}
-            submission={submission}
-            totalVotes={totalVotes}
-            onPress={() => setOpenIndex(winner ? index + 1 : index)}
-          />
-        ))}
-      </View>
+      {rows.length > 0 ? (
+        <View className="gap-2">
+          {rows.map(({ _id, label, votes, percent }, index) => (
+            <ResultRow
+              key={_id}
+              id={_id}
+              uri={photos[winners.length + index].uri}
+              label={label}
+              votes={votes}
+              percent={percent}
+              animate={animate}
+              onPress={() => setOpenIndex(winners.length + index)}
+            />
+          ))}
+        </View>
+      ) : null}
 
-      <PhotoViewer
-        photos={photos}
-        openIndex={openIndex}
-        onClose={() => setOpenIndex(null)}
-        onReport={(photo) => {
-          const submission = ranked.find((item) => item._id === photo.id);
-          if (!submission) return;
-          reportContent("photo", {
-            targetType: "rallySubmission",
-            targetId: submission._id,
-            reportedUser: submission.userId,
-            groupId,
-            content: `Rally: ${rally.task}`,
-          });
-        }}
-      />
-
-      {rally.chat ? <ChatMessages groupId={groupId} chatId={rally.chat} /> : null}
+      <PhotoViewer photos={photos} openIndex={openIndex} onClose={() => setOpenIndex(null)} />
     </View>
   );
 }
 
-function WinnerCard({
-  submission,
-  totalVotes,
+/** Like `ResultBar`, with a photo in front and votes instead of percent. */
+function ResultRow({
+  id,
+  uri,
+  label,
+  votes,
+  percent,
+  animate,
   onPress,
 }: {
-  submission: RankedSubmission;
-  totalVotes: number;
+  id: string;
+  uri: string;
+  label: string;
+  votes: string;
+  percent: number;
+  animate: boolean;
   onPress: () => void;
 }) {
   return (
-    <View className="gap-3">
-      <View className="flex-row items-center justify-center gap-2">
-        <Text className="text-2xl">{MEDALS[0]}</Text>
-        <Text className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
-          Winner
-        </Text>
-      </View>
-
-      <View
-        className="overflow-hidden rounded-2xl border-2 border-primary/30 bg-card"
-        style={{ borderCurve: "continuous" }}
-      >
-        <HapticPressable haptic="light" onPress={onPress}>
-          <AspectImage uri={submission.imageUrl} cacheKey={submission._id} />
-        </HapticPressable>
-        <MetaRow submission={submission} totalVotes={totalVotes} showMedal={false} />
-      </View>
-    </View>
-  );
-}
-
-function ResultCard({
-  submission,
-  totalVotes,
-  onPress,
-}: {
-  submission: RankedSubmission;
-  totalVotes: number;
-  onPress: () => void;
-}) {
-  return (
-    <View
-      className="overflow-hidden rounded-2xl border border-border bg-card"
+    <HapticPressable
+      role="button"
+      accessibilityLabel={`${label}, ${votes}`}
+      accessibilityHint="Shows the photo big"
+      onPress={onPress}
+      className="min-h-[72px] flex-row items-center gap-3.5 overflow-hidden rounded-3xl bg-card py-2 pl-2 pr-[18px] active:opacity-80"
       style={{ borderCurve: "continuous" }}
     >
-      <HapticPressable haptic="light" onPress={onPress}>
-        <AspectImage uri={submission.imageUrl} cacheKey={submission._id} />
-      </HapticPressable>
-      <MetaRow submission={submission} totalVotes={totalVotes} showMedal />
-    </View>
-  );
-}
-
-/** Submitter + tally, with the vote share filling in behind it. */
-function MetaRow({
-  submission,
-  totalVotes,
-  showMedal,
-}: {
-  submission: RankedSubmission;
-  totalVotes: number;
-  showMedal: boolean;
-}) {
-  const votes = submission.votes.length;
-  const target = votePercentage(votes, totalVotes);
-  const progress = useSharedValue(0);
-
-  useEffect(() => {
-    progress.value = withTiming(target, {
-      duration: RESULT_FILL_MS,
-      easing: Easing.inOut(Easing.ease),
-    });
-  }, [target, progress]);
-
-  const barStyle = useAnimatedStyle(() => ({ width: `${progress.value}%` }));
-  const medal = showMedal && submission.rank <= MEDALS.length ? MEDALS[submission.rank - 1] : null;
-
-  return (
-    <View className="overflow-hidden bg-secondary">
-      <Animated.View className="absolute bottom-0 left-0 top-0 bg-primary/10" style={barStyle} />
-      <View className="flex-row items-center gap-3 p-3">
-        <UserAvatar
-          name={submission.username}
-          avatarUrl={submission.avatarUrl}
-          className="size-8"
-        />
-        <Text className="flex-1 text-sm font-medium text-secondary-foreground" numberOfLines={1}>
-          {submission.username}
-        </Text>
-        {medal ? <Text className="text-lg">{medal}</Text> : null}
-        <Text className="text-sm font-extrabold text-secondary-foreground">
-          {votes} {votes === 1 ? "vote" : "votes"}
-        </Text>
-      </View>
-    </View>
+      <ResultFill percent={percent} animate={animate} />
+      <StyledImage uri={uri} cacheKey={id} className="size-14 rounded-[18px]" />
+      <Text className="flex-1 font-semibold" numberOfLines={1}>
+        {label}
+      </Text>
+      <Text>{votes}</Text>
+    </HapticPressable>
   );
 }
 
 function ResultsSkeleton() {
   return (
-    <View className="gap-4">
-      <Skeleton className="h-4 w-24 self-center rounded-full" />
-      {[0, 1].map((index) => (
-        <View key={index} className="overflow-hidden rounded-2xl border border-border bg-card">
-          <Skeleton className="h-64 w-full" />
-          <View className="flex-row items-center gap-3 p-3">
-            <Skeleton className="size-8 rounded-full" />
-            <Skeleton className="h-4 flex-1 rounded-md" />
-            <Skeleton className="h-4 w-14 rounded-md" />
-          </View>
-        </View>
-      ))}
+    <View accessible accessibilityLabel="Loading" className="gap-2.5 pt-2">
+      <Skeleton className="h-[34px] w-[220px]" />
+      <Skeleton className="mb-2 h-4 w-[260px]" />
+      <Skeleton className="h-[270px] rounded-[32px]" />
+      <Skeleton className="h-[72px] rounded-3xl" />
+      <Skeleton className="h-[72px] rounded-3xl" />
     </View>
   );
 }

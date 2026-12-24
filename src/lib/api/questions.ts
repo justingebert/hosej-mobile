@@ -3,7 +3,6 @@ import * as Crypto from "expo-crypto";
 import { apiFetch } from "./client";
 import { uploadImage, type PickedImage } from "./upload";
 import { haptics } from "@/lib/haptics";
-import { toastInfo } from "@/lib/toast";
 import { useAuth } from "@/lib/auth/auth-context";
 import type {
   ActiveQuestionsResponseDTO,
@@ -80,20 +79,21 @@ export function useActivateNextQuestion(groupId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: () =>
-      apiFetch<{ activated: number }>(`/api/groups/${groupId}/question/activate`, {
+    mutationFn: async () => {
+      // Somebody may have started one since this page was loaded, and starting
+      // another one would end theirs.
+      const { questions } = await apiFetch<ActiveQuestionsResponseDTO>(
+        `/api/groups/${groupId}/question`
+      );
+      if (questions.length > 0) return { activated: questions.length };
+      return apiFetch<{ activated: number }>(`/api/groups/${groupId}/question/activate`, {
         method: "POST",
-      }),
+      });
+    },
     meta: {
       errorToastTitle: "Could not activate question",
     },
-    onSuccess: async ({ activated }) => {
-      if (activated === 0) {
-        toastInfo("No questions available", "Create a question or add a pack first.");
-        return;
-      }
-      await queryClient.invalidateQueries({ queryKey: questionKeys.active(groupId) });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: questionKeys.active(groupId) }),
   });
 }
 

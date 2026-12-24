@@ -1,48 +1,50 @@
-import { type Href, Link } from "expo-router";
-import { CirclePlay, Frown, PlusCircle } from "lucide-react-native";
-import { View } from "react-native";
+import { type Href, useRouter } from "expo-router";
 import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
+import { Card } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
 import { useActivateNextQuestion } from "@/lib/api/questions";
+import { toastInfo } from "@/lib/toast";
 
 export function QuestionEmptyGuide({ groupId }: { groupId: string }) {
-  // Activation is open to every member, not just the admin — the endpoint only
-  // checks group membership.
+  return (
+    <Card className="grow">
+      <Text variant="headline" className="px-1">
+        No question today
+      </Text>
+      <Text className="mt-auto px-1 pb-[18px] pt-6 text-muted-foreground">
+        Start the next one or write your own.
+      </Text>
+      <StartButtons groupId={groupId} />
+    </Card>
+  );
+}
+
+/** Also on Home, when there is no question. */
+export function StartButtons({ groupId }: { groupId: string }) {
+  const router = useRouter();
+  // Open to every member, not just the admin.
   const activate = useActivateNextQuestion(groupId);
 
+  const start = () =>
+    activate.mutate(undefined, {
+      onSuccess: ({ activated }) => {
+        if (activated === 0) toastInfo("No questions left", "Write one for your group.");
+      },
+    });
+
   return (
-    <View className="flex-1 items-center justify-center gap-10 px-6">
-      <View className="items-center gap-4">
-        <View className="size-24 items-center justify-center rounded-full border border-border bg-muted/50">
-          <Icon as={Frown} className="size-10 text-muted-foreground" />
-        </View>
-        <View className="items-center gap-2">
-          <Text className="text-2xl font-semibold text-foreground">No questions left.</Text>
-          <Text className="max-w-[280px] text-center text-sm text-muted-foreground">
-            Activate the next available question, or create a new one.
-          </Text>
-        </View>
-      </View>
-
-      <View className="w-full max-w-xs gap-3">
-        <Link href={`/groups/${groupId}/create` as Href} asChild>
-          <Button size="lg">
-            <Icon as={PlusCircle} className="size-5" />
-            <Text>Create a new Question</Text>
-          </Button>
-        </Link>
-
-        <Button
-          variant="secondary"
-          size="lg"
-          disabled={activate.isPending}
-          onPress={() => activate.mutate()}
-        >
-          <Icon as={CirclePlay} className="size-5" />
-          <Text>{activate.isPending ? "Activating…" : "Activate next Question"}</Text>
-        </Button>
-      </View>
-    </View>
+    <>
+      <Button size="lg" disabled={activate.isPending} onPress={start}>
+        <Text>Start next question</Text>
+      </Button>
+      <Button
+        size="lg"
+        variant="secondary"
+        className="mt-2"
+        onPress={() => router.dismissTo(`/groups/${groupId}/create?tab=question` as Href)}
+      >
+        <Text>Write a question</Text>
+      </Button>
+    </>
   );
 }
