@@ -30,7 +30,7 @@ export function SongLinks({ song }: { song: JukeboxSongDTO }) {
   ] as const;
 
   return (
-    <View className="flex-row flex-wrap gap-2">
+    <View className="flex-row flex-wrap gap-1.5">
       {links.map(({ label, url }) => (
         <HapticPressable
           key={label}
@@ -38,7 +38,7 @@ export function SongLinks({ song }: { song: JukeboxSongDTO }) {
           role="link"
           accessibilityLabel={`Listen on ${label}`}
           onPress={() => Linking.openURL(url)}
-          className="min-h-11 grow flex-row items-center justify-center gap-1.5 rounded-full bg-card px-2.5 active:bg-control"
+          className="min-h-11 grow flex-row items-center justify-center gap-1 rounded-full bg-card px-2 active:bg-control"
         >
           <Svg width={18} height={18} viewBox="0 0 24 24">
             <Path d={LOGOS[label].path} fill={LOGOS[label].color} />

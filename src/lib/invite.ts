@@ -8,7 +8,7 @@ export function inviteCode(text: string): string | null {
   return /^[A-Za-z0-9]+$/.test(alone) ? alone : null;
 }
 
-/** `status` is missing when the server was never reached. */
+/** `status` is missing or 0 when the server was never reached. */
 export function joinErrorText(status: number | undefined, message: string): string {
   if (status === 404) return "This invite link doesn’t work anymore. Ask for a new one.";
   if (status && status >= 400 && status < 500) return message;
