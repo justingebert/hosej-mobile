@@ -152,7 +152,7 @@ export function JukeboxExample() {
   return (
     <Card className="pb-[18px] pt-4">
       <View className="flex-row items-center gap-3.5">
-        <View className="overflow-hidden rounded-2xl" style={{ borderCurve: "continuous" }}>
+        <View className="overflow-hidden rounded-[16px]" style={{ borderCurve: "continuous" }}>
           <SongCover size={60} />
         </View>
         <View className="flex-1">
