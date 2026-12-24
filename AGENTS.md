@@ -16,9 +16,12 @@ per screen:
 
 - `Screen` — scrollable container with themed background + optional
   pull-to-refresh. Pass `onRefresh={refetch}` and `refreshing={isRefetching}`.
+  With `fill` the content ends exactly above the tab bar or home indicator, so
+  `grow` and `mt-auto` inside can fill the page.
 - `ErrorCard` — the single error view for a failed query. Renders where the
   content would be, with an optional retry button. Props: `title`, `error`,
-  `onRetry`, `isRetrying`.
+  `onRetry`, `isRetrying`. Says "Check your connection and try again." unless the
+  server refused with a message of its own.
 - `EmptyState` — "no content yet" (distinct from an error). Props: `title`,
   optional `description`.
 - `Skeleton` — placeholder-bar primitive. Compose into a content-shaped
@@ -116,15 +119,34 @@ misdetects this project's custom `dtsFile` path and would wire up NativeWind. Ad
 new RNR components by copying the uniwind source manually.
 
 - `Text` (`@/components/ui/text`) — use instead of react-native `Text`. Themed by
-  default; supports `variant` (h1–h4, p, lead, large, small, muted, code) and
-  `asChild`. Inherits color from `TextClassContext` (set by `Button`/`Card`).
+  default; supports `asChild` and `variant`: headline, title, question, heading,
+  body, secondary, caption. The others (h1–h3, large, muted) are from before the
+  redesign: don't use them in new code. Sizes also cap how far text grows with the
+  phone's setting. Inherits color from `TextClassContext` (set by `Button`/`Card`).
 - `Button` (`@/components/ui/button`) — real action buttons only. Variants:
   default, destructive, outline, secondary, ghost, link; sizes: default, sm, lg,
   icon. Put a `<Text>` child inside; it picks up the button's text color via
   context automatically. The filled variants are the system's button
   (`button-surface*.tsx`) stretched behind that label, so `className` is for
   layout only: a background or border set there does nothing.
-- `Card` (`@/components/ui/card`) + `CardHeader/Title/Description/Content/Footer`.
+- `Card` — `tone="active"` is the black card that needs you, `size` main or
+  small, `onPress` makes all of it tappable. Text, buttons and rings inside take
+  the right colors by themselves. (`CardHeader/Title/Content`: old, Stats only.)
+- `BottomBar` — the button or field that stays at the bottom, above the keyboard.
+  Goes after `Screen`, both in one `flex-1` View. Not on tab pages.
+- `Field` — the text field; `left`/`right` for icons, `multiline`.
+- `Row` in `RowGroup` — settings-like lists: `value`, `arrow`, `destructive`, or a
+  control as child.
+- `Chip` — filters and small choices: `selected`, `removable`.
+- `UserAvatar` — a face; without a photo the initial on the color of that `id`.
+  `id={null}` is a deleted user. `AvatarStack` — at most 7 faces, then "+3".
+- `ProgressRing` — how many answered, 0 to 100. Needs a `label` to be read out.
+- `ResultBar` — one answer with its share. `size` depends on the kind of question.
+- `ActivityBadge` — the count of new things.
+- `useHeaderOptions`, `HeaderButton`, `HeaderBackButton` (`ui/header`) — the
+  system's header in the app's colors. Titles are the navigator's `title`.
+- `ChatMessages` + `ChatComposer` (`components/chat/chat`) — messages go inside
+  `Screen`, the composer after it. Read-only: leave the composer out.
 
 Native controls (Expo UI: SwiftUI on iOS, Jetpack Compose on Android). Open
 `hosejmobile://kit` to see them all; add new ones there.
@@ -134,7 +156,7 @@ Native controls (Expo UI: SwiftUI on iOS, Jetpack Compose on Android). Open
 - `Menu` / `PhotoMenu` — the system's menu on top of any child.
 - `Sheet` — the system's bottom sheet. Plain `ScrollView`/`TextInput` inside; it
   handles the keyboard, the bottom inset and Android's back button itself. Give
-  it a `height` when its content scrolls.
+  it `fullHeight` or a `height` when its content scrolls.
 - Wrap anything new in `NativeHost`, not Expo UI's `Host`: it swaps Android's
   wallpaper colors for the app's.
 
