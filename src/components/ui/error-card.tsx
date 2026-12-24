@@ -27,7 +27,7 @@ export function ErrorCard({
   const refused = error instanceof ApiError && error.status >= 400 && error.status < 500;
 
   return (
-    <Card className="min-h-[280px] grow">
+    <Card className="min-h-[280px]">
       <Text variant="title" className="px-1 leading-[38px]">
         {title}
       </Text>

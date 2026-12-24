@@ -100,7 +100,7 @@ export function RootNavigator() {
         {/* Hidden: every shared part on one page. */}
         <Stack.Screen name="kit" options={{ ...headerOptions, title: "Building blocks" }} />
         {/* Available signed-in or out: the invite deep link must open for new users. */}
-        <Stack.Screen name="join/[code]" />
+        <Stack.Screen name="join/[code]" options={{ title: "Invite" }} />
       </Stack>
     </ThemeProvider>
   );
