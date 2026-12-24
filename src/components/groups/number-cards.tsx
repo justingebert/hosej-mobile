@@ -38,7 +38,10 @@ export function NumberCard({ value, label }: { value: number; label: string }) {
         >
           {formatCount(value)}
         </Text>
-        <Text className="text-muted-foreground">{label}</Text>
+        {/* Half a screen wide: with larger text "messages" would break inside the word. */}
+        <Text className="text-muted-foreground" maxFontSizeMultiplier={1.5}>
+          {label}
+        </Text>
       </View>
     </Card>
   );
