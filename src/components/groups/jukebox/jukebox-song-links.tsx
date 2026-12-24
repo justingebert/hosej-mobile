@@ -1,41 +1,31 @@
 import { Linking, View } from "react-native";
 import { HapticPressable } from "@/components/ui/haptic-pressable";
-import { AppleMusicIcon, SpotifyIcon, YouTubeIcon } from "./brand-icons";
+import { Text } from "@/components/ui/text";
 import type { JukeboxSongDTO } from "@/lib/api/types/jukebox";
 
 export function SongLinks({ song }: { song: JukeboxSongDTO }) {
   const term = encodeURIComponent(`${song.title} ${song.artist}`);
 
   const links = [
-    {
-      label: "Spotify",
-      Icon: SpotifyIcon,
-      url: `https://open.spotify.com/track/${song.spotifyTrackId}`,
-    },
-    {
-      label: "Apple Music",
-      Icon: AppleMusicIcon,
-      url: `https://music.apple.com/de/search?term=${term}`,
-    },
-    {
-      label: "YouTube",
-      Icon: YouTubeIcon,
-      url: `https://www.youtube.com/results?search_query=${term}`,
-    },
+    { label: "Spotify", url: `https://open.spotify.com/track/${song.spotifyTrackId}` },
+    { label: "Apple Music", url: `https://music.apple.com/de/search?term=${term}` },
+    { label: "YouTube", url: `https://www.youtube.com/results?search_query=${term}` },
   ];
 
   return (
-    <View className="flex-row items-center gap-2">
-      {links.map(({ label, Icon, url }) => (
+    <View className="flex-row flex-wrap gap-2">
+      {links.map(({ label, url }) => (
         <HapticPressable
           key={label}
           haptic="light"
+          role="link"
+          accessibilityLabel={`Listen on ${label}`}
           onPress={() => Linking.openURL(url)}
-          accessibilityRole="link"
-          accessibilityLabel={`Open ${song.title} in ${label}`}
-          className="size-11 items-center justify-center rounded-full active:opacity-60"
+          className="min-h-11 grow items-center justify-center rounded-full bg-card px-3 active:bg-control"
         >
-          <Icon />
+          <Text variant="secondary" className="font-semibold text-foreground">
+            {label}
+          </Text>
         </HapticPressable>
       ))}
     </View>
