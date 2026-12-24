@@ -122,9 +122,8 @@ new RNR components by copying the uniwind source manually.
 
 - `Text` (`@/components/ui/text`) — use instead of react-native `Text`. Themed by
   default; supports `asChild` and `variant`: headline, title, question, heading,
-  body, secondary, caption. The others (large, muted) are from before the
-  redesign: don't use them in new code. Sizes also cap how far text grows with the
-  phone's setting. Inherits color from `TextClassContext` (set by `Button`/`Card`).
+  body, secondary, caption. Sizes also cap how far text grows with the phone's
+  setting. Inherits color from `TextClassContext` (set by `Button`/`Card`).
 - `Button` (`@/components/ui/button`) — real action buttons only. Variants:
   default, destructive, outline, secondary, ghost, link; sizes: default, sm, lg,
   icon. Put a `<Text>` child inside; it picks up the button's text color via
@@ -144,7 +143,6 @@ new RNR components by copying the uniwind source manually.
   `id={null}` is a deleted user. `AvatarStack` — at most 7 faces, then "+3".
 - `ProgressRing` — how many answered, 0 to 100. Needs a `label` to be read out.
 - `ResultBar` — one answer with its share. `size` depends on the kind of question.
-- `ActivityBadge` — the count of new things.
 - `useHeaderOptions`, `HeaderButton`, `HeaderBackButton` (`ui/header`) — the
   system's header in the app's colors. Titles are the navigator's `title`.
 - `ChatMessages` + `ChatComposer` (`components/chat/chat`) — messages go inside

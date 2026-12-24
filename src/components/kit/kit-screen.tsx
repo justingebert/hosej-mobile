@@ -1,7 +1,6 @@
 import { ImagePlus, Plus, Search, Trash2 } from "lucide-react-native";
 import { useRef, useState, type ReactNode } from "react";
 import { ScrollView, View } from "react-native";
-import { ActivityBadge } from "@/components/ui/activity-badge";
 import { AvatarStack } from "@/components/ui/avatar-stack";
 import { BottomBar } from "@/components/ui/bottom-bar";
 import { Button } from "@/components/ui/button";
@@ -107,13 +106,11 @@ export function KitScreen() {
           <AvatarStack people={PEOPLE} />
         </Section>
 
-        <Section title="Rings and badges">
+        <Section title="Rings">
           <View className="flex-row items-center gap-4">
             {[0, 20, 45, 80, 100].map((value) => (
               <ProgressRing key={value} value={value} label={`${value} percent`} />
             ))}
-            <ActivityBadge count={3} />
-            <ActivityBadge count={120} />
           </View>
         </Section>
 
