@@ -1,11 +1,20 @@
+import { type Href, useRouter } from "expo-router";
 import { useState } from "react";
-import { useRouter } from "expo-router";
-import { TextInput, View } from "react-native";
+import { View } from "react-native";
+import { BottomBar } from "@/components/ui/bottom-bar";
 import { Button } from "@/components/ui/button";
-import { Text } from "@/components/ui/text";
+import { Card } from "@/components/ui/card";
+import { Field } from "@/components/ui/field";
+import { Screen } from "@/components/ui/screen";
 import { Segmented } from "@/components/ui/segmented";
+import { Text } from "@/components/ui/text";
 import { useCreateGroup } from "@/lib/api/groups";
-import { GROUP_LANGUAGES, type GroupLanguage } from "@/lib/api/types/group";
+import type { GroupLanguage } from "@/lib/api/types/group";
+
+const LANGUAGES: { label: string; value: GroupLanguage }[] = [
+  { label: "Deutsch", value: "de" },
+  { label: "English", value: "en" },
+];
 
 export function CreateGroupScreen() {
   const router = useRouter();
@@ -13,43 +22,42 @@ export function CreateGroupScreen() {
   const [language, setLanguage] = useState<GroupLanguage>("de");
   const createGroup = useCreateGroup();
 
-  const handleCreate = () => {
-    if (!name.trim()) return;
+  const create = () =>
     createGroup.mutate(
       { name: name.trim(), language },
-      { onSettled: () => router.back() }
+      { onSuccess: ({ _id }) => router.replace(`/groups/${_id}/dashboard` as Href) }
     );
-  };
 
   return (
-    <View className="gap-4 bg-background p-5">
-      <Text className="text-2xl font-extrabold text-foreground text-center">Create a group</Text>
-
-      <TextInput
-        autoFocus
-        placeholder="Group name"
-        value={name}
-        onChangeText={setName}
-        className="rounded-xl border border-border bg-card p-4 text-foreground"
-      />
-
-      <View className="flex-row items-center justify-between gap-4">
-        <View className="flex-1 gap-1">
-          <Text className="font-bold text-foreground">Starting Question Language</Text>
-          <Text className="text-xs text-muted-foreground">
-            Only applies to the starting questions and question packs added to the group.
-          </Text>
-        </View>
-        <Segmented
-          options={GROUP_LANGUAGES.map((lang) => ({ label: lang.toUpperCase(), value: lang }))}
-          value={language}
-          onChange={setLanguage}
+    <View className="flex-1 bg-background">
+      <Screen contentContainerClassName="gap-2.5 px-5 pb-2.5 pt-[22px]">
+        <Text variant="headline" className="mb-[22px] px-1">
+          What’s your group called?
+        </Text>
+        <Field
+          autoFocus
+          value={name}
+          onChangeText={setName}
+          placeholder="Group name"
+          maxLength={100}
+          returnKeyType="done"
+          maxFontSizeMultiplier={1.3}
+          className="min-h-[76px] rounded-[28px] px-[22px]"
+          inputClassName="text-[28px] font-bold"
         />
-      </View>
+        <Card size="small" className="gap-3 px-4">
+          <Text role="heading" className="px-1.5 font-semibold">
+            Your first questions come in
+          </Text>
+          <Segmented stretch options={LANGUAGES} value={language} onChange={setLanguage} />
+        </Card>
+      </Screen>
 
-      <Button onPress={handleCreate} disabled={!name.trim() || createGroup.isPending}>
-        <Text>{createGroup.isPending ? "Creating..." : "Create"}</Text>
-      </Button>
+      <BottomBar>
+        <Button size="lg" disabled={!name.trim() || createGroup.isPending} onPress={create}>
+          <Text>Create group</Text>
+        </Button>
+      </BottomBar>
     </View>
   );
 }

@@ -1,206 +1,181 @@
-import { useMemo, useRef } from "react";
-import { type Href, Link } from "expo-router";
-import { Platform, Pressable, Share as RNShare, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button } from "@/components/ui/button";
-import { Text } from "@/components/ui/text";
-import { useGroupsActivity } from "@/lib/api/activity";
-import { buildInviteLink, fetchInviteCode, useGroups } from "@/lib/api/groups";
-import { toastError } from "@/lib/toast";
-import type { GroupDTO } from "@/lib/api/types/group";
-import { Share, Star } from "lucide-react-native";
-import { Icon } from "@/components/ui/icon";
-import { ActivityBadge } from "@/components/ui/activity-badge";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorCard } from "@/components/ui/error-card";
-import { Screen } from "@/components/ui/screen";
-import { Skeleton } from "@/components/ui/skeleton";
+import { type Href, useRouter } from "expo-router";
+import { useRef } from "react";
+import { View } from "react-native";
 import {
   OnboardingSheet,
   useAutoPresentOnboarding,
   type OnboardingSheetRef,
 } from "@/components/onboarding/onboarding-sheet";
-
-const GROUP_VIBES = [
-  "hosej-ing...",
-  "gossiping...",
-  "rallying...",
-  "jukeboxing...",
-  "group-chatting...",
-  "tallying votes...",
-] as const;
+import { AvatarStack } from "@/components/ui/avatar-stack";
+import { BottomBar } from "@/components/ui/bottom-bar";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ErrorCard } from "@/components/ui/error-card";
+import { Screen } from "@/components/ui/screen";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Text } from "@/components/ui/text";
+import { useGroupsActivity } from "@/lib/api/activity";
+import { useGroups } from "@/lib/api/groups";
+import { useAuth } from "@/lib/auth/auth-context";
+import { groupCards, type GroupCard as GroupCardData } from "@/lib/group-list";
 
 export function GroupsRootScreen() {
+  const router = useRouter();
+  const { user } = useAuth();
   const { data, error, isError, isPending, isRefetching, refetch } = useGroups();
-  const groups = useMemo(() => data?.groups ?? [], [data?.groups]);
-
-  // Decoration, not a data region: the dot is additive, so an absent/failed
-  // result is a valid render (no dot). Hence no pending/error branch of its own.
-  const { data: groupsActivity } = useGroupsActivity();
+  // Decides the order, so the cards wait for it. If it fails, nothing is new.
+  const activity = useGroupsActivity();
+  const cards = groupCards(data?.groups ?? [], activity.data, user?.id ?? "");
+  const hasNoGroups = data?.groups.length === 0;
 
   const onboardingRef = useRef<OnboardingSheetRef>(null);
   useAutoPresentOnboarding(onboardingRef);
 
-  const vibesByGroup = useMemo(() => {
-    const vibes: Record<string, string> = {};
-    groups.forEach((group, index) => {
-      vibes[group._id] = GROUP_VIBES[index % GROUP_VIBES.length];
-    });
-    return vibes;
-  }, [groups]);
-
-  const insets = useSafeAreaInsets();
+  const refetchAll = () => {
+    void refetch();
+    void activity.refetch();
+  };
 
   return (
-    <View className="flex-1">
+    <View className="flex-1 bg-background">
       <Screen
-        onRefresh={refetch}
+        fill={hasNoGroups}
+        onRefresh={refetchAll}
         refreshing={isRefetching}
-        contentContainerClassName="grow gap-6 px-5 pt-5 pb-36"
+        contentContainerClassName="grow gap-2.5 px-5 pt-1.5"
       >
-        <View className="flex-1 gap-6">
-          <Text variant="title">Groups</Text>
-          {isPending ? (
-            <GroupsSkeleton />
-          ) : isError ? (
-            <ErrorCard
-              title="Could not load groups"
-              error={error}
-              onRetry={refetch}
-              isRetrying={isRefetching}
-            />
-          ) : groups.length === 0 ? (
-            <EmptyState
-              title="No groups yet"
-              description="Join a group or create your own to get started."
-            />
-          ) : (
-            <View className="gap-3">
-              {groups.map((group) => (
-                <GroupCard
-                  key={group._id}
-                  group={group}
-                  vibe={vibesByGroup[group._id]}
-                  activityCount={groupsActivity?.[group._id] ?? 0}
-                />
-              ))}
-            </View>
-          )}
-        </View>
+        <Text variant="title" className="mb-3">
+          Groups
+        </Text>
+        {isPending || activity.isPending ? (
+          <GroupsSkeleton />
+        ) : isError ? (
+          <ErrorCard
+            title="Couldn’t load your groups"
+            error={error}
+            onRetry={refetchAll}
+            isRetrying={isRefetching}
+          />
+        ) : hasNoGroups ? (
+          <NoGroups />
+        ) : (
+          cards.map((card) => <GroupCard key={card.id} card={card} alone={cards.length === 1} />)
+        )}
       </Screen>
 
-      <View className="absolute inset-x-0 bottom-0">
-        <View className="overflow-hidden">
-          <View
-            className="flex-row gap-3 px-5 pt-3 bg-background"
-            style={{ paddingBottom: insets.bottom + 12 }}
-          >
-            <Link href="/groups/join" asChild>
-              <Button variant="outline" className="flex-1">
-                <Text>Join</Text>
-              </Button>
-            </Link>
-            <Link href="/groups/create" asChild>
-              <Button className="flex-1">
-                <Text>Create</Text>
-              </Button>
-            </Link>
+      {hasNoGroups ? null : (
+        <BottomBar>
+          <View className="flex-row gap-2.5">
+            <Button
+              size="lg"
+              variant="secondary"
+              className="flex-1"
+              onPress={() => router.push("/groups/join")}
+            >
+              <Text>Join</Text>
+            </Button>
+            <Button
+              size="lg"
+              variant="secondary"
+              className="flex-1"
+              onPress={() => router.push("/groups/create")}
+            >
+              <Text>New group</Text>
+            </Button>
           </View>
-        </View>
-      </View>
+        </BottomBar>
+      )}
 
       <OnboardingSheet ref={onboardingRef} />
     </View>
   );
 }
 
-function GroupCard({
-  group,
-  vibe,
-  activityCount,
-}: {
-  group: GroupDTO;
-  vibe: string;
-  activityCount: number;
-}) {
-  const dashboardHref = `/groups/${group._id}/dashboard` as Href;
+/** `alone`: the only group fills the page. */
+function GroupCard({ card, alone }: { card: GroupCardData; alone: boolean }) {
+  const router = useRouter();
+  const { id, name, news, faces, label } = card;
+  const open = () => router.push(`/groups/${id}/dashboard` as Href);
 
-  const handleShare = async () => {
-    let code: string;
-    try {
-      ({ code } = await fetchInviteCode(group._id));
-    } catch {
-      toastError("Could not get invite link");
-      return;
-    }
-    const joinLink = buildInviteLink(code);
-    const message = `Join my group "${group.name}" on HoseJ!`;
-    try {
-      // iOS shows `url` as a rich link; Android only reads `message`, so fold it in there.
-      await RNShare.share(
-        Platform.OS === "ios"
-          ? { title: message, url: joinLink, message }
-          : { title: message, message: `${message}\n${joinLink}` },
-      );
-    } catch {
-      // Share sheet dismissed or unavailable — nothing actionable.
-    }
-  };
+  if (news === 0 && !alone) {
+    return (
+      <Card
+        size="small"
+        className="min-h-[84px] flex-row items-center justify-between gap-4 py-3.5 pl-6 pr-5"
+        accessibilityLabel={label}
+        onPress={open}
+      >
+        <Text variant="heading" className="flex-1" numberOfLines={1}>
+          {name}
+        </Text>
+        <AvatarStack people={faces} size={32} />
+      </Card>
+    );
+  }
 
   return (
-    <View className="relative">
-      <Link href={dashboardHref} asChild>
-        <Pressable
-          className="overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm"
-          style={{
-            borderCurve: "continuous",
-          }}
-        >
-          <View className="absolute bottom-4 left-0 top-4 w-1 rounded-r-full bg-accent" />
-          <View className="flex-row items-center justify-between gap-4 pl-1">
-            <View className="flex-1 gap-1">
-              <Text numberOfLines={1} className="text-xl font-extrabold text-card-foreground">
-                {group.name}
-              </Text>
-              <Text className="text-sm text-muted-foreground">{vibe}</Text>
-            </View>
+    <Card
+      tone={news > 0 ? "active" : "plain"}
+      className={
+        alone
+          ? "min-h-[280px] grow justify-between px-6 pb-6"
+          : "min-h-[156px] justify-between gap-4 py-5 pl-6 pr-[22px]"
+      }
+      accessibilityLabel={label}
+      onPress={open}
+    >
+      <Text variant={alone ? "headline" : "title"} numberOfLines={1}>
+        {name}
+      </Text>
+      <View className="flex-row items-center justify-between gap-3">
+        <AvatarStack people={faces} size={alone ? 40 : 36} />
+        {news > 0 ? <Text className="font-semibold">{news} new</Text> : null}
+      </View>
+    </Card>
+  );
+}
 
-            <View className="flex-row items-center gap-4">
-              <Icon as={Star} className="size-6" />
-              <Pressable
-                onPress={handleShare}
-                hitSlop={8}
-                accessibilityLabel={`Share ${group.name}`}
-              >
-                <Icon as={Share} className="size-5" />
-              </Pressable>
-            </View>
-          </View>
-        </Pressable>
-      </Link>
+function NoGroups() {
+  const router = useRouter();
 
-      {activityCount > 0 ? (
-        <ActivityBadge count={activityCount} className="absolute -right-1 -top-1" />
-      ) : null}
-    </View>
+  return (
+    <Card className="grow">
+      <Text variant="headline" className="px-1">
+        No groups yet
+      </Text>
+      <Text className="mt-auto px-1 pb-[18px] pt-6 text-muted-foreground">
+        Start one with your friends, or join theirs with a link.
+      </Text>
+      <Button size="lg" onPress={() => router.push("/groups/create")}>
+        <Text>New group</Text>
+      </Button>
+      <Button
+        size="lg"
+        variant="secondary"
+        className="mt-2"
+        onPress={() => router.push("/groups/join")}
+      >
+        <Text>Join with a link</Text>
+      </Button>
+    </Card>
   );
 }
 
 function GroupsSkeleton() {
   return (
-    <View className="gap-3">
-      {[0, 1, 2].map((item) => (
-        <View
-          key={item}
-          className="gap-3 rounded-2xl border border-border bg-card p-5 opacity-70"
-          style={{
-            borderCurve: "continuous",
-          }}
-        >
-          <Skeleton className="h-5 w-1/2" />
-          <Skeleton className="h-4 w-1/3" />
-        </View>
-      ))}
+    <View className="gap-2.5" accessible accessibilityLabel="Loading">
+      <Card className="min-h-[156px] pl-6 pt-7">
+        <Skeleton className="h-[30px] w-[150px]" />
+      </Card>
+      <Card className="min-h-[156px] pl-6 pt-7">
+        <Skeleton className="h-[30px] w-[220px]" />
+      </Card>
+      <Card size="small" className="min-h-[84px] justify-center py-0 pl-6">
+        <Skeleton className="h-[26px] w-[120px]" />
+      </Card>
+      <Card size="small" className="min-h-[84px] justify-center py-0 pl-6">
+        <Skeleton className="h-[26px] w-[160px]" />
+      </Card>
     </View>
   );
 }

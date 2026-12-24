@@ -1,175 +1,62 @@
-import { Pressable, TextInput, View } from "react-native";
-import { Plus, Trash } from "lucide-react-native";
-import { Button } from "@/components/ui/button";
+import { AnswerFields } from "@/components/groups/question/answer-fields";
+import { Row, RowGroup } from "@/components/ui/row";
 import { Switch } from "@/components/ui/switch";
-import { Icon } from "@/components/ui/icon";
-import { Text } from "@/components/ui/text";
-import {
-  PairingKeySource,
-  PairingMode,
-  type PairingConfig,
-} from "@/lib/api/types/question";
+import { missingChoices, type QuestionDraft } from "@/lib/question-draft";
 
-// Create-page config for a pairing question: choose where the keys come from
-// (group members or custom items), the values to match against, and whether a
-// value can be reused (open) or only used once (exclusive).
-export function PairingConfigForm({
-  pairing,
+/** The part of the form for Pairing: who or what gets one, and what there is to get. */
+export function PairingConfig({
+  draft,
   memberNames,
   onChange,
 }: {
-  pairing: PairingConfig;
-  memberNames: string[];
-  onChange: (pairing: PairingConfig) => void;
+  draft: QuestionDraft;
+  /** Missing until the group has loaded. */
+  memberNames?: string[];
+  onChange: (changes: Partial<QuestionDraft>) => void;
 }) {
-  const isMembers = pairing.keySource === PairingKeySource.Members;
-  const isOpen = pairing.mode === PairingMode.Open;
-
-  const setUseMembers = (useMembers: boolean) =>
-    onChange({
-      ...pairing,
-      keySource: useMembers ? PairingKeySource.Members : PairingKeySource.Custom,
-      keys: useMembers ? memberNames : ["", ""],
-    });
-
-  const setReuse = (reuse: boolean) =>
-    onChange({
-      ...pairing,
-      mode: reuse ? PairingMode.Open : PairingMode.Exclusive,
-    });
+  const missing = missingChoices(draft, memberNames);
 
   return (
-    <View className="gap-6">
-      <ToggleRow
-        label="Use group members"
-        checked={isMembers}
-        onCheckedChange={setUseMembers}
-      />
-
-      <View className="gap-3">
-        <Text className="text-sm font-medium text-foreground">Match these</Text>
-        {isMembers ? (
-          memberNames.length === 0 ? (
-            <Text className="text-sm text-muted-foreground">
-              No members in this group yet.
-            </Text>
-          ) : (
-            <View className="flex-row flex-wrap gap-2">
-              {memberNames.map((name) => (
-                <View key={name} className="rounded-full bg-secondary px-3 py-1">
-                  <Text className="text-xs text-secondary-foreground">{name}</Text>
-                </View>
-              ))}
-            </View>
-          )
-        ) : (
-          <EditableList
-            items={pairing.keys ?? []}
-            placeholder="Item"
-            onChange={(keys) => onChange({ ...pairing, keys })}
+    <>
+      <RowGroup>
+        <Row label="Everyone in the group gets one">
+          <Switch
+            label="Everyone in the group gets one"
+            value={draft.everyone}
+            onValueChange={(everyone) => onChange({ everyone })}
           />
-        )}
-      </View>
-
-      <View className="gap-3">
-        <Text className="text-sm font-medium text-foreground">With these</Text>
-        <EditableList
-          items={pairing.values}
-          placeholder="Choice"
-          onChange={(values) => onChange({ ...pairing, values })}
+        </Row>
+      </RowGroup>
+      {draft.everyone ? null : (
+        <AnswerFields
+          name="Who or what"
+          add="Add another one"
+          items={draft.things}
+          onChange={(things) => onChange({ things })}
         />
-      </View>
-
-      <ToggleRow
-        label="Allow reuse"
-        description={
-          isOpen
-            ? "Same choice can match multiple items"
-            : "Each choice can only be used once"
-        }
-        checked={isOpen}
-        onCheckedChange={setReuse}
+      )}
+      <AnswerFields
+        name="Choice"
+        add="Add a choice"
+        items={draft.choices}
+        onChange={(choices) => onChange({ choices })}
       />
-    </View>
-  );
-}
-
-function ToggleRow({
-  label,
-  description,
-  checked,
-  onCheckedChange,
-}: {
-  label: string;
-  description?: string;
-  checked: boolean;
-  onCheckedChange: (next: boolean) => void;
-}) {
-  return (
-    <View
-      className={`flex-row items-center justify-between gap-3 rounded-2xl border px-5 py-3 ${
-        checked ? "border-primary bg-primary/10" : "border-border bg-card"
-      }`}
-      style={{ borderCurve: "continuous" }}
-    >
-      <View className="flex-1 gap-0.5">
-        <Text className="font-semibold text-foreground">{label}</Text>
-        {description ? (
-          <Text className="text-xs text-muted-foreground">{description}</Text>
-        ) : null}
-      </View>
-      <Switch label={label} value={checked} onValueChange={onCheckedChange} />
-    </View>
-  );
-}
-
-// Min of 2 inputs kept on screen so the remove affordance never strands a
-// single (invalid) entry — mirrors the custom-options editor.
-function EditableList({
-  items,
-  placeholder,
-  onChange,
-}: {
-  items: string[];
-  placeholder: string;
-  onChange: (items: string[]) => void;
-}) {
-  const setItem = (value: string, index: number) =>
-    onChange(items.map((item, i) => (i === index ? value : item)));
-  const addItem = () => onChange([...items, ""]);
-  const removeItem = (index: number) =>
-    onChange(items.filter((_, i) => i !== index));
-  const canRemove = items.length > 2;
-  const lower = placeholder.toLowerCase();
-
-  return (
-    <View className="gap-3">
-      {items.map((item, index) => (
-        <View key={index} className="relative">
-          <TextInput
-            placeholder={`${placeholder} ${index + 1}`}
-            value={item}
-            onChangeText={(value) => setItem(value, index)}
-            className={`rounded-xl border border-border bg-card py-3 pl-4 text-base text-foreground placeholder:text-muted-foreground ${
-              canRemove ? "pr-12" : "pr-4"
-            }`}
+      <RowGroup>
+        <Row
+          label="Choices can repeat"
+          description={
+            missing > 0
+              ? `Add ${missing} more, so there is one for ${draft.everyone ? "everyone" : "each"}.`
+              : undefined
+          }
+        >
+          <Switch
+            label="Choices can repeat"
+            value={draft.repeat}
+            onValueChange={(repeat) => onChange({ repeat })}
           />
-          {canRemove ? (
-            <Pressable
-              onPress={() => removeItem(index)}
-              hitSlop={8}
-              className="absolute bottom-0 right-1 top-0 justify-center px-4"
-              accessibilityLabel={`Remove ${lower} ${index + 1}`}
-            >
-              <Icon as={Trash} className="size-5 text-destructive" />
-            </Pressable>
-          ) : null}
-        </View>
-      ))}
-      <Button variant="outline" onPress={addItem}>
-        <Icon as={Plus} className="size-4" />
-        <Text>Add {lower}</Text>
-      </Button>
-    </View>
+        </Row>
+      </RowGroup>
+    </>
   );
 }
