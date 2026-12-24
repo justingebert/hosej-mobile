@@ -51,9 +51,10 @@ export function RatingChart({
           <View key={number} className="flex-1 items-center gap-[5px]">
             {percent > 0 ? (
               <Text
-                className="text-[13px] leading-[16px]"
+                // "100%" is wider than its column.
+                className="-mx-2 text-[13px] leading-[16px]"
                 style={{ fontVariant: ["tabular-nums"] }}
-                maxFontSizeMultiplier={1.2}
+                maxFontSizeMultiplier={1.1}
                 numberOfLines={1}
               >
                 {percent}%
