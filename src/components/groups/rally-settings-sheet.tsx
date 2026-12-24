@@ -1,145 +1,120 @@
-import { forwardRef, useImperativeHandle, useState } from "react";
-import { TextInput, useWindowDimensions, View } from "react-native";
-import { useCSSVariable } from "uniwind";
+import { Minus, Plus } from "lucide-react-native";
+import { View } from "react-native";
+import {
+  SheetFooter,
+  SheetHeader,
+  SheetSection,
+  useSettingsDraft,
+  type SettingsSheetProps,
+} from "@/components/groups/feature-settings-sheet";
+import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
 import { Segmented } from "@/components/ui/segmented";
 import { Sheet } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
-import {
-  COUNT_OPTIONS,
-  FeatureSheetActions,
-  FeatureSheetHeader,
-  ReadOnlyNote,
-  useCommitOnDismiss,
-  useFeatureSheet,
-  type CommitRef,
-  type FeatureSheetRef,
-} from "@/components/groups/feature-settings-sheet";
 import type { GroupRalliesFeatureDTO } from "@/lib/api/types/group";
-
-const MAX_RALLY_GAP_DAYS = 90;
-
-// Fixed, so there is air between the fields and the actions at the bottom.
-const SHEET_HEIGHT = 440;
+import { changedSettings } from "@/lib/group-settings";
 
 type Settings = GroupRalliesFeatureDTO["settings"];
 
-type Props = {
-  settings: Settings;
-  canEdit: boolean;
-  onSave: (settings: Partial<Settings>) => void;
-};
+const COUNTS = ["1", "2", "3"].map((count) => ({ label: count, value: count }));
+const MAX_DAYS = 90;
 
-export type RallySettingsSheetRef = FeatureSheetRef;
-
-export const RallySettingsSheet = forwardRef<RallySettingsSheetRef, Props>(
-  function RallySettingsSheet(props, ref) {
-    const { modalRef, commitRef, openKey, present, dismiss, onDismiss } = useFeatureSheet();
-    const { height } = useWindowDimensions();
-    const sheetHeight = Math.min(SHEET_HEIGHT, Math.round(height * 0.85));
-
-    useImperativeHandle(ref, () => ({ present }), [present]);
-
-    return (
-      <Sheet ref={modalRef} height={sheetHeight} onDismiss={onDismiss}>
-        <SheetBody key={openKey} commitRef={commitRef} onClose={dismiss} {...props} />
-      </Sheet>
-    );
-  }
-);
-
-function SheetBody({
+export function RallySettingsSheet({
+  ref,
   settings,
   canEdit,
+  adminName,
   onSave,
-  onClose,
-  commitRef,
-}: Props & { onClose: () => void; commitRef: CommitRef }) {
-  const [rallyCount, setRallyCount] = useState(settings.rallyCount);
-  // Free-typed while the sheet is open — a half-typed "1" on the way to "14"
-  // only has to be valid at commit time, where it's clamped to the server's range.
-  const [gapText, setGapText] = useState(String(settings.rallyGapDays));
-
-  const foreground = useCSSVariable("--color-foreground") as string;
-  const border = useCSSVariable("--color-border") as string;
-  const card = useCSSVariable("--color-card") as string;
-
-  const commit = () => {
-    const parsed = Number.parseInt(gapText, 10);
-    const rallyGapDays = Number.isNaN(parsed)
-      ? settings.rallyGapDays
-      : Math.min(MAX_RALLY_GAP_DAYS, Math.max(0, parsed));
-
-    const patch: Partial<Settings> = {};
-    if (rallyCount !== settings.rallyCount) patch.rallyCount = rallyCount;
-    if (rallyGapDays !== settings.rallyGapDays) patch.rallyGapDays = rallyGapDays;
-    if (Object.keys(patch).length > 0) onSave(patch);
-  };
-  const markSettled = useCommitOnDismiss(commitRef, commit, canEdit);
-
-  const save = () => {
-    markSettled();
-    commit();
-    onClose();
-  };
-
-  const cancel = () => {
-    markSettled();
-    onClose();
-  };
+}: SettingsSheetProps & {
+  settings: Settings;
+  onSave: (changes: Partial<Settings>) => void;
+}) {
+  const { draft, change, sheetProps, save, cancel } = useSettingsDraft({
+    ref,
+    saved: settings,
+    canEdit,
+    onClose: (closed, opened) => {
+      const changes = changedSettings(opened, closed);
+      if (changes) onSave(changes);
+    },
+  });
+  const days = draft.rallyGapDays;
 
   return (
-    <>
-      <FeatureSheetHeader title="Rally Settings" onClose={onClose} />
-      <Text variant="muted" className="-mt-2 text-sm">
-        How many photo rallies run, and how often a new one starts.
-      </Text>
+    <Sheet {...sheetProps} className="gap-6">
+      <SheetHeader title="Rally" action={canEdit ? "Cancel" : "Close"} onPress={cancel} />
 
-      <View className="grow gap-4">
-        <View className="gap-2">
-          <Text className="text-foreground">Rallies at once</Text>
-          <Segmented
-            stretch
-            disabled={!canEdit}
-            options={COUNT_OPTIONS}
-            value={String(rallyCount)}
-            onChange={(value) => setRallyCount(Number(value))}
-          />
-        </View>
+      <SheetSection title="At the same time">
+        <Segmented
+          stretch
+          disabled={!canEdit}
+          options={COUNTS}
+          value={String(draft.rallyCount)}
+          onChange={(count) => change({ rallyCount: Number(count) })}
+        />
+      </SheetSection>
 
-        <View className="gap-2">
-          <Text className="text-foreground">Break between rallies</Text>
-          <View className="flex-row items-center gap-3">
-            <TextInput
-              value={gapText}
-              onChangeText={setGapText}
-              editable={canEdit}
-              keyboardType="number-pad"
-              returnKeyType="done"
-              maxLength={2}
-              accessibilityLabel="Days between rallies"
-              style={{
-                height: 44,
-                width: 72,
-                borderRadius: 12,
-                borderWidth: 1,
-                borderColor: border,
-                backgroundColor: card,
-                color: foreground,
-                textAlign: "center",
-                fontSize: 16,
-                opacity: canEdit ? 1 : 0.5,
-              }}
+      <SheetSection title="Break after each one">
+        <View
+          className="min-h-20 flex-row items-center justify-center gap-3 rounded-[28px] bg-card p-3.5"
+          style={{ borderCurve: "continuous" }}
+        >
+          {canEdit ? (
+            <DayButton
+              label="One day less"
+              icon={Minus}
+              disabled={days <= 0}
+              onPress={() => change({ rallyGapDays: days - 1 })}
             />
-            <Text variant="muted" className="shrink text-sm">
-              Days after one ends before the next starts.
+          ) : null}
+          <View accessible accessibilityLiveRegion="polite" className="flex-1 items-center">
+            <Text
+              className="text-[48px] font-bold leading-[50px] tracking-[-1.9px]"
+              maxFontSizeMultiplier={1.1}
+              style={{ fontVariant: ["tabular-nums"] }}
+            >
+              {days}
             </Text>
+            <Text className="text-muted-foreground">{days === 1 ? "day" : "days"}</Text>
           </View>
+          {canEdit ? (
+            <DayButton
+              label="One day more"
+              icon={Plus}
+              disabled={days >= MAX_DAYS}
+              onPress={() => change({ rallyGapDays: days + 1 })}
+            />
+          ) : null}
         </View>
+      </SheetSection>
 
-        {canEdit ? null : <ReadOnlyNote />}
-      </View>
+      <SheetFooter canEdit={canEdit} adminName={adminName} onSave={save} />
+    </Sheet>
+  );
+}
 
-      <FeatureSheetActions canEdit={canEdit} onClose={cancel} onSave={save} />
-    </>
+function DayButton({
+  label,
+  icon,
+  disabled,
+  onPress,
+}: {
+  label: string;
+  icon: typeof Plus;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Button
+      variant="secondary"
+      size="icon"
+      className="size-[52px]"
+      accessibilityLabel={label}
+      disabled={disabled}
+      onPress={onPress}
+    >
+      <Icon as={icon} size={22} strokeWidth={2.4} />
+    </Button>
   );
 }
