@@ -26,7 +26,8 @@ export function SetupNameScreen() {
   const [photo, setPhoto] = useState<PickedImage | null>(null);
 
   const name = cleanName(text);
-  const isSaving = updateUser.isPending || uploadAvatar.isPending;
+  // Named already: still joining the group from an invite.
+  const isSaving = updateUser.isPending || uploadAvatar.isPending || !needsNameSetup;
 
   // Done here. With an invite, `useFirstStart` goes on to the group instead.
   useEffect(() => {
@@ -49,8 +50,6 @@ export function SetupNameScreen() {
     }
     completeNameSetup(username);
   };
-
-  if (!needsNameSetup) return null;
 
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>

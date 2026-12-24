@@ -18,14 +18,14 @@ export function useFirstStart() {
     const code = getPendingInvite();
     if (!code) return;
     clearPendingInvite();
-    router.replace("/");
-    try {
-      const { group } = await joinGroup.mutateAsync(code);
-      router.push(`/groups/${group._id}/dashboard` as Href);
-    } catch {
+    // Their first page is the group, not an empty list while they are joining.
+    const next = await joinGroup.mutateAsync(code).then(
+      ({ group }) => `/groups/${group._id}/dashboard`,
       // Its page says what is wrong, or lets them try again.
-      router.push(`/join/${code}` as Href);
-    }
+      () => `/join/${code}`
+    );
+    router.replace("/");
+    router.push(next as Href);
   };
 
   const start = useEffectEvent(async () => {
