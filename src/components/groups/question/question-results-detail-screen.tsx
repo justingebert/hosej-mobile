@@ -58,7 +58,7 @@ export function QuestionResultsDetailScreen() {
   const results = useQuestionResults(groupId, questionId);
   const group = useGroup(groupId);
   const isPending = question.isPending || results.isPending || group.isPending;
-  const isError = question.isError || results.isError || group.isError;
+  const isLoadingError = question.isLoadingError || results.isLoadingError || group.isLoadingError;
 
   const layout = question.data && layoutOf(question.data, page);
   const columns =
@@ -69,7 +69,7 @@ export function QuestionResultsDetailScreen() {
   return (
     <View className="flex-1 bg-background">
       {layout === "text" ? <Stack.Screen options={{ title: "Who wrote what" }} /> : null}
-      {hasViews && !isPending && !isError ? (
+      {hasViews && !isPending && !isLoadingError ? (
         <View className="px-5 pb-0.5 pt-2.5">
           <Segmented stretch options={VIEWS} value={view} onChange={setView} />
         </View>
@@ -78,7 +78,7 @@ export function QuestionResultsDetailScreen() {
       <Screen key={view} onRefresh={refresh} refreshing={refreshing}>
         {isPending ? (
           <DetailSkeleton />
-        ) : isError ? (
+        ) : isLoadingError ? (
           <ErrorCard
             title="Couldn’t load who voted what"
             error={question.error ?? results.error ?? group.error}

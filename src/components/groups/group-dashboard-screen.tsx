@@ -50,7 +50,7 @@ export function GroupDashboardScreen() {
   );
 
   const isPending = questions.isPending || group.isPending;
-  const isError = questions.isError || group.isError;
+  const isLoadingError = questions.isLoadingError || group.isLoadingError;
   const members = group.data?.members ?? [];
   const lastSeenRally = members.find((member) => member.user === userId)?.lastSeenAt.rally ?? null;
 
@@ -69,7 +69,7 @@ export function GroupDashboardScreen() {
     <Screen fill onRefresh={refetchAll} refreshing={questions.isRefetching}>
       {isPending ? (
         <MainCardSkeleton />
-      ) : isError ? (
+      ) : isLoadingError ? (
         <ErrorCard
           title="Couldn’t load today’s question"
           error={questions.error ?? group.error}

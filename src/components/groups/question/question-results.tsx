@@ -71,7 +71,7 @@ export function QuestionResults({
 
       {results.isPending || group.isPending ? (
         <ResultsSkeleton />
-      ) : results.isError || group.isError ? (
+      ) : results.isLoadingError || group.isLoadingError ? (
         <Button
           variant="link"
           size="sm"

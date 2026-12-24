@@ -33,7 +33,7 @@ export function CreateQuestionScreen() {
   const groupId = useGroupId();
   const { fontScale } = useWindowDimensions();
   const { user } = useAuth();
-  const { data: group, isError, refetch } = useGroup(groupId);
+  const { data: group, isLoadingError, refetch } = useGroup(groupId);
   const createQuestion = useCreateQuestion(groupId);
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   const [picture, setPicture] = useState<PickedImage | null>(null);
@@ -134,7 +134,7 @@ export function CreateQuestionScreen() {
 
       <View className="mt-auto gap-1">
         {/* A question for everyone needs their names. */}
-        {isError && !group && draft.kind === "pairing" && draft.everyone ? (
+        {isLoadingError && draft.kind === "pairing" && draft.everyone ? (
           <Button variant="link" size="sm" onPress={() => void refetch()}>
             <Text>Couldn’t load the people in your group · Try again</Text>
           </Button>
