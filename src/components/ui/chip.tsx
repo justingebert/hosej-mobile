@@ -17,7 +17,7 @@ export function Chip({
   label: string;
   selected?: boolean;
   removable?: boolean;
-  /** Small when several have to fit in one line. */
+  /** Small when several have to fit in one line, which they then fill. */
   size?: "default" | "small";
   /** A face (size 34) in front of the label. */
   left?: ReactNode;
@@ -32,7 +32,7 @@ export function Chip({
         onPress={onPress}
         className={cn(
           "min-h-11 max-w-full flex-row items-center gap-2 rounded-full",
-          size === "small" ? "px-3" : "px-[18px]",
+          size === "small" ? "grow justify-center px-2" : "px-[18px]",
           selected ? "bg-primary" : "bg-card active:bg-control",
           left != null && "pl-[5px]",
           removable && "pr-3"
