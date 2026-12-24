@@ -1,6 +1,6 @@
 import { Check } from "lucide-react-native";
 import { useState } from "react";
-import { View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { BREAKFAST, SongCover } from "@/components/onboarding/pictures";
 import { NotificationPreview } from "@/components/settings/notification-preview";
 import { Card } from "@/components/ui/card";
@@ -189,6 +189,7 @@ const IDEAS = [
 
 export function CreateExample() {
   const [picked, setPicked] = useState(0);
+  const { fontScale } = useWindowDimensions();
 
   return (
     <View className="gap-2.5">
@@ -199,7 +200,7 @@ export function CreateExample() {
       </Card>
       <View className="flex-row flex-wrap gap-2">
         {IDEAS.map(({ kind }, index) => (
-          <View key={kind} className="grow basis-[30%]">
+          <View key={kind} className={cn("grow", fontScale > 1.4 ? "basis-[45%]" : "basis-[30%]")}>
             <Chip
               size="small"
               label={kind}
