@@ -35,7 +35,7 @@ export type Person = {
 
 /**
  * Someone's face: their photo, or a white initial on their own colour. For the
- * one you can change, see `AvatarPicker`.
+ * menu to change your own, see `AvatarMenu`.
  */
 export function UserAvatar({
   id,
@@ -44,9 +44,9 @@ export function UserAvatar({
   size = 40,
   className,
 }: Person & { size?: number; className?: string }) {
-  const { user } = useAuth();
-  // Pages call you "You", but your initial stays the same.
-  const initialOf = id && id === user?.id ? user.username : name;
+  const { needsNameSetup, user } = useAuth();
+  // Pages call you "You", but your initial stays the same. Not before you have a name.
+  const initialOf = id && id === user?.id && !needsNameSetup ? user.username : name;
 
   return (
     <Avatar alt={name} className={className} style={{ width: size, height: size }}>
