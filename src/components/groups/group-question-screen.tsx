@@ -72,12 +72,12 @@ export function GroupQuestionScreen() {
     return () => shown.remove();
   }, [isWriting]);
 
-  if (active.isPending || group.isPending || active.isError || group.isError || !question) {
+  if (active.isPending || group.isPending || active.isLoadingError || group.isLoadingError || !question) {
     return (
       <Screen fill onRefresh={refresh} refreshing={refreshing}>
         {active.isPending || group.isPending ? (
           <QuestionSkeleton />
-        ) : active.isError || group.isError ? (
+        ) : active.isLoadingError || group.isLoadingError ? (
           <ErrorCard
             title="Couldn’t load today’s question"
             error={active.error ?? group.error}

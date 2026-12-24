@@ -1,6 +1,7 @@
 import { type Href, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useRef } from "react";
 import { View } from "react-native";
+import { StartButtons } from "@/components/groups/question/question-empty-guide";
 import { AvatarStack } from "@/components/ui/avatar-stack";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -13,7 +14,7 @@ import type { Person } from "@/components/ui/user-avatar";
 import { useMissedActivity } from "@/lib/api/activity";
 import { useGroup } from "@/lib/api/groups";
 import { useActiveJukeboxes } from "@/lib/api/jukebox";
-import { useActivateNextQuestion, useActiveQuestions } from "@/lib/api/questions";
+import { useActiveQuestions } from "@/lib/api/questions";
 import { useActiveRallies } from "@/lib/api/rally";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useGroupId } from "@/lib/group-id";
@@ -24,7 +25,6 @@ import {
   type FeatureLine,
   type QuestionCard,
 } from "@/lib/home-state";
-import { toastInfo } from "@/lib/toast";
 
 export function GroupDashboardScreen() {
   const groupId = useGroupId();
@@ -50,7 +50,7 @@ export function GroupDashboardScreen() {
   );
 
   const isPending = questions.isPending || group.isPending;
-  const isError = questions.isError || group.isError;
+  const isLoadingError = questions.isLoadingError || group.isLoadingError;
   const members = group.data?.members ?? [];
   const lastSeenRally = members.find((member) => member.user === userId)?.lastSeenAt.rally ?? null;
 
@@ -69,7 +69,7 @@ export function GroupDashboardScreen() {
     <Screen fill onRefresh={refetchAll} refreshing={questions.isRefetching}>
       {isPending ? (
         <MainCardSkeleton />
-      ) : isError ? (
+      ) : isLoadingError ? (
         <ErrorCard
           title="Couldn’t load today’s question"
           error={questions.error ?? group.error}
@@ -157,35 +157,6 @@ function MainCard({
         </Button>
       )}
     </Card>
-  );
-}
-
-function StartButtons({ groupId }: { groupId: string }) {
-  const router = useRouter();
-  const activate = useActivateNextQuestion(groupId);
-
-  const start = () =>
-    activate.mutate(undefined, {
-      onSuccess: ({ activated }) => {
-        // Takes the place of the hook's own message.
-        if (activated === 0) toastInfo("No questions left", "Write one for your group.");
-      },
-    });
-
-  return (
-    <>
-      <Button size="lg" disabled={activate.isPending} onPress={start}>
-        <Text>Start next question</Text>
-      </Button>
-      <Button
-        size="lg"
-        variant="secondary"
-        className="mt-2"
-        onPress={() => router.navigate(`/groups/${groupId}/create?tab=question` as Href)}
-      >
-        <Text>Write a question</Text>
-      </Button>
-    </>
   );
 }
 

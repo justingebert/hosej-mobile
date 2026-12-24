@@ -22,7 +22,7 @@ import { groupCards, type GroupCard as GroupCardData } from "@/lib/group-list";
 export function GroupsRootScreen() {
   const router = useRouter();
   const { user } = useAuth();
-  const { data, error, isError, isPending, isRefetching, refetch } = useGroups();
+  const { data, error, isLoadingError, isPending, isRefetching, refetch } = useGroups();
   // Decides the order, so the cards wait for it. If it fails, nothing is new.
   const activity = useGroupsActivity();
   const cards = groupCards(data?.groups ?? [], activity.data, user?.id ?? "");
@@ -49,7 +49,7 @@ export function GroupsRootScreen() {
         </Text>
         {isPending || activity.isPending ? (
           <GroupsSkeleton />
-        ) : isError ? (
+        ) : isLoadingError ? (
           <ErrorCard
             title="Couldn’t load your groups"
             error={error}

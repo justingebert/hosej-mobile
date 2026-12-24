@@ -2,6 +2,7 @@ import { User } from "lucide-react-native";
 import { Text as RNText } from "react-native";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
+import { useAuth } from "@/lib/auth/auth-context";
 
 // White on each of these reads at 4.5:1 or better.
 const COLORS = [
@@ -43,6 +44,10 @@ export function UserAvatar({
   size = 40,
   className,
 }: Person & { size?: number; className?: string }) {
+  const { user } = useAuth();
+  // Pages call you "You", but your initial stays the same.
+  const initialOf = id && id === user?.id ? user.username : name;
+
   return (
     <Avatar alt={name} className={className} style={{ width: size, height: size }}>
       {avatarUrl ? <AvatarImage source={{ uri: avatarUrl }} /> : null}
@@ -53,7 +58,7 @@ export function UserAvatar({
             className="font-semibold text-white"
             style={{ fontSize: Math.round(size * 0.4) }}
           >
-            {(name || "?").slice(0, 1).toUpperCase()}
+            {(initialOf || "?").slice(0, 1).toUpperCase()}
           </RNText>
         ) : (
           <Icon as={User} className="text-white" size={Math.round(size * 0.55)} />

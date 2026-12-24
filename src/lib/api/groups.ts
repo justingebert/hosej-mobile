@@ -237,8 +237,8 @@ export function useRemoveMember(groupId: string) {
   });
 }
 
-// Leaving is removing yourself; unlike a kick it refreshes the group list (you
-// navigate away), so the now-inaccessible detail query is left alone.
+// Leaving is removing yourself. `exact`: only the list reloads. The group itself
+// is still on screen until you are back there, and would answer "not a member".
 export function useLeaveGroup(groupId: string) {
   const queryClient = useQueryClient();
 
@@ -248,7 +248,7 @@ export function useLeaveGroup(groupId: string) {
     meta: {
       errorToastTitle: "Could not leave group",
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: groupKeys.all }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: groupKeys.all, exact: true }),
   });
 }
 
@@ -260,7 +260,7 @@ export function useDeleteGroup(groupId: string) {
     meta: {
       errorToastTitle: "Could not delete group",
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: groupKeys.all }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: groupKeys.all, exact: true }),
   });
 }
 
