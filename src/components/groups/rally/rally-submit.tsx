@@ -21,7 +21,8 @@ const PICKER_OPTIONS: ImagePickerOptions = { mediaTypes: ["images"], quality: 0.
 
 // Close lines, as in the drawing.
 const TASK_STYLES = {
-  60: "text-[60px] leading-[60px] tracking-[-2.7px]",
+  // Android cuts off what hangs below the last line, so it gets some room.
+  60: "pb-2 text-[60px] leading-[60px] tracking-[-2.7px]",
   48: "",
   34: "text-[34px] leading-[38px] tracking-[-0.7px]",
   28: "text-[28px] leading-[33px] tracking-[-0.6px]",
