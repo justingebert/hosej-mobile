@@ -1,97 +1,112 @@
-import { type Href, Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { type Href, useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { InviteCard } from "@/components/auth/invite-card";
+import { BottomBar } from "@/components/ui/bottom-bar";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { ErrorCard } from "@/components/ui/error-card";
 import { Screen } from "@/components/ui/screen";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
-import { useInvitePreview, useJoinByCode } from "@/lib/api/groups";
+import { ApiError } from "@/lib/api/errors";
+import { useGroups, useInvitePreview, useJoinByCode } from "@/lib/api/groups";
 import { useAuth } from "@/lib/auth/auth-context";
 import { setPendingInvite } from "@/lib/auth/session";
+import { joinErrorText } from "@/lib/invite";
+import { toastInfo } from "@/lib/toast";
 
-// Invite landing reached via the deep link (hosejmobile://join/<code> or the Universal
-// Link https://www.hosej.app/join/<code>). Registered outside the auth guards so it opens
-// for new users. Logged-out users are sent straight to the invite-aware login (one fewer
-// screen — the group is shown there); already-signed-in users get a preview + explicit Join.
+/**
+ * Where an invite link opens (hosejmobile://join/<code> or
+ * https://www.hosej.app/join/<code>), also for people without an account. They go
+ * to the sign-in page, which shows the group, and are in it afterwards: see
+ * `useFirstStart`.
+ */
 export function JoinInviteScreen() {
-  const router = useRouter();
   const { code } = useLocalSearchParams<{ code: string }>();
+  const router = useRouter();
   const { status, needsNameSetup } = useAuth();
-  const preview = useInvitePreview(code ?? "");
-  const join = useJoinByCode();
+  // Without a name they would join as "New user".
+  const first = status === "unauthed" ? "/login" : needsNameSetup ? "/setup-name" : null;
 
-  // Redirect only on "unauthed", never while "loading" (the root navigator already gates
-  // the whole stack on auth, so this screen mounts with status resolved — the check is
-  // belt-and-suspenders). Stash the code first so login can show the group and the
-  // post-auth resume can join; the preview fetch kicked off above warms login's cache.
-  if (status === "unauthed") {
+  useEffect(() => {
+    if (!first) return;
     if (code) setPendingInvite(code);
-    return <Redirect href="/login" />;
-  }
-  if (status === "loading") return null;
+    // Back to the page that is already open, not to a second one.
+    router.dismissTo(first);
+  }, [code, first, router]);
 
-  // Authed but hasn't named themselves yet (e.g. created a device account and bailed on
-  // setup-name). Stash the code and send them through name setup first, otherwise they'd
-  // join the group still called "New user". root-navigator's resume authority performs the
-  // join once name setup completes — the same path the logged-out flow uses.
-  if (needsNameSetup) {
-    if (code) setPendingInvite(code);
-    return <Redirect href="/setup-name" />;
-  }
+  return first ? null : <Invite code={code ?? ""} />;
+}
 
-  const onPressJoin = () => {
-    if (!code) return;
-    join.mutate(code, {
-      onSuccess: ({ group }) => router.replace(`/groups/${group._id}/dashboard` as Href),
+function Invite({ code }: { code: string }) {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const preview = useInvitePreview(code);
+  const { data } = useGroups();
+  const joinGroup = useJoinByCode({ suppressErrorToast: true });
+  const [problem, setProblem] = useState<string | null>(null);
+  const isGone = preview.error instanceof ApiError && preview.error.status === 404;
+
+  const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
+
+  const join = () => {
+    setProblem(null);
+    joinGroup.mutate(code, {
+      onSuccess: ({ group }) => {
+        // The server lets members in again without a word.
+        if (data?.groups.some(({ _id }) => _id === group._id)) {
+          toastInfo("You’re already in this group");
+        }
+        router.dismissTo("/");
+        router.push(`/groups/${group._id}/dashboard` as Href);
+      },
+      onError: (error) =>
+        setProblem(
+          joinErrorText(error instanceof ApiError ? error.status : undefined, error.message)
+        ),
     });
   };
 
   return (
-    <Screen contentContainerClassName="grow justify-center gap-10 px-6">
-      {preview.isPending ? (
-        <JoinPreviewSkeleton />
-      ) : preview.isError ? (
-        <ErrorCard
-          title="Invite not found"
-          error={preview.error}
-          onRetry={preview.refetch}
-          isRetrying={preview.isRefetching}
-        />
-      ) : (
-        <View className="items-center gap-10">
-          <View className="items-center gap-1">
-            <Text className="text-muted-foreground">You&apos;ve been invited to join</Text>
-            <Text className="text-center text-3xl font-extrabold text-foreground">
-              {preview.data.name}
+    <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
+      <Screen contentContainerClassName="grow px-5 pb-2 pt-5">
+        {isGone ? (
+          <Card className="min-h-[280px] grow">
+            <Text variant="title" className="px-1">
+              This invite link doesn’t work anymore.
             </Text>
-            <Text className="text-sm text-muted-foreground">
-              {preview.data.memberCount} member{preview.data.memberCount === 1 ? "" : "s"}
+            <Text className="mt-auto px-1 pt-6 text-muted-foreground">
+              Ask your friends for a new one.
             </Text>
-          </View>
+          </Card>
+        ) : preview.isLoadingError ? (
+          <ErrorCard
+            title="Couldn’t load the invite"
+            error={preview.error}
+            onRetry={preview.refetch}
+            isRetrying={preview.isRefetching}
+          />
+        ) : (
+          <InviteCard group={preview.data} />
+        )}
+      </Screen>
 
-          <View className="w-full gap-3">
-            {join.isError ? (
-              <Text className="text-center text-sm text-destructive">{join.error.message}</Text>
-            ) : null}
-            <Button className="w-full" onPress={onPressJoin} disabled={join.isPending}>
-              <Text>{join.isPending ? "Joining…" : "Join"}</Text>
-            </Button>
-          </View>
-        </View>
-      )}
-    </Screen>
-  );
-}
-
-function JoinPreviewSkeleton() {
-  return (
-    <View className="items-center gap-10">
-      <View className="items-center gap-2">
-        <Skeleton className="h-4 w-40" />
-        <Skeleton className="h-9 w-56" />
-        <Skeleton className="h-4 w-24" />
-      </View>
-      <Skeleton className="h-12 w-full rounded-xl" />
+      <BottomBar className="gap-2">
+        {problem ? (
+          <Text accessibilityLiveRegion="polite" className="px-1 pb-1 text-destructive">
+            {problem}
+          </Text>
+        ) : null}
+        {preview.data && !isGone ? (
+          <Button size="lg" disabled={joinGroup.isPending} onPress={join}>
+            <Text>{joinGroup.isPending ? "Joining" : "Join"}</Text>
+          </Button>
+        ) : null}
+        <Button size="lg" variant="secondary" onPress={leave}>
+          <Text>{isGone ? "OK" : "Not now"}</Text>
+        </Button>
+      </BottomBar>
     </View>
   );
 }
