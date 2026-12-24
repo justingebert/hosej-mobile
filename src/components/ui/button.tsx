@@ -120,9 +120,12 @@ function Button({
 function textOf(node: ReactNode): string {
   return Children.toArray(node)
     .map((child) =>
-      isValidElement<{ children?: ReactNode }>(child) ? textOf(child.props.children) : String(child)
+      isValidElement<{ children?: ReactNode }>(child)
+        ? ` ${textOf(child.props.children)} `
+        : String(child)
     )
     .join("")
+    .replace(/\s+/g, " ")
     .trim();
 }
 

@@ -1,8 +1,8 @@
 import { type Href, Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { getFocusedRouteNameFromRoute } from "expo-router/react-navigation";
-import { ChevronLeft, Trophy } from "lucide-react-native";
+import { Trophy } from "lucide-react-native";
 
-import { HeaderButton, useHeaderOptions } from "@/components/ui/header";
+import { HeaderBackButton, HeaderButton, useHeaderOptions } from "@/components/ui/header";
 import { useGroup } from "@/lib/api/groups";
 import { GroupIdProvider } from "@/lib/group-id";
 
@@ -32,8 +32,7 @@ export default function GroupLayout() {
           headerLeft:
             navigation.getState().routes[0].key === route.key
               ? () => (
-                  <HeaderButton
-                    icon={ChevronLeft}
+                  <HeaderBackButton
                     label="Back"
                     onPress={() => router.replace(`/groups/${groupId}/dashboard` as Href)}
                   />
@@ -49,11 +48,7 @@ export default function GroupLayout() {
             return {
               title: tabTitles[tab],
               headerLeft: () => (
-                <HeaderButton
-                  icon={ChevronLeft}
-                  label="All groups"
-                  onPress={() => router.dismissTo("/")}
-                />
+                <HeaderBackButton label="All groups" onPress={() => router.dismissTo("/")} />
               ),
               headerRight: hasLeaderboard
                 ? () => (
