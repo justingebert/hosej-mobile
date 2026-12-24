@@ -62,14 +62,20 @@ export function PairingVoting({ question, draft, onChange, people }: VotingProps
           >
             {person ? <UserAvatar {...person} /> : null}
             <View className="flex-1">
-              <Text className="font-semibold">{label}</Text>
+              <Text className="font-semibold" maxFontSizeMultiplier={1.6}>
+                {label}
+              </Text>
               {value ? (
                 <Text variant="secondary" className="text-muted-foreground">
                   {value}
                 </Text>
               ) : null}
             </View>
-            {value ? null : <Text className="text-muted-foreground">Choose</Text>}
+            {value ? null : (
+              <Text className="text-muted-foreground" maxFontSizeMultiplier={1.6}>
+                Choose
+              </Text>
+            )}
           </HapticPressable>
         );
       })}
