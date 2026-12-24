@@ -27,7 +27,7 @@ export function JukeboxSearch({
   onPick: (track: SpotifyTrackDTO) => void;
 }) {
   const field = useRef<TextInputInstance>(null);
-  const { data: tracks, isPending, isError, refetch } = useTrackSearch(groupId, query);
+  const { data: tracks, isPending, isLoadingError, refetch } = useTrackSearch(groupId, query);
 
   return (
     <>
@@ -68,7 +68,7 @@ export function JukeboxSearch({
       {/* The field stays usable whatever happens here. */}
       {query.length === 0 ? null : isPending ? (
         <SongRowsSkeleton />
-      ) : isError ? (
+      ) : isLoadingError ? (
         <Button variant="link" size="sm" onPress={() => refetch()} className="self-start px-1">
           <Text>Couldn’t search · Try again</Text>
         </Button>

@@ -35,7 +35,13 @@ export function AddSongSheet({
       {track ? (
         <>
           <SongHead song={toAddSongInput(track)} />
-          {failed ? <SheetError title="Couldn’t add your song." error={add.error} /> : null}
+          {failed ? (
+            <SheetError
+              title="Couldn’t add your song."
+              already="You’ve already added a song."
+              error={add.error}
+            />
+          ) : null}
           <View className="gap-2 pt-2">
             <Button size="lg" disabled={add.isPending} onPress={submit}>
               <Text>{add.isPending ? "Adding your song" : "Add this song"}</Text>
