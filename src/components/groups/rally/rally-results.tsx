@@ -36,14 +36,14 @@ export function RallyResults({
   const { user } = useAuth();
   const userId = user?.id ?? "";
   const { width, fontScale } = usePageSize();
-  const { data, isPending, isError, refetch } = useRallySubmissions(rally.groupId, rally._id);
+  const { data, isPending, isLoadingError, refetch } = useRallySubmissions(rally.groupId, rally._id);
   const { data: group } = useGroup(rally.groupId);
   const reportPhoto = useReportPhoto(rally);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   if (isPending) return <ResultsSkeleton />;
 
-  if (isError) {
+  if (isLoadingError) {
     return (
       <View className="gap-1.5">
         <RallyTask task={rally.task} />

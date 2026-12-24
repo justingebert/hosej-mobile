@@ -25,7 +25,7 @@ export function RallyVote({
 }) {
   const { user } = useAuth();
   const { width } = usePageSize();
-  const { data, isPending, isError, refetch } = useRallySubmissions(rally.groupId, rally._id);
+  const { data, isPending, isLoadingError, refetch } = useRallySubmissions(rally.groupId, rally._id);
   const reportPhoto = useReportPhoto(rally);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
@@ -56,7 +56,7 @@ export function RallyVote({
             <Skeleton key={index} className="rounded-[28px]" style={size} />
           ))}
         </View>
-      ) : isError ? (
+      ) : isLoadingError ? (
         <Button variant="link" size="sm" className="self-start px-1" onPress={() => refetch()}>
           <Text>Couldn’t load the photos · Try again</Text>
         </Button>

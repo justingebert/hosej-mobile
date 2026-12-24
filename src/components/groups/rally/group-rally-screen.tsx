@@ -51,12 +51,12 @@ export function GroupRallyScreen() {
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
   }, []);
 
-  if (active.isPending || active.isError || !rally) {
+  if (active.isPending || active.isLoadingError || !rally) {
     return (
       <Screen fill onRefresh={refresh} refreshing={refreshing}>
         {active.isPending ? (
           <RallySkeleton />
-        ) : active.isError ? (
+        ) : active.isLoadingError ? (
           <ErrorCard
             title="Couldn’t load the Rally"
             error={active.error}
@@ -85,7 +85,10 @@ export function GroupRallyScreen() {
             stretch
             options={rallies.map(({ _id }, index) => ({ label: `Rally ${index + 1}`, value: _id }))}
             value={id}
-            onChange={setSelectedId}
+            onChange={(next) => {
+              setSelectedId(next);
+              setVotedId(null);
+            }}
           />
         </View>
       ) : null}
