@@ -1,5 +1,6 @@
 import { NativeTabs } from "expo-router/native-tabs";
 import { Platform } from "react-native";
+import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCSSVariable } from "uniwind";
 
 export default function GroupTabsLayout() {
@@ -10,7 +11,9 @@ export default function GroupTabsLayout() {
     "--color-control",
   ]) as string[];
 
-  return (
+  const insets = useSafeAreaInsets();
+
+  const tabs = (
     <NativeTabs
       tintColor={foreground}
       labelVisibilityMode="labeled"
@@ -52,5 +55,15 @@ export default function GroupTabsLayout() {
         <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>
+  );
+
+  // Android's tab bar already covers the space at the bottom, the pages above it
+  // must not add it again. iOS counts its floating bar in the inset by itself.
+  return Platform.OS === "android" ? (
+    <SafeAreaInsetsContext.Provider value={{ ...insets, bottom: 0 }}>
+      {tabs}
+    </SafeAreaInsetsContext.Provider>
+  ) : (
+    tabs
   );
 }
