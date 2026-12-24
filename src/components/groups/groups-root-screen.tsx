@@ -1,5 +1,5 @@
 import { type Href, useRouter } from "expo-router";
-import { useRef } from "react";
+import { useCallback, useRef } from "react";
 import { View } from "react-native";
 import {
   OnboardingSheet,
@@ -18,6 +18,8 @@ import { useGroupsActivity } from "@/lib/api/activity";
 import { useGroups } from "@/lib/api/groups";
 import { useAuth } from "@/lib/auth/auth-context";
 import { groupCards, type GroupCard as GroupCardData } from "@/lib/group-list";
+import { usePullToRefresh } from "@/lib/use-pull-to-refresh";
+import { useRefetchOnReturn } from "@/lib/use-refetch-on-return";
 
 export function GroupsRootScreen() {
   const router = useRouter();
@@ -31,17 +33,20 @@ export function GroupsRootScreen() {
   const onboardingRef = useRef<OnboardingSheetRef>(null);
   useAutoPresentOnboarding(onboardingRef);
 
-  const refetchAll = () => {
-    void refetch();
-    void activity.refetch();
-  };
+  // The page stays alive below a group, and something may be new in the others.
+  const refetchActivity = activity.refetch;
+  const refetchAll = useCallback(
+    () => Promise.all([refetch(), refetchActivity()]),
+    [refetch, refetchActivity]
+  );
+  useRefetchOnReturn(refetchAll);
+  const pull = usePullToRefresh(refetchAll);
 
   return (
     <View className="flex-1 bg-background">
       <Screen
         fill={hasNoGroups}
-        onRefresh={refetchAll}
-        refreshing={isRefetching}
+        {...pull}
         contentContainerClassName="grow gap-2.5 px-5 pt-1.5"
       >
         <Text variant="title" className="mb-3">

@@ -107,7 +107,8 @@ function Viewer<T extends ViewerPhoto>({ photos, openIndex, onClose, footer }: P
             showsHorizontalScrollIndicator={false}
             initialScrollIndex={index}
             getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-            onMomentumScrollEnd={({ nativeEvent }) =>
+            // While it moves: the button below is always for the photo you see.
+            onScroll={({ nativeEvent }) =>
               setIndex(Math.round(nativeEvent.contentOffset.x / width))
             }
             renderItem={({ item }) => <Page photo={item} width={width} height={height} />}

@@ -6,10 +6,13 @@ import { nativeLabel } from "./native-label";
 /** The system's slider, in the app's own colour. */
 export function Slider({
   label,
+  valueLabel,
   ...props
 }: {
   /** Read out only. */
   label: string;
+  /** Read out only: the system would say how far it is in percent. */
+  valueLabel?: string;
   value: number;
   onValueChange: (value: number) => void;
   min: number;
@@ -19,7 +22,7 @@ export function Slider({
 
   return (
     <NativeHost matchContents={{ vertical: true }} seedColor={primary}>
-      <NativeSlider {...props} modifiers={nativeLabel(label)} />
+      <NativeSlider {...props} modifiers={nativeLabel(label, valueLabel)} />
     </NativeHost>
   );
 }

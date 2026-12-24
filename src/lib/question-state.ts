@@ -114,6 +114,9 @@ function charWidth(char: string) {
 
 // Voting
 
+/** Who or what gets a match. Two people can have the same name, and share a row then. */
+export const pairingKeys = ({ pairing }: Pick<Question, "pairing">) => [...new Set(pairing?.keys)];
+
 /** What the button says, and what it sends. No response: nothing to send yet. */
 export function voteOf(
   question: Question,
@@ -124,7 +127,7 @@ export function voteOf(
 
   if (pairing) {
     const pairs = draft && !Array.isArray(draft) ? draft : {};
-    const keys = pairing.keys ?? [];
+    const keys = pairingKeys(question);
     // Where every match can be used once, there may be fewer of them than people.
     const needed =
       pairing.mode === "exclusive" ? Math.min(keys.length, new Set(pairing.values).size) : keys.length;
@@ -176,6 +179,10 @@ export function valuesFor(question: Question, pairs: Record<string, string>, key
 }
 
 // Results
+
+/** One row per name, see `pairingKeys`. */
+export const pairingRows = <Row extends { key: string }>(rows: Row[] = []) =>
+  rows.filter(({ key }, index) => rows.findIndex((row) => row.key === key) === index);
 
 export type Bar = Choice & {
   count: number;

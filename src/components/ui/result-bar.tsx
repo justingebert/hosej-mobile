@@ -47,6 +47,24 @@ type ResultBarProps = {
   onPress?: () => void;
 };
 
+/** The filled part of a row, behind everything else in it. */
+export function ResultFill({ percent, animate }: { percent: number; animate: boolean }) {
+  const backgroundColor = useCSSVariable("--color-fill") as string;
+  const width = useSharedValue(animate ? 0 : percent);
+  useEffect(() => {
+    // Jumps to the end by itself when the phone asks for less motion.
+    width.value = withTiming(percent, { duration: 600, easing: Easing.out(Easing.cubic) });
+  }, [percent, width]);
+  const fillStyle = useAnimatedStyle(() => ({ width: `${width.value}%` }));
+
+  return (
+    // Its own layer: a width in percent would leave out the row's padding.
+    <View className="absolute inset-0">
+      <Animated.View style={[{ flex: 1, backgroundColor }, fillStyle]} />
+    </View>
+  );
+}
+
 /** One answer with its share of the votes as the filled part of the row. */
 export function ResultBar({
   label,
@@ -59,14 +77,6 @@ export function ResultBar({
   animate = false,
   onPress,
 }: ResultBarProps) {
-  const fill = useCSSVariable("--color-fill") as string;
-  const width = useSharedValue(animate ? 0 : percent);
-  useEffect(() => {
-    // Jumps to the end by itself when the phone asks for less motion.
-    width.value = withTiming(percent, { duration: 600, easing: Easing.out(Easing.cubic) });
-  }, [percent, width]);
-  const fillStyle = useAnimatedStyle(() => ({ width: `${width.value}%` }));
-
   const styles = SIZES[size];
   const big = size === "two";
   const weight = leading || big ? "font-bold" : "font-medium";
@@ -75,10 +85,7 @@ export function ResultBar({
 
   const row = (
     <>
-      {/* Its own layer: a width in percent would leave out the row's padding. */}
-      <View className="absolute inset-0">
-        <Animated.View style={[{ flex: 1, backgroundColor: fill }, fillStyle]} />
-      </View>
+      <ResultFill percent={percent} animate={animate} />
       {left}
       <View className={cn("flex-1", big && "flex-row items-center gap-2.5")}>
         <Text

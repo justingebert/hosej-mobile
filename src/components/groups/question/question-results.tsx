@@ -22,6 +22,7 @@ import {
   barSize,
   choicesOf,
   layoutOf,
+  pairingRows,
   personByName,
   personOf,
   topPick,
@@ -168,7 +169,7 @@ function Results({
         <TextAnswers bars={bars} onPress={() => openDetails()} />
       ) : layout === "pairing" ? (
         <View className="gap-2">
-          {data.pairingResults?.map(({ key, valueCounts }) => {
+          {pairingRows(data.pairingResults).map(({ key, valueCounts }) => {
             const top = topPick(valueCounts, data.totalVotes);
             if (!top) return null;
             const person =

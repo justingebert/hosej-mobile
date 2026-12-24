@@ -65,6 +65,12 @@ test("a rating that was just sent counts before the songs are loaded again", () 
   assert.equal(songLists([loaded], { [loaded._id]: 70 }, me).rated[0].ratings.length, 3);
 });
 
+test("the songs to rate don't tell who is ahead", () => {
+  const first = song("ada", [10]);
+  const second = song("bo", [90]);
+  assert.deepEqual(ids(songLists([second, first], {}, me).toRate), [first._id, second._id]);
+});
+
 test("a song whose account is gone can still be rated", () => {
   assert.equal(songLists([song(null)], {}, me).toRate.length, 1);
 });

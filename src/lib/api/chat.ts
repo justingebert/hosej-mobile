@@ -19,10 +19,8 @@ export function useChat(groupId: string, chatId: string | undefined) {
   });
 }
 
-// Send a message. Mirrors the web app: append optimistically using the current
-// user's identity and DON'T refetch on success — focus/pull-to-refresh
-// reconciles with the server's populated copy later. Rolls back + toasts on
-// error (the shared mutation cache reads `meta.errorToastTitle`).
+// Send a message. It is added to the list at once, and taken out again with a
+// toast on error (the shared mutation cache reads `meta.errorToastTitle`).
 export function useAddMessage(
   groupId: string,
   chatId: string | undefined,
@@ -56,11 +54,8 @@ export function useAddMessage(
     onError: (_error, _message, context) => {
       if (context?.previous) queryClient.setQueryData(key, context.previous);
     },
-    onSettled: (_data, _error, _message, context) => {
-      // Sent before the chat had loaded: there was no list to add it to, and the
-      // load was cancelled above.
-      if (!context?.previous) void queryClient.invalidateQueries({ queryKey: key });
-    },
+    // A reload that started while it was being sent may have come back without it.
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: key }),
     meta: {
       errorToastTitle: "Could not send message",
     },

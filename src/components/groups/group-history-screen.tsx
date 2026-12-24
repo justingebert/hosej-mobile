@@ -25,6 +25,7 @@ import { useAuth } from "@/lib/auth/auth-context";
 import { useGroupId } from "@/lib/group-id";
 import { historyRows, nothingFound, type HistoryRow } from "@/lib/history";
 import { KIND_NAMES } from "@/lib/question-kinds";
+import { usePullToRefresh } from "@/lib/use-pull-to-refresh";
 import { cn } from "@/lib/utils";
 
 export function GroupHistoryScreen() {
@@ -62,6 +63,7 @@ export function GroupHistoryScreen() {
     questionType: filter.kinds,
     submittedBy: filter.people,
   });
+  const pull = usePullToRefresh(refetch);
   const rows = historyRows(data?.pages.flatMap((page) => page.questions) ?? [], new Date());
 
   const nothing = nothingFound(search, filterCount);
@@ -197,8 +199,7 @@ export function GroupHistoryScreen() {
           }
           refreshControl={
             <RefreshControl
-              refreshing={isRefetching && !isFetchingNextPage}
-              onRefresh={() => void refetch()}
+              {...pull}
               colorsClassName="accent-muted-foreground"
               tintColorClassName="accent-muted-foreground"
             />

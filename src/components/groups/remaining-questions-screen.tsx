@@ -44,7 +44,7 @@ export function RemainingQuestionsScreen() {
       <BottomBar>
         <Button
           size="lg"
-          onPress={() => router.navigate(`/groups/${groupId}/create?tab=question` as Href)}
+          onPress={() => router.dismissTo(`/groups/${groupId}/create?tab=question` as Href)}
         >
           <Text>Write a question</Text>
         </Button>
