@@ -1,11 +1,6 @@
 import { type Href, useRouter } from "expo-router";
-import { useCallback, useRef } from "react";
+import { useCallback } from "react";
 import { View } from "react-native";
-import {
-  OnboardingSheet,
-  useAutoPresentOnboarding,
-  type OnboardingSheetRef,
-} from "@/components/onboarding/onboarding-sheet";
 import { AvatarStack } from "@/components/ui/avatar-stack";
 import { BottomBar } from "@/components/ui/bottom-bar";
 import { Button } from "@/components/ui/button";
@@ -29,9 +24,6 @@ export function GroupsRootScreen() {
   const activity = useGroupsActivity();
   const cards = groupCards(data?.groups ?? [], activity.data, user?.id ?? "");
   const hasNoGroups = data?.groups.length === 0;
-
-  const onboardingRef = useRef<OnboardingSheetRef>(null);
-  useAutoPresentOnboarding(onboardingRef);
 
   // The page stays alive below a group, and something may be new in the others.
   const refetchActivity = activity.refetch;
@@ -90,8 +82,6 @@ export function GroupsRootScreen() {
           </View>
         </BottomBar>
       )}
-
-      <OnboardingSheet ref={onboardingRef} />
     </View>
   );
 }

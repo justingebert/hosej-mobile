@@ -1,58 +1,52 @@
-import { useRef } from "react";
 import { View } from "react-native";
-import * as WebBrowser from "expo-web-browser";
 import { Button } from "@/components/ui/button";
 import { Screen } from "@/components/ui/screen";
 import { Text } from "@/components/ui/text";
-import { HowItWorks } from "@/components/help/how-it-works";
-import { ReportBugButton } from "@/components/help/report-bug-button";
-import { OnboardingSheet, type OnboardingSheetRef } from "@/components/onboarding/onboarding-sheet";
-import { API_URL } from "@/lib/config";
 import { clearOnboardingSeen } from "@/lib/onboarding";
 import { toastSuccess } from "@/lib/toast";
 
-const openLegalPage = (path: "/terms" | "/privacy") => WebBrowser.openBrowserAsync(`${API_URL}${path}`);
+/** What the intro leaves out. */
+const TOPICS = [
+  {
+    title: "Points",
+    text: "You get 1 point for every vote, 2 for a photo in a Rally and 3 for writing a question or starting a Rally. The trophy at the top of a group shows who has the most, and how many days in a row everyone has been there.",
+  },
+  {
+    title: "Old questions",
+    text: "History has every question your group has had, with its results and its chat. You can search it, and filter by kind or by who wrote the question.",
+  },
+  {
+    title: "Stats",
+    text: "How long your group has been going, who writes the questions, and how many are left.",
+  },
+  {
+    title: "Something that doesn’t belong there",
+    text: "Hold a message to report it. For a photo or a person, use the three dots.",
+  },
+];
 
 export function HelpScreen() {
-  const onboardingRef = useRef<OnboardingSheetRef>(null);
-
   return (
-    <Screen>
-      <View className="flex-1 justify-between gap-8">
-        <View className="gap-4">
-          <Button variant="outline" onPress={() => onboardingRef.current?.present()}>
-            <Text>Show tutorial</Text>
-          </Button>
-
-          {__DEV__ ? (
-            <Button
-              variant="ghost"
-              onPress={() =>
-                void clearOnboardingSeen().then(() =>
-                  toastSuccess("Onboarding reset", "Reload the app to see it auto-open")
-                )
-              }
-            >
-              <Text>Reset onboarding (dev)</Text>
-            </Button>
-          ) : null}
-
-          <ReportBugButton />
-
-          <HowItWorks />
+    <Screen contentContainerClassName="gap-7 px-6 pb-10 pt-3.5">
+      {TOPICS.map(({ title, text }) => (
+        <View key={title} className="gap-1.5">
+          <Text variant="heading">{title}</Text>
+          <Text className="text-subtle-foreground">{text}</Text>
         </View>
+      ))}
 
-        <View className="flex-row gap-4">
-          <Button variant="outline" className="flex-1" onPress={() => void openLegalPage("/terms")}>
-            <Text>Terms</Text>
-          </Button>
-          <Button variant="outline" className="flex-1" onPress={() => void openLegalPage("/privacy")}>
-            <Text>Privacy</Text>
-          </Button>
-        </View>
-      </View>
-
-      <OnboardingSheet ref={onboardingRef} />
+      {__DEV__ ? (
+        <Button
+          variant="secondary"
+          onPress={() =>
+            void clearOnboardingSeen().then(() =>
+              toastSuccess("The intro is unseen again", "Reload the app and it opens by itself")
+            )
+          }
+        >
+          <Text>Forget the intro (dev)</Text>
+        </Button>
+      ) : null}
     </Screen>
   );
 }

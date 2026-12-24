@@ -35,7 +35,7 @@ async function authPost(path: string, body: unknown): Promise<AuthResponse> {
       body: JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, "Could not reach the HoseJ API.");
+    throw new ApiError(0, "Check your connection and try again.");
   }
 
   const data = (await res.json().catch(() => null)) as (AuthResponse & { message?: string }) | null;
