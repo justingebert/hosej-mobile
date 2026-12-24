@@ -1,4 +1,5 @@
-import type { LucideIcon } from "lucide-react-native";
+import { ArrowLeft, ChevronLeft, type LucideIcon } from "lucide-react-native";
+import { Platform } from "react-native";
 import { useCSSVariable } from "uniwind";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -24,20 +25,38 @@ export function useHeaderOptions() {
   } as const;
 }
 
-/** An icon in the header. iOS puts it on glass by itself. */
-export function HeaderButton({
-  icon,
-  label,
-  onPress,
-}: {
-  icon: LucideIcon;
+type HeaderButtonProps = {
   /** Read out, because the button shows no text. */
   label: string;
   onPress: () => void;
-}) {
+};
+
+/** An icon in the header. iOS puts it on glass by itself. */
+export function HeaderButton({
+  icon,
+  size = 22,
+  label,
+  onPress,
+}: HeaderButtonProps & { icon: LucideIcon; size?: number }) {
   return (
-    <Button size="icon" variant="ghost" accessibilityLabel={label} onPress={onPress}>
-      <Icon as={icon} size={22} />
+    <Button
+      size="icon"
+      variant="ghost"
+      accessibilityLabel={label}
+      onPress={onPress}
+      // The glass adds the rest, up to a circle of 44.
+      className={Platform.OS === "ios" ? "w-9" : undefined}
+    >
+      <Icon as={icon} size={size} />
     </Button>
+  );
+}
+
+/** Looks like the system's back button, for pages where that has nowhere to go. */
+export function HeaderBackButton(props: HeaderButtonProps) {
+  return Platform.OS === "ios" ? (
+    <HeaderButton icon={ChevronLeft} size={30} {...props} />
+  ) : (
+    <HeaderButton icon={ArrowLeft} size={24} {...props} />
   );
 }
