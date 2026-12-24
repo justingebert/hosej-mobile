@@ -124,7 +124,10 @@ export function GroupQuestionScreen() {
           headerTitle:
             questions.length > 1
               ? () => (
-                  <View className="h-9 w-[148px] justify-center">
+                  <View
+                    className="h-9 justify-center"
+                    style={{ width: Math.min(74 * questions.length, 220) }}
+                  >
                     <Segmented
                       stretch
                       options={questions.map(({ _id }, index) => ({
