@@ -25,7 +25,6 @@ import {
 } from "@/lib/question-draft";
 import { KIND_NAMES } from "@/lib/question-kinds";
 import { toastSuccess } from "@/lib/toast";
-import { cn } from "@/lib/utils";
 
 const KINDS: QuestionKind[] = ["custom", "users", "pairing", "rating", "text"];
 
@@ -81,8 +80,8 @@ export function CreateQuestionScreen() {
         <QuestionImagePicker image={picture} onChange={setPicture} />
       </Card>
 
-      {/* One line across the page. Large text needs a second one. */}
-      <View className={cn("flex-row flex-wrap gap-1.5", fontScale <= 1 && "justify-between")}>
+      {/* One line across the page, also on a small iPhone. Large text needs a second one. */}
+      <View className="flex-row flex-wrap gap-[5px]">
         {KINDS.map((kind) => (
           <Chip
             key={kind}
