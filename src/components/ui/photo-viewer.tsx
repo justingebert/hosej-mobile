@@ -50,9 +50,10 @@ export function PhotoViewer<T extends ViewerPhoto>(props: PhotoViewerProps<T>) {
       <StatusBar style="light" />
       <ScopedTheme theme="dark">
         <Viewer {...props} />
+        {/* The app's own messages are behind this window. Gone as soon as it closes,
+            or it would swallow the next one while it fades out. */}
+        {props.openIndex !== null ? <Toast config={toastConfig} topOffset={60} /> : null}
       </ScopedTheme>
-      {/* The one of the app is behind this window. */}
-      <Toast config={toastConfig} topOffset={60} />
     </Modal>
   );
 }
@@ -140,7 +141,7 @@ function Viewer<T extends ViewerPhoto>({ photos, openIndex, onClose, footer }: P
               style={{ width: THUMBNAIL, height: THUMBNAIL, borderCurve: "continuous" }}
             >
               <View
-                className="flex-1 overflow-hidden rounded-2xl bg-control"
+                className="flex-1 overflow-hidden rounded-[16px] bg-control"
                 style={{ borderCurve: "continuous" }}
               >
                 <Image source={{ uri, cacheKey: id }} style={{ flex: 1 }} contentFit="cover" />

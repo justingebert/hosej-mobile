@@ -36,7 +36,8 @@ export function GroupRallyScreen() {
   // The one you just voted in. Its bars fill up, but not when you come back to it.
   const [votedId, setVotedId] = useState<string | null>(null);
 
-  const rallies = active.data ?? [];
+  // The server's order changes with their state, and "Rally 1" has to stay the same.
+  const rallies = [...(active.data ?? [])].sort((a, b) => (a._id < b._id ? -1 : 1));
   const rally = rallies.find(({ _id }) => _id === selectedId) ?? firstRally(rallies, userId);
   const id = rally?._id ?? "";
   // Hold on to it, or the page would jump to another Rally after a vote.
