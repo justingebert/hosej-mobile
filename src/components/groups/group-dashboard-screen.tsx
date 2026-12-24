@@ -1,5 +1,6 @@
 import { type Href, useRouter } from "expo-router";
 import { View } from "react-native";
+import { CHRISTMAS, SnowCap, Snowfall } from "@/components/groups/christmas";
 import { StartButtons } from "@/components/groups/question/question-empty-guide";
 import { AvatarStack } from "@/components/ui/avatar-stack";
 import { Button } from "@/components/ui/button";
@@ -116,6 +117,7 @@ function MainCard({
       onPress={state.action === "start" ? undefined : openQuestion}
       accessible={false}
     >
+      {CHRISTMAS ? <Snowfall /> : null}
       <View className="flex-row items-start justify-between gap-3 px-1">
         <Text variant="headline" className="flex-1">
           {state.headline}
@@ -131,7 +133,9 @@ function MainCard({
       </View>
 
       <View className="mt-auto gap-2 px-1 pb-[18px] pt-6">
-        {answered.length > 0 ? <AvatarStack people={answered} label="Answered" /> : null}
+        {answered.length > 0 ? (
+          <AvatarStack people={answered} label="Answered" hats={CHRISTMAS} />
+        ) : null}
         <Text className="text-muted-foreground">{state.line}</Text>
       </View>
 
@@ -145,6 +149,7 @@ function MainCard({
           ) : null}
         </Button>
       )}
+      {CHRISTMAS ? <SnowCap seed={3} /> : null}
     </Card>
   );
 }
@@ -182,6 +187,7 @@ function FeatureCard({
       {line ? (
         <Text className={line.todo ? "font-semibold" : "text-muted-foreground"}>{line.text}</Text>
       ) : null}
+      {CHRISTMAS ? <SnowCap seed={title.length} depth={0.7} /> : null}
     </Card>
   );
 }
