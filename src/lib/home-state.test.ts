@@ -1,0 +1,218 @@
+// node --test src/lib/home-state.test.ts
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { jukeboxLine, questionCard, rallyLine } from "./home-state.ts";
+
+const NAMES = ["Me", "Ada", "Bo", "Cy", "Di", "Ed", "Flo", "Gus", "Hal", "Ivy"];
+const members = NAMES.map((name) => ({ user: name.toLowerCase(), name }));
+const ids = members.map((member) => member.user);
+const others = ids.slice(1);
+
+/** A question answered by these people. */
+const question = (...users: string[]) => ({
+  userHasVoted: users.includes("me"),
+  answers: users.map((user) => ({ user })),
+});
+const card = (questions: ReturnType<typeof question>[], group = members) =>
+  questionCard(questions, group, "me");
+
+// Main card
+
+test("no active question", () => {
+  assert.deepEqual(card([]), {
+    tone: "plain",
+    headline: "No question today",
+    line: "Start the next one or write your own.",
+    action: "start",
+    answered: [],
+    ring: null,
+  });
+});
+
+test("one question, not answered", () => {
+  assert.deepEqual(card([question(...others.slice(0, 6))]), {
+    tone: "active",
+    headline: "Today’s question",
+    line: "6 of 10 have answered",
+    action: "answer",
+    answered: ["ada", "bo", "cy", "di", "ed", "flo"],
+    ring: { done: 6, total: 10 },
+  });
+});
+
+test("several questions, none answered: people count once they answered all of them", () => {
+  const state = card([question("ada", "bo", "cy"), question("ada", "bo")]);
+  assert.equal(state.tone, "active");
+  assert.equal(state.headline, "2 new questions");
+  assert.equal(state.line, "2 of 10 have answered");
+  assert.equal(state.action, "answer");
+  assert.deepEqual(state.answered, ["ada", "bo"]);
+  assert.deepEqual(state.ring, { done: 5, total: 20 });
+});
+
+test("several questions, some answered by you", () => {
+  const state = card([question("me", "ada"), question("ada")]);
+  assert.equal(state.tone, "active");
+  assert.equal(state.headline, "1 more question");
+  assert.equal(state.line, "You’ve answered 1 of 2");
+  assert.equal(state.action, "answer");
+  assert.deepEqual(state.answered, []);
+  assert.equal(card([question("me"), question(), question()]).headline, "2 more questions");
+});
+
+test("all answered by you", () => {
+  const state = card([question("me", ...others.slice(0, 6))]);
+  assert.equal(state.tone, "plain");
+  assert.equal(state.headline, "You’ve answered");
+  assert.equal(state.line, "Waiting for Gus, Hal and Ivy");
+  assert.equal(state.action, "results");
+  assert.equal(state.answered[0], "me");
+  assert.equal(state.answered.length, 7);
+});
+
+test("everyone answered everything", () => {
+  const state = card([question(...ids)]);
+  assert.equal(state.tone, "plain");
+  assert.equal(state.headline, "Everyone answered");
+  assert.equal(state.line, "All 10 answers are in");
+  assert.equal(state.action, "results");
+  assert.deepEqual(state.ring, { done: 10, total: 10 });
+  assert.equal(card([question(...ids), question(...ids)]).line, "All 20 answers are in");
+});
+
+test("nobody yet", () => {
+  assert.equal(card([question()]).line, "Nobody has answered yet");
+  assert.deepEqual(card([question()]).answered, []);
+  assert.equal(card([question("ada")]).line, "1 of 10 has answered");
+});
+
+test("missing people: one, two, three, more than three", () => {
+  const waiting = (missing: number) =>
+    card([question(...ids.slice(0, ids.length - missing))]).line;
+  assert.equal(waiting(1), "Waiting for Ivy");
+  assert.equal(waiting(2), "Waiting for Hal and Ivy");
+  assert.equal(waiting(3), "Waiting for Gus, Hal and Ivy");
+  assert.equal(waiting(4), "Waiting for Flo, Gus and 2 others");
+  assert.equal(waiting(6), "Waiting for Di, Ed and 4 others");
+});
+
+test("people who left the group don't count", () => {
+  const state = card([question("ada", "gone", "gone-too")]);
+  assert.equal(state.line, "1 of 10 has answered");
+  assert.deepEqual(state.ring, { done: 1, total: 10 });
+  assert.equal(card([question(...ids, "gone")]).line, "All 10 answers are in");
+});
+
+test("alone in the group", () => {
+  const alone = members.slice(0, 1);
+  assert.equal(card([question()], alone).line, "Nobody has answered yet");
+  assert.equal(card([question("me")], alone).headline, "Everyone answered");
+  assert.equal(card([question("me")], alone).line, "Your answer is in");
+});
+
+// Rally
+
+const FINISHED = "2026-01-02T00:00:00.000Z";
+const photo = (userId: string, ...voters: string[]) => ({
+  userId,
+  votes: voters.map((user) => ({ user })),
+});
+const rally = (status: string, ...submissions: ReturnType<typeof photo>[]) => ({
+  status,
+  submissions,
+  updatedAt: FINISHED,
+});
+const line = (rallies: ReturnType<typeof rally>[], seen: string | null = null) =>
+  rallyLine(rallies, "me", seen);
+
+test("each Rally state", () => {
+  assert.deepEqual(line([]), { text: "Start a Rally", todo: false });
+  assert.deepEqual(line([rally("submission", photo("ada"))]), {
+    text: "Add your photo",
+    todo: true,
+  });
+  assert.deepEqual(line([rally("submission", photo("me"))]), {
+    text: "Your photo is in",
+    todo: false,
+  });
+  assert.deepEqual(line([rally("voting", photo("ada"), photo("me"))]), {
+    text: "Vote for a photo",
+    todo: true,
+  });
+  assert.deepEqual(line([rally("voting", photo("ada", "me"))]), {
+    text: "You’ve voted",
+    todo: false,
+  });
+});
+
+test("the winner is bold until the Rally was opened", () => {
+  const done = [rally("results", photo("ada", "bo"))];
+  assert.deepEqual(line(done), { text: "See who won", todo: true });
+  assert.equal(line(done, "2026-01-01T00:00:00.000Z").todo, true);
+  assert.deepEqual(line(done, "2026-01-03T00:00:00.000Z"), { text: "See who won", todo: false });
+});
+
+test("a Rally without photos has no winner, finished or not", () => {
+  const none = { text: "No photos came in", todo: false };
+  assert.deepEqual(line([rally("voting")]), none);
+  assert.deepEqual(line([rally("results")]), none);
+});
+
+test("nothing to vote for when the only photo is your own", () => {
+  assert.deepEqual(line([rally("voting", photo("me"))]), {
+    text: "Your photo is in",
+    todo: false,
+  });
+});
+
+test("several Rallies: the one that needs you decides", () => {
+  const sent = rally("submission", photo("me"));
+  const voted = rally("voting", photo("ada", "me"));
+  const voting = rally("voting", photo("ada"));
+  const collecting = rally("submission", photo("ada"));
+  const done = rally("results", photo("ada", "bo"));
+  assert.equal(line([sent, voting]).text, "Vote for a photo");
+  assert.equal(line([collecting, voting]).text, "Vote for a photo");
+  assert.equal(line([voted, collecting]).text, "Add your photo");
+  assert.equal(line([voted, done]).text, "See who won");
+  assert.equal(line([sent, voted]).text, "You’ve voted");
+});
+
+// Jukebox
+
+const song = (by: string, userHasRated: boolean) => ({ submittedBy: { _id: by }, userHasRated });
+const jukebox = (userHasSubmitted: boolean, ...songs: ReturnType<typeof song>[]) => ({
+  userHasSubmitted,
+  songs,
+});
+
+test("each Jukebox state", () => {
+  const mine = song("me", true);
+  assert.deepEqual(jukeboxLine([], "me"), { text: "Nothing running", todo: false });
+  assert.deepEqual(jukeboxLine([jukebox(false, song("ada", false))], "me"), {
+    text: "Add your song",
+    todo: true,
+  });
+  assert.deepEqual(
+    jukeboxLine([jukebox(true, mine, song("ada", false), song("bo", false), song("cy", true))], "me"),
+    { text: "Rate 2 songs", todo: true }
+  );
+  assert.equal(jukeboxLine([jukebox(true, mine, song("ada", false))], "me").text, "Rate 1 song");
+  assert.deepEqual(jukeboxLine([jukebox(true, mine, song("ada", true))], "me"), {
+    text: "All songs rated",
+    todo: false,
+  });
+  assert.deepEqual(jukeboxLine([jukebox(true, mine)], "me"), {
+    text: "Your song is in",
+    todo: false,
+  });
+});
+
+test("several Jukeboxes: the one that needs you decides", () => {
+  const rated = jukebox(true, song("me", true), song("ada", true));
+  const toRate = jukebox(true, song("me", true), song("ada", false));
+  const toAdd = jukebox(false);
+  assert.equal(jukeboxLine([rated, toRate], "me").text, "Rate 1 song");
+  assert.equal(jukeboxLine([rated, toRate, toAdd], "me").text, "Add your song");
+  assert.equal(jukeboxLine([jukebox(true, song("me", true)), rated], "me").text, "All songs rated");
+});

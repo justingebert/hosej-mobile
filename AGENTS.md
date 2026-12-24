@@ -16,9 +16,12 @@ per screen:
 
 - `Screen` — scrollable container with themed background + optional
   pull-to-refresh. Pass `onRefresh={refetch}` and `refreshing={isRefetching}`.
+  With `fill` the content ends exactly above the tab bar or home indicator, so
+  `grow` and `mt-auto` inside can fill the page.
 - `ErrorCard` — the single error view for a failed query. Renders where the
   content would be, with an optional retry button. Props: `title`, `error`,
-  `onRetry`, `isRetrying`.
+  `onRetry`, `isRetrying`. Says "Check your connection and try again." unless the
+  server refused with a message of its own.
 - `EmptyState` — "no content yet" (distinct from an error). Props: `title`,
   optional `description`.
 - `Skeleton` — placeholder-bar primitive. Compose into a content-shaped
@@ -34,14 +37,14 @@ Explicit 4-branch chain, in this order. `Screen` wraps it (except lists — see
 below):
 
 ```tsx
-const { data, error, isError, isPending, isRefetching, refetch } = useThing();
+const { data, error, isLoadingError, isPending, isRefetching, refetch } = useThing();
 const items = data?.items ?? [];
 
 return (
   <Screen onRefresh={refetch} refreshing={isRefetching}>
     {isPending ? (
       <ThingSkeleton />
-    ) : isError ? (
+    ) : isLoadingError ? (
       <ErrorCard title="Could not load things" error={error} onRetry={refetch} isRetrying={isRefetching} />
     ) : items.length === 0 ? (
       <EmptyState title="No things yet" />
@@ -58,7 +61,8 @@ return (
   the skeleton never clears — gate the branch, don't enable a half-built query.
 - **Multiple required queries on one screen** (e.g. results = `useQuestionResults`
   + `useQuestion`): combine the booleans —
-  `isPending = a.isPending || b.isPending`, `isError = a.isError || b.isError`,
+  `isPending = a.isPending || b.isPending`,
+  `isLoadingError = a.isLoadingError || b.isLoadingError`,
   and the retry refetches both. Non-essential sub-regions stay Tier 2.
 - **Empty states**: a bare title/description uses the shared `EmptyState`. An
   empty that needs **actions** (buttons/links — e.g. the question screen's
@@ -101,10 +105,11 @@ the same 4 states through the list and its slots:
 - **Mutation/action error → toast**, not a card — the screen content is still
   valid. Wired globally: `MutationCache.onError` in `src/lib/query.ts` reads
   `meta.errorToastTitle` (opt out with `meta.suppressErrorToast`).
-- **Background refetch failure → silent, by design.** Once a query has data,
-  React Query keeps `status: 'success'` (so `isError` stays false) and holds the
-  stale data on a failed refetch — the list is never clobbered and a failed
-  pull-to-refresh shows nothing. There is no `QueryCache.onError`; don't add one.
+- **Background refetch failure → silent, by design.** A failed
+  refetch keeps the stale data, but React Query still sets `isError`. So error
+  branches use `isLoadingError` (failed with nothing to show), never `isError`,
+  or a short connection loss replaces a loaded page. The same goes for a failed
+  next page and a failed pull-to-refresh: they show nothing. There is no `QueryCache.onError`; don't add one.
 
 # UI Components
 
@@ -116,25 +121,42 @@ misdetects this project's custom `dtsFile` path and would wire up NativeWind. Ad
 new RNR components by copying the uniwind source manually.
 
 - `Text` (`@/components/ui/text`) — use instead of react-native `Text`. Themed by
-  default; supports `variant` (h1–h4, p, lead, large, small, muted, code) and
-  `asChild`. Inherits color from `TextClassContext` (set by `Button`/`Card`).
+  default; supports `asChild` and `variant`: headline, title, question, heading,
+  body, secondary, caption. Sizes also cap how far text grows with the phone's
+  setting. Inherits color from `TextClassContext` (set by `Button`/`Card`).
 - `Button` (`@/components/ui/button`) — real action buttons only. Variants:
   default, destructive, outline, secondary, ghost, link; sizes: default, sm, lg,
   icon. Put a `<Text>` child inside; it picks up the button's text color via
   context automatically. The filled variants are the system's button
   (`button-surface*.tsx`) stretched behind that label, so `className` is for
   layout only: a background or border set there does nothing.
-- `Card` (`@/components/ui/card`) + `CardHeader/Title/Description/Content/Footer`.
+- `Card` — `tone="active"` is the black card that needs you, `size` main or
+  small, `onPress` makes all of it tappable. Text, buttons and rings inside take
+  the right colors by themselves.
+- `BottomBar` — the button or field that stays at the bottom, above the keyboard.
+  Goes after `Screen`, both in one `flex-1` View. Not on tab pages.
+- `Field` — the text field; `left`/`right` for icons, `multiline`.
+- `Row` in `RowGroup` — settings-like lists: `value`, `arrow`, `destructive`, or a
+  control as child.
+- `Chip` — filters and small choices: `selected`, `removable`, `size="small"`.
+- `UserAvatar` — a face; without a photo the initial on the color of that `id`.
+  `id={null}` is a deleted user. `AvatarStack` — at most 7 faces, then "+3".
+- `ProgressRing` — how many answered, 0 to 100. Needs a `label` to be read out.
+- `ResultBar` — one answer with its share. `size` depends on the kind of question.
+- `useHeaderOptions`, `HeaderButton`, `HeaderBackButton` (`ui/header`) — the
+  system's header in the app's colors. Titles are the navigator's `title`.
+- `ChatMessages` + `ChatComposer` (`components/chat/chat`) — messages go inside
+  `Screen`, the composer after it. Read-only: leave the composer out.
 
 Native controls (Expo UI: SwiftUI on iOS, Jetpack Compose on Android). Open
 `hosejmobile://kit` to see them all; add new ones there.
 
 - `Segmented` — one choice out of a few short ones, also for tabs in a screen.
-- `Switch`, `Slider` — controlled, no label of their own.
+- `Switch`, `Slider` — controlled. `label` is only read out: show the text yourself.
 - `Menu` / `PhotoMenu` — the system's menu on top of any child.
 - `Sheet` — the system's bottom sheet. Plain `ScrollView`/`TextInput` inside; it
   handles the keyboard, the bottom inset and Android's back button itself. Give
-  it a `height` when its content scrolls.
+  it `fullHeight` or a `height` when its content scrolls.
 - Wrap anything new in `NativeHost`, not Expo UI's `Host`: it swaps Android's
   wallpaper colors for the app's.
 

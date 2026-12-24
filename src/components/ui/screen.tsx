@@ -1,5 +1,6 @@
 import { forwardRef, type ReactNode } from "react";
-import { RefreshControl, ScrollView, type ScrollViewInstance } from "react-native";
+import { Platform, RefreshControl, ScrollView, type ScrollViewInstance } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type ScreenProps = {
   children: ReactNode;
@@ -9,6 +10,11 @@ type ScreenProps = {
   refreshing?: boolean;
   /** iOS: inset + scroll so a focused input stays above the keyboard. */
   avoidKeyboard?: boolean;
+  /**
+   * The content ends exactly above the tab bar or home indicator, so `grow` and
+   * `mt-auto` inside can fill the page without making it scroll.
+   */
+  fill?: boolean;
   contentContainerClassName?: string;
 };
 
@@ -23,16 +29,29 @@ export const Screen = forwardRef<ScrollViewInstance, ScreenProps>(function Scree
     onRefresh,
     refreshing = false,
     avoidKeyboard = false,
-    contentContainerClassName = "grow gap-6 px-4 py-2",
+    fill = false,
+    contentContainerClassName,
   },
   ref
 ) {
+  const { bottom } = useSafeAreaInsets();
+  // iOS adds the space for the home indicator by itself. A page with its own
+  // padding has a `BottomBar` below it that does.
+  const addsBottomSpace = Platform.OS === "android" && !contentContainerClassName;
+
   return (
     <ScrollView
       ref={ref}
       className="flex-1 bg-background"
-      contentContainerClassName={contentContainerClassName}
-      contentInsetAdjustmentBehavior="automatic"
+      contentContainerClassName={contentContainerClassName ?? "grow gap-2.5 px-5 pb-5 pt-3.5"}
+      contentContainerStyle={
+        fill
+          ? { paddingBottom: bottom + 10 }
+          : addsBottomSpace
+            ? { paddingBottom: bottom + 20 }
+            : undefined
+      }
+      contentInsetAdjustmentBehavior={fill ? "never" : "automatic"}
       automaticallyAdjustKeyboardInsets={avoidKeyboard}
       keyboardShouldPersistTaps="handled"
       refreshControl={

@@ -1,259 +1,271 @@
-import { useEffect, useState } from "react";
-import { Link, type Href } from "expo-router";
-import { Pressable, View } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
+import { type Href, useRouter } from "expo-router";
+import { Check, ChevronRight } from "lucide-react-native";
+import { useState } from "react";
+import { View } from "react-native";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Text } from "@/components/ui/text";
-import { useQuestionResults } from "@/lib/api/questions";
-import { cn } from "@/lib/utils";
-import { StyledImage } from "./styled-image";
-import {
-  QuestionType,
-  type PairingResultDTO,
-  type QuestionResultDTO,
-} from "@/lib/api/types/question";
-import { ChevronRight } from "lucide-react-native";
+import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { Icon } from "@/components/ui/icon";
+import { ResultBar } from "@/components/ui/result-bar";
+import { Text } from "@/components/ui/text";
+import { UserAvatar } from "@/components/ui/user-avatar";
+import { useGroup } from "@/lib/api/groups";
+import { useQuestionResults } from "@/lib/api/questions";
+import {
+  PairingKeySource,
+  type QuestionDTO,
+  type QuestionResultsResponseDTO,
+} from "@/lib/api/types/question";
+import type { GroupDTO } from "@/lib/api/types/group";
+import { useAuth } from "@/lib/auth/auth-context";
+import {
+  barsOf,
+  barSize,
+  choicesOf,
+  layoutOf,
+  pairingRows,
+  personByName,
+  personOf,
+  topPick,
+  turnout,
+  votedLine,
+  type Bar,
+  type Choice,
+} from "@/lib/question-state";
+import { QuestionPicture } from "./question-picture";
+import { Thumbnail } from "./question-pictures";
+import { RatingChart } from "./rating-chart";
+import { ResultsSkeleton } from "./question-states";
+import { usePageSize } from "./use-page-size";
 
-// Both the bar fill and the count-up run over this window so they stay in step.
-const RESULT_FILL_MS = 800;
-
-// One-shot count-up (0 → value), easing in/out over RESULT_FILL_MS. Local helper
-// — re-renders only the tiny percent label; the bar fill itself runs on the UI
-// thread via Reanimated.
-function useCountUp(value: number) {
-  const [display, setDisplay] = useState(0);
-  useEffect(() => {
-    let raf: number;
-    const start = Date.now();
-    const tick = () => {
-      const t = Math.min(1, (Date.now() - start) / RESULT_FILL_MS);
-      const eased = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
-      setDisplay(Math.round(value * eased));
-      if (t < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value]);
-  return display;
-}
-
+/** The question, how many voted, and what they said. No names here. */
 export function QuestionResults({
-  groupId,
-  questionId,
+  question,
+  animate = false,
+  onReload,
 }: {
-  groupId: string;
-  questionId: string;
+  question: QuestionDTO;
+  /** Fill the bars: right after voting, once. */
+  animate?: boolean;
+  onReload: () => void;
 }) {
-  const { data, isError, isPending, refetch } = useQuestionResults(groupId, questionId);
-
-  if (isPending) {
-    return <ResultsBarsSkeleton />;
-  }
-
-  if (isError) {
-    // Tier-2 embedded region: inline retry button, not a full ErrorCard — the
-    // question header above is still valid.
-    return (
-      <Button variant="link" size="sm" onPress={() => refetch()} className="self-start">
-        <Text>Couldn’t load results · Try again</Text>
-      </Button>
-    );
-  }
-
-  const detailsHref =
-    `/groups/${groupId}/question/${questionId}/resultsdetailed` as Href;
+  const { groupId, _id: id } = question;
+  const results = useQuestionResults(groupId, id);
+  const group = useGroup(groupId);
+  // The longest questions fill two pages, and the results would be below them.
+  const [short, setShort] = useState(question.question.length > 300);
 
   return (
-    <View className="gap-4">
-      <View className="flex-row items-center justify-center">
-        <Text className="text-sm font-bold text-muted-foreground">
-          {data.totalVotes} of {data.totalUsers} voted
-        </Text>
-      </View>
-
-      {data.questionType === QuestionType.Pairing ? (
-        <PairingSummary
-          detailsHref={detailsHref}
-          results={data.pairingResults ?? []}
-        />
-      ) : (
-        <ResultBars
-          detailsHref={detailsHref}
-          isImage={data.questionType === QuestionType.Image}
-          results={data.results}
-        />
-      )}
-    </View>
-  );
-}
-
-// Pairing summary: one row per key showing its leading value(s). Ties surface up
-// to two winners, then a "+N" overflow badge; the whole row drills into the
-// detailed per-key breakdown.
-function PairingSummary({
-  detailsHref,
-  results,
-}: {
-  detailsHref: Href;
-  results: PairingResultDTO[];
-}) {
-  return (
-    <View className="gap-3">
-      {results.map((result) => (
-        <PairingSummaryRow
-          detailsHref={detailsHref}
-          key={result.key}
-          result={result}
-        />
-      ))}
-    </View>
-  );
-}
-
-function PairingSummaryRow({
-  detailsHref,
-  result,
-}: {
-  detailsHref: Href;
-  result: PairingResultDTO;
-}) {
-  const topCount = result.valueCounts[0]?.count ?? 0;
-  const topValues = result.valueCounts.filter((vc) => vc.count === topCount);
-  const visible = topValues.slice(0, 2);
-  const overflow = topValues.length - visible.length;
-
-  return (
-    <Link href={detailsHref} push asChild>
-      <Pressable className="min-h-14 flex-row items-center gap-2 rounded-xl bg-secondary p-3">
-        <Text
-          className="shrink-0 basis-1/3 text-sm font-bold text-secondary-foreground"
-        >
-          {result.key}
-        </Text>
-        <View className="flex-1 flex-row flex-wrap items-center justify-end gap-1">
-          {topValues.length === 0 ? (
-            <ValueBadge label="—" muted />
-          ) : (
-            <>
-              {visible.map((vc) => (
-                <ValueBadge key={vc.value} label={vc.value} />
-              ))}
-              {overflow > 0 ? <ValueBadge label={`+${overflow}`} muted /> : null}
-            </>
-          )}
-        </View>
-        <Icon as={ChevronRight} className="size-5 shrink-0 text-muted-foreground" />
-      </Pressable>
-    </Link>
-  );
-}
-
-function ValueBadge({ label, muted = false }: { label: string; muted?: boolean }) {
-  return (
-    <View
-      className={cn(
-        "max-w-full rounded-full px-2.5 py-1",
-        muted ? "bg-background" : "bg-primary"
-      )}
-    >
-      <Text
-        className={cn(
-          "text-xs font-semibold",
-          muted ? "text-muted-foreground" : "text-primary-foreground"
-        )}
-      >
-        {label}
+    <View>
+      <Text variant="heading" numberOfLines={short ? 5 : undefined}>
+        {question.question}
       </Text>
-    </View>
-  );
-}
-
-function ResultBars({
-  detailsHref,
-  isImage,
-  results,
-}: {
-  detailsHref: Href;
-  isImage: boolean;
-  results: QuestionResultDTO[];
-}) {
-  return (
-    <View className="gap-3">
-      {results.map((result, index) => (
-        <ResultRow
-          detailsHref={detailsHref}
-          key={`${result.option}-${index}`}
-          isImage={isImage}
-          result={result}
-        />
-      ))}
-    </View>
-  );
-}
-
-function ResultRow({
-  detailsHref,
-  isImage,
-  result,
-}: {
-  detailsHref: Href;
-  isImage: boolean;
-  result: QuestionResultDTO;
-}) {
-  const target = Math.max(0, Math.min(100, result.percentage));
-  const progress = useSharedValue(0);
-  useEffect(() => {
-    progress.value = withTiming(target, {
-      duration: RESULT_FILL_MS,
-      easing: Easing.inOut(Easing.ease),
-    });
-  }, [target, progress]);
-  const barStyle = useAnimatedStyle(() => ({ width: `${progress.value}%` }));
-  const percent = useCountUp(result.percentage);
-
-  return (
-    <Link href={detailsHref} push asChild>
-      <Pressable className="overflow-hidden rounded-xl bg-secondary">
-        <Animated.View
-          className="absolute bottom-0 left-0 top-0 bg-primary/10"
-          style={barStyle}
-        />
-        <View className="min-h-14 flex-row items-center gap-3 p-2">
-          {isImage && (
-            <StyledImage uri={result.option} className="h-12 w-12 rounded-md" />
-          )}
-          {!isImage && (
-            <Text selectable className="flex-1 text-sm text-secondary-foreground ml-2">
-              {result.option}
-            </Text>
-          )}
-          {isImage && <View className="flex-1" />}
-          <Text className="text-sm font-extrabold text-secondary-foreground">
-            {percent}%
-          </Text>
-          <Icon as={ChevronRight} className="size-5" />
+      {short ? (
+        <Button variant="link" size="sm" className="self-start px-0" onPress={() => setShort(false)}>
+          <Text>Show all</Text>
+        </Button>
+      ) : null}
+      {question.image && question.imageUrl ? (
+        <View className="mt-3.5">
+          <QuestionPicture uri={question.imageUrl} cacheKey={question.image} onRetry={onReload} />
         </View>
-      </Pressable>
-    </Link>
+      ) : null}
+
+      {results.isPending || group.isPending ? (
+        <ResultsSkeleton />
+      ) : results.isLoadingError || group.isLoadingError ? (
+        <Button
+          variant="link"
+          size="sm"
+          className="self-start px-0"
+          onPress={() => {
+            void results.refetch();
+            void group.refetch();
+          }}
+        >
+          <Text>Couldn’t load the results · Try again</Text>
+        </Button>
+      ) : (
+        <Results question={question} data={results.data} group={group.data} animate={animate} />
+      )}
+    </View>
   );
 }
 
-function ResultsBarsSkeleton() {
+function Results({
+  question,
+  data,
+  group,
+  animate,
+}: {
+  question: QuestionDTO;
+  data: QuestionResultsResponseDTO;
+  group: GroupDTO;
+  animate: boolean;
+}) {
+  const router = useRouter();
+  const { user } = useAuth();
+  const userId = user?.id ?? "";
+  const page = usePageSize();
+
+  const layout = layoutOf(question, page);
+  const choices = choicesOf(question);
+  const bars = barsOf(choices, data, userId);
+  const { missing, certain } = turnout(votersOf(data), group.members, userId, question);
+  const people = group.members.map((member) =>
+    personOf({ userId: member.user, username: member.name }, group.members, userId)
+  );
+
+  const openDetails = (key?: string) =>
+    router.push({
+      pathname: "/groups/[groupId]/question/[questionId]/resultsdetailed",
+      params: { groupId: question.groupId, questionId: question._id, ...(key ? { key } : {}) },
+    } as Href);
+
+  const bar = ({ label, value, imageUrl }: Choice, result?: Bar) => {
+    const person = layout === "people" ? personByName(value, people) : null;
+    return (
+      <ResultBar
+        key={value}
+        size={barSize(layout, choices.map((choice) => choice.label), page)}
+        left={
+          person ? (
+            <UserAvatar {...person} size={38} />
+          ) : imageUrl ? (
+            <Thumbnail uri={imageUrl} cacheKey={value} size={64} />
+          ) : undefined
+        }
+        label={person?.label ?? label}
+        percent={result?.percent ?? 0}
+        mine={result?.mine}
+        leading={result?.leading}
+        animate={animate}
+        onPress={result ? () => openDetails() : undefined}
+      />
+    );
+  };
+
   return (
-    <View className="gap-4">
-      <Skeleton className="h-4 w-28 self-center rounded-full" />
-      <View className="gap-3">
-        <Skeleton className="h-14 w-full rounded-xl" />
-        <Skeleton className="h-14 w-full rounded-xl" />
-        <Skeleton className="h-14 w-full rounded-xl" />
+    <View>
+      <View className="mb-1 min-h-11 flex-row flex-wrap items-center justify-between gap-x-3">
+        <Text variant="secondary">{votedLine(data.totalVotes, missing.length, certain)}</Text>
+        {data.totalVotes > 0 ? (
+          <Button
+            variant="link"
+            size="sm"
+            className="gap-1 px-0"
+            onPress={() => openDetails()}
+          >
+            <Text>{layout === "text" ? "Who wrote what" : "Who voted what"}</Text>
+            <Icon as={ChevronRight} size={14} strokeWidth={2.6} />
+          </Button>
+        ) : null}
       </View>
+
+      {layout === "rating" ? (
+        data.totalVotes > 0 ? (
+          <RatingChart results={data.results} userId={userId} animate={animate} />
+        ) : null
+      ) : layout === "text" ? (
+        <TextAnswers bars={bars} onPress={() => openDetails()} />
+      ) : layout === "pairing" ? (
+        <View className="gap-2">
+          {pairingRows(data.pairingResults).map(({ key, valueCounts }) => {
+            const top = topPick(valueCounts, data.totalVotes);
+            if (!top) return null;
+            const person =
+              question.pairing?.keySource === PairingKeySource.Members
+                ? personByName(key, people)
+                : null;
+            return (
+              <ResultBar
+                key={key}
+                size="long"
+                left={person ? <UserAvatar {...person} /> : undefined}
+                label={person?.label ?? key}
+                detail={top.detail}
+                percent={top.percent}
+                animate={animate}
+                onPress={() => openDetails(key)}
+              />
+            );
+          })}
+        </View>
+      ) : (
+        <View className={layout === "two" ? "gap-2.5" : layout === "many" ? "gap-1.5" : "gap-2"}>
+          {bars.map((result) => bar(result, result))}
+          <Unpicked
+            choices={choices.filter(({ value }) => !bars.some((other) => other.value === value))}
+            words={WORDS[layout] ?? ["answer", "answers"]}
+          >
+            {(choice) => bar(choice)}
+          </Unpicked>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const WORDS: Record<string, [one: string, many: string]> = {
+  people: ["person", "people"],
+  pictures: ["picture", "pictures"],
+};
+
+export const votersOf = (data: QuestionResultsResponseDTO) =>
+  [...data.results, ...(data.pairingResults ?? []).flatMap(({ valueCounts }) => valueCounts)].flatMap(
+    ({ users }) => users
+  );
+
+/** "2 answers got no votes" opens them. */
+function Unpicked({
+  choices,
+  words: [one, many],
+  children,
+}: {
+  choices: Choice[];
+  words: [one: string, many: string];
+  children: (choice: Choice) => React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  if (choices.length === 0) return null;
+
+  return (
+    <>
+      <HapticPressable
+        role="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(!open)}
+        className="min-h-11 justify-center self-start active:opacity-50"
+      >
+        <Text variant="secondary">
+          {choices.length} {choices.length === 1 ? one : many} got no votes
+        </Text>
+      </HapticPressable>
+      {open ? choices.map(children) : null}
+    </>
+  );
+}
+
+/** What people wrote, yours first. */
+function TextAnswers({ bars, onPress }: { bars: Bar[]; onPress: () => void }) {
+  return (
+    <View className="gap-2">
+      {[...bars]
+        .sort((a, b) => Number(b.mine) - Number(a.mine))
+        .map(({ label, mine, count }) => (
+          <HapticPressable
+            key={label}
+            role="button"
+            accessibilityLabel={mine ? `${label}, your answer` : label}
+            onPress={onPress}
+            className="min-h-[52px] flex-row items-center gap-3 rounded-[20px] bg-card px-[18px] py-3.5 active:bg-control"
+            style={{ borderCurve: "continuous" }}
+          >
+            <Text className="flex-1 font-medium">{label}</Text>
+            {/* Several people can write the same. */}
+            {count > 1 ? <Text className="text-muted-foreground">{count} times</Text> : null}
+            {mine ? <Icon as={Check} size={18} strokeWidth={2.8} /> : null}
+          </HapticPressable>
+        ))}
     </View>
   );
 }

@@ -66,7 +66,7 @@ async function rawFetch(
       },
     });
   } catch {
-    throw new ApiError(0, "Could not reach the HoseJ API.");
+    throw new ApiError(0, "Check your connection and try again.");
   }
 }
 

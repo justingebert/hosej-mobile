@@ -1,99 +1,121 @@
+import { type Href, useRouter } from "expo-router";
 import { View } from "react-native";
-
-import { Card, CardContent } from "@/components/ui/card";
+import { FillRow } from "@/components/groups/fill-row";
+import { BigNumberCard, NumberCard, NumberCards } from "@/components/groups/number-cards";
+import { BottomBar } from "@/components/ui/bottom-bar";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { ErrorCard } from "@/components/ui/error-card";
 import { Screen } from "@/components/ui/screen";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
 import { useGroupStats } from "@/lib/api/stats";
-import type { GroupStatsDTO } from "@/lib/api/types/group";
+import type { GroupStatsDTO, QuestionPackStatDTO } from "@/lib/api/types/group";
 import { useGroupId } from "@/lib/group-id";
+import { questionsLeft } from "@/lib/group-stats";
+import { usePullToRefresh } from "@/lib/use-pull-to-refresh";
+import { cn } from "@/lib/utils";
 
 export function RemainingQuestionsScreen() {
+  const router = useRouter();
   const groupId = useGroupId();
-  const { data: stats, error, isError, isPending, isRefetching, refetch } = useGroupStats(groupId);
+  const { data, error, isLoadingError, isPending, isRefetching, refetch } = useGroupStats(groupId);
+  const pull = usePullToRefresh(refetch);
 
   return (
-    <Screen onRefresh={refetch} refreshing={isRefetching}>
-      {isPending ? (
-        <RemainingSkeleton />
-      ) : isError ? (
-        <ErrorCard
-          title="Could not load details"
-          error={error}
-          onRetry={refetch}
-          isRetrying={isRefetching}
-        />
-      ) : (
-        <RemainingContent stats={stats!} />
-      )}
-    </Screen>
+    <View className="flex-1 bg-background">
+      <Screen
+        {...pull}
+        contentContainerClassName="gap-2.5 px-5 pb-5 pt-3.5"
+      >
+        {isPending ? (
+          <RemainingSkeleton />
+        ) : isLoadingError ? (
+          <ErrorCard
+            title="Couldn’t load the questions left"
+            error={error}
+            onRetry={refetch}
+            isRetrying={isRefetching}
+          />
+        ) : (
+          <Remaining stats={data!} />
+        )}
+      </Screen>
+      <BottomBar>
+        <Button
+          size="lg"
+          onPress={() => router.dismissTo(`/groups/${groupId}/create?tab=question` as Href)}
+        >
+          <Text>Write a question</Text>
+        </Button>
+      </BottomBar>
+    </View>
   );
 }
 
-function RemainingContent({ stats }: { stats: GroupStatsDTO }) {
-  return (
-    <View className="gap-4">
-      <Card>
-        <CardContent className="gap-3">
-          <SourceRow
-            label="Self-created"
-            left={stats.selfCreatedLeftCount}
-            used={stats.selfCreatedUsedCount}
-          />
-          <SourceRow
-            label="From packs"
-            left={stats.packQuestionsLeftCount}
-            used={stats.packQuestionsUsedCount}
-          />
-        </CardContent>
-      </Card>
+function Remaining({ stats }: { stats: GroupStatsDTO }) {
+  const { title, enough, fromPacks, own } = questionsLeft(stats);
+  const packs = [...stats.packs].sort((a, b) => b.left - a.left);
 
-      {stats.packs.length > 0 ? (
-        <View className="gap-2">
-          <Text className="text-sm font-semibold text-muted-foreground">Packs</Text>
-          <Card>
-            <CardContent className="gap-2">
-              <View className="flex-row">
-                <Text className="flex-1 text-xs text-muted-foreground">Pack</Text>
-                <Text className="w-12 text-right text-xs text-muted-foreground">Left</Text>
-                <Text className="w-12 text-right text-xs text-muted-foreground">Used</Text>
-                <Text className="w-12 text-right text-xs text-muted-foreground">Total</Text>
-              </View>
-              {stats.packs.map((pack) => (
-                <View key={pack.packId} className="flex-row">
-                  <Text className="flex-1 font-medium" numberOfLines={1}>
-                    {pack.name}
-                  </Text>
-                  <Text className="w-12 text-right">{pack.left}</Text>
-                  <Text className="w-12 text-right text-muted-foreground">{pack.used}</Text>
-                  <Text className="w-12 text-right text-muted-foreground">{pack.total}</Text>
-                </View>
-              ))}
-            </CardContent>
-          </Card>
+  return (
+    <>
+      {enough ? (
+        <BigNumberCard value={stats.questionsLeftCount} label={enough} />
+      ) : (
+        <Card className="min-h-[176px]">
+          <Text variant="headline" className="px-1">
+            {title}
+          </Text>
+        </Card>
+      )}
+      <NumberCards>
+        <NumberCard value={fromPacks} label="from packs" />
+        <NumberCard value={own} label="your own" />
+      </NumberCards>
+
+      {packs.length > 0 ? (
+        <View className="mt-[18px] gap-2">
+          <Text variant="heading" className="mb-0.5">
+            Packs
+          </Text>
+          {packs.map((pack) => (
+            <Pack key={pack.packId} pack={pack} />
+          ))}
         </View>
       ) : null}
-    </View>
+    </>
   );
 }
 
-function SourceRow({ label, left, used }: { label: string; left: number; used: number }) {
+function Pack({ pack: { name, left, total } }: { pack: QuestionPackStatDTO }) {
+  const state = left === 0 ? "All used" : `${left} of ${total} left`;
+
   return (
-    <View className="flex-row items-center justify-between">
-      <Text className="font-medium">{label}</Text>
-      <Text className="text-sm text-muted-foreground">
-        {left} left · {used} used
+    <FillRow
+      percent={(left / total) * 100}
+      label={`${name}, ${state}`}
+      className="min-h-[60px] rounded-[20px] px-[18px] py-2"
+    >
+      <Text className="flex-1 font-semibold" numberOfLines={2}>
+        {name}
       </Text>
-    </View>
+      <Text className={cn("shrink text-right", left === 0 && "text-muted-foreground")}>{state}</Text>
+    </FillRow>
   );
 }
 
 function RemainingSkeleton() {
   return (
-    <View className="gap-4">
-      <Skeleton className="h-24 rounded-xl" />
-      <Skeleton className="h-40 rounded-xl" />
+    <View className="gap-2.5" accessible accessibilityLabel="Loading">
+      <Skeleton className="h-[176px] rounded-[32px]" />
+      <NumberCards>
+        <Skeleton className="h-[102px] flex-1 rounded-[28px]" />
+        <Skeleton className="h-[102px] flex-1 rounded-[28px]" />
+      </NumberCards>
+      <Skeleton className="mb-1 mt-6 h-5 w-20" />
+      {[0, 1, 2].map((index) => (
+        <Skeleton key={index} className="h-[60px] rounded-[20px]" />
+      ))}
     </View>
   );
 }

@@ -26,7 +26,7 @@ export function useReportAction() {
             onPress: () =>
               report.mutate(target, {
                 onSuccess: () =>
-                  toastSuccess("Report sent", "Thanks we will review reports."),
+                  toastSuccess("Report sent", "Thanks, we will look at it."),
               }),
           },
         ]

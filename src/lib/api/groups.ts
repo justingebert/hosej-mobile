@@ -60,7 +60,8 @@ export function useCreateGroup() {
 }
 
 // Join by invite code (the deep link is /join/:code). Idempotent server-side.
-export function useJoinByCode() {
+// `suppressErrorToast`: for a page that says itself what went wrong.
+export function useJoinByCode({ suppressErrorToast = false } = {}) {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -70,6 +71,7 @@ export function useJoinByCode() {
       }),
     meta: {
       errorToastTitle: "Could not join group",
+      suppressErrorToast,
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: groupKeys.all }),
   });
@@ -108,12 +110,6 @@ export function useResetInvite(groupId: string) {
     },
     onSuccess: (data) => queryClient.setQueryData(inviteKeys.group(groupId), data),
   });
-}
-
-// One-shot fetch of a group's invite code for an on-tap share (avoids a query per
-// card in the group list).
-export function fetchInviteCode(groupId: string): Promise<GroupInviteDTO> {
-  return apiFetch<GroupInviteDTO>(`/api/groups/${groupId}/invite`);
 }
 
 /**
@@ -241,8 +237,8 @@ export function useRemoveMember(groupId: string) {
   });
 }
 
-// Leaving is removing yourself; unlike a kick it refreshes the group list (you
-// navigate away), so the now-inaccessible detail query is left alone.
+// Leaving is removing yourself. `exact`: only the list reloads. The group itself
+// is still on screen until you are back there, and would answer "not a member".
 export function useLeaveGroup(groupId: string) {
   const queryClient = useQueryClient();
 
@@ -252,7 +248,7 @@ export function useLeaveGroup(groupId: string) {
     meta: {
       errorToastTitle: "Could not leave group",
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: groupKeys.all }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: groupKeys.all, exact: true }),
   });
 }
 
@@ -264,15 +260,8 @@ export function useDeleteGroup(groupId: string) {
     meta: {
       errorToastTitle: "Could not delete group",
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: groupKeys.all }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: groupKeys.all, exact: true }),
   });
-}
-
-// Accepts a bare invite code or a /join/:code invite link.
-export function extractInviteCode(input: string): string {
-  const trimmed = input.trim();
-  const match = trimmed.match(/\/join\/([^\s/?#]+)/);
-  return match ? match[1] : trimmed;
 }
 
 export function buildInviteLink(code: string): string {

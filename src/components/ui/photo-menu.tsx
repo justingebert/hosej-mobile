@@ -1,5 +1,5 @@
 import * as ImagePicker from "expo-image-picker";
-import type { ViewProps } from "react-native";
+import { Alert, Linking, type ViewProps } from "react-native";
 import type { PickedImage } from "@/lib/api/upload";
 import { Menu, type MenuItem } from "./menu";
 
@@ -30,7 +30,16 @@ export function PhotoMenu({
 
   const takePhoto = async () => {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) return;
+    if (!permission.granted) {
+      // The system only asks once, so say why nothing happens.
+      if (!permission.canAskAgain) {
+        Alert.alert("HoseJ can’t use the camera", "You can turn it on in your phone’s settings.", [
+          { text: "Not now", style: "cancel" },
+          { text: "Open settings", onPress: () => void Linking.openSettings() },
+        ]);
+      }
+      return;
+    }
     handleResult(await ImagePicker.launchCameraAsync(options));
   };
 

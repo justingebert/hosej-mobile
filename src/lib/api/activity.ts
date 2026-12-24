@@ -31,7 +31,8 @@ export function useMissedActivity(groupId: string) {
 
 /**
  * Marks a feature seen for the current user whenever its screen comes into
- * focus, clearing that feature's dot.
+ * focus, clearing that feature's dot. And when they leave it: what came in while
+ * it was open isn't new either.
  *
  * Focus, not mount: expo-router keeps screens mounted in the stack, so a
  * mount-only effect (what the web does) would fire once and then never again
@@ -66,7 +67,9 @@ export function useMarkFeatureSeen(groupId: string, feature: ActivityFeature) {
 
   useFocusEffect(
     useCallback(() => {
-      if (groupId) mutate();
+      if (!groupId) return;
+      mutate();
+      return () => mutate();
     }, [groupId, mutate]),
   );
 }

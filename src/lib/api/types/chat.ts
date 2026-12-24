@@ -1,6 +1,6 @@
 // GET /api/groups/:groupId/chats/:chatId returns the chat with each message's
-// `user` populated — but only `_id` + `username` are ever read. `user` can be
-// null if the author was deleted (mongoose populate of a missing ref).
+// `user` populated — but only the fields below are ever read. An author who
+// deleted their account has `deletedAt`; very old ones are null.
 //
 // POST .../messages returns the *raw* new message (user is just the id string).
 // We never read that shape: sends are appended optimistically from the current
@@ -9,6 +9,7 @@
 export interface ChatMessageUserDTO {
   _id: string;
   username: string;
+  deletedAt?: string | null;
 }
 
 export interface ChatMessageDTO {
