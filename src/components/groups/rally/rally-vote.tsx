@@ -12,7 +12,7 @@ import { useAuth } from "@/lib/auth/auth-context";
 import { useReportAction } from "@/lib/moderation";
 import { useGroupId } from "@/lib/group-id";
 import type { RallyDTO, RallySubmissionWithUrlDTO } from "@/lib/api/types/rally";
-import { PhotoViewer } from "./photo-viewer";
+import { PhotoViewer } from "@/components/ui/photo-viewer";
 
 /**
  * Voting phase, pre-vote. Entries are anonymous here — the endpoint hands back
