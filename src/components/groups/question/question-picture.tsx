@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { useState } from "react";
 import { View } from "react-native";
-import { PhotoViewer } from "@/components/groups/rally/photo-viewer";
+import { PhotoViewer } from "@/components/ui/photo-viewer";
 import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { Text } from "@/components/ui/text";
 import { usePageSize } from "./use-page-size";

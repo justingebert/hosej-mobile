@@ -17,7 +17,7 @@ import { useRallySubmissions } from "@/lib/api/rally";
 import { useGroupId } from "@/lib/group-id";
 import { useReportAction } from "@/lib/moderation";
 import type { RallyDTO } from "@/lib/api/types/rally";
-import { PhotoViewer } from "./photo-viewer";
+import { PhotoViewer } from "@/components/ui/photo-viewer";
 import {
   MEDALS,
   findFeaturedWinner,
