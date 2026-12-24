@@ -81,7 +81,7 @@ function CardColors({ active, children }: { active: boolean; children: ReactNode
   return active ? <ScopedTheme theme="dark">{content}</ScopedTheme> : content;
 }
 
-// The three below are from before the redesign: only Stats still uses them.
+// The three below are from before the redesign: only the help page still uses them.
 
 function CardHeader({ className, ...props }: ViewProps) {
   return <View className={cn("gap-1.5", className)} {...props} />;
