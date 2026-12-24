@@ -9,7 +9,7 @@ type EmptyStateProps = {
 /** The single "no content yet" view. Distinct from an error: nothing failed. */
 export function EmptyState({ title, description }: EmptyStateProps) {
   return (
-    <Card className="min-h-[280px] grow">
+    <Card className="min-h-[280px]">
       <Text variant="headline" className="px-1">
         {title}
       </Text>
