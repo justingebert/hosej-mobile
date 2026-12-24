@@ -146,7 +146,10 @@ function QuestionsLeft({ groupId, stats }: { groupId: string; stats: GroupStatsD
         .filter(Boolean)
         .join(", ")}
       onPress={() =>
-        router.push(`/groups/${groupId}/${enough ? "remaining" : "create?tab=question"}` as Href)
+        // `navigate`, because Create is a tab.
+        enough
+          ? router.push(`/groups/${groupId}/remaining` as Href)
+          : router.navigate(`/groups/${groupId}/create?tab=question` as Href)
       }
     >
       <View className="flex-1">
