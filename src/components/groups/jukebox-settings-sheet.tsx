@@ -96,7 +96,7 @@ export function JukeboxSettingsSheet({
                   maxLength={MAX_NAME_LENGTH}
                   returnKeyType="done"
                   className="min-h-[54px] rounded-none bg-transparent px-5"
-                  inputClassName="font-semibold"
+                  inputClassName="px-0 font-semibold"
                   right={
                     names.length > 1 ? (
                       <Button
