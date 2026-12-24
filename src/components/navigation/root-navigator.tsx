@@ -93,12 +93,13 @@ export function RootNavigator() {
           <Stack.Screen name="groups/create" options={{ ...headerOptions, title: "" }} />
           <Stack.Screen name="groups/join" options={{ ...headerOptions, title: "" }} />
           <Stack.Screen name="groups/[groupId]" />
+          {/* Hidden: every shared part on one page. Behind the guard, because signed
+              out the router would start here instead of on login. */}
+          <Stack.Screen name="kit" options={{ ...headerOptions, title: "Building blocks" }} />
         </Stack.Protected>
         <Stack.Protected guard={status !== "authed"}>
           <Stack.Screen name="login" />
         </Stack.Protected>
-        {/* Hidden: every shared part on one page. */}
-        <Stack.Screen name="kit" options={{ ...headerOptions, title: "Building blocks" }} />
         {/* Available signed-in or out: the invite deep link must open for new users. */}
         <Stack.Screen name="join/[code]" options={{ title: "Invite" }} />
       </Stack>
