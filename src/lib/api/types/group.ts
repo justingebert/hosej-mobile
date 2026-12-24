@@ -22,7 +22,6 @@ export interface GroupMemberDTO {
 // Every group runs every feature — these carry settings only, no on/off flag.
 export interface GroupQuestionsFeatureDTO {
   settings: {
-    questionCount: number;
     lastQuestionDate: string | null;
     packs: string[];
   };
@@ -124,8 +123,7 @@ export interface QuestionPackStatDTO {
 }
 
 // GET /api/groups/:groupId/stats — only the fields the mobile stats screen
-// renders (questions feature + overview row). Rally/jukebox fields the endpoint
-// also returns are omitted until those features migrate.
+// renders. The endpoint returns a few more Rally and Jukebox numbers.
 export interface GroupStatsDTO {
   questionsUsedCount: number;
   questionsLeftCount: number;
@@ -136,5 +134,7 @@ export interface GroupStatsDTO {
   packQuestionsUsedCount: number;
   packQuestionsLeftCount: number;
   packs: QuestionPackStatDTO[];
+  /** Clear wins only: no ties, no Rallies without votes. Most wins first. */
+  rallyWins: { username: string; wins: number }[];
   messagesCount: number;
 }
