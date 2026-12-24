@@ -1,45 +1,47 @@
-import { LogOut, RefreshCw, WifiOff } from "lucide-react-native";
 import { View } from "react-native";
-
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useLogOut } from "@/components/settings/log-out";
 import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
+import { Card } from "@/components/ui/card";
 import { Screen } from "@/components/ui/screen";
 import { Text } from "@/components/ui/text";
 
+/** Instead of the whole app, when the server can't be reached at the start. */
 export function ConnectionRequiredScreen({
   isRetrying,
   onRetry,
-  onSignOut,
 }: {
   isRetrying: boolean;
   onRetry: () => void;
-  onSignOut: () => void;
 }) {
-  return (
-    <Screen contentContainerClassName="grow justify-center gap-8 px-6">
-      <View className="items-center gap-4">
-        <View className="size-16 items-center justify-center rounded-full bg-secondary">
-          <Icon as={WifiOff} className="size-8 text-muted-foreground" />
-        </View>
-        <View className="items-center gap-2">
-          <Text variant="h2" className="text-center">
-            HoseJ needs an internet connection.
-          </Text>
-        </View>
-      </View>
+  const insets = useSafeAreaInsets();
+  const logOut = useLogOut();
 
-      <View className="gap-3">
-        <Button onPress={onRetry} disabled={isRetrying}>
-          <Icon as={RefreshCw} className="size-4" />
-          <Text>{isRetrying ? "Checking..." : "Try again"}</Text>
-        </Button>
-        {/* The only way off this screen when retrying can't succeed (e.g. the
-            stored session is bound to an account that's gone). */}
-        <Button variant="ghost" onPress={onSignOut} disabled={isRetrying}>
-          <Icon as={LogOut} className="size-4" />
-          <Text>Log out</Text>
-        </Button>
-      </View>
-    </Screen>
+  return (
+    <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
+      <Screen fill>
+        <Card className="grow">
+          <Text variant="headline" className="px-1">
+            Can’t reach HoseJ
+          </Text>
+          <Text className="mt-auto px-1 pb-[18px] pt-6 text-muted-foreground">
+            Check your connection and try again.
+          </Text>
+          <Button size="lg" disabled={isRetrying} onPress={onRetry}>
+            <Text>{isRetrying ? "Trying again" : "Try again"}</Text>
+          </Button>
+          {/* The only way on when trying again can't succeed. */}
+          <Button
+            size="lg"
+            variant="secondary"
+            className="mt-2"
+            disabled={isRetrying}
+            onPress={logOut}
+          >
+            <Text>Log out</Text>
+          </Button>
+        </Card>
+      </Screen>
+    </View>
   );
 }

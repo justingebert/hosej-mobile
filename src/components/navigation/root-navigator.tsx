@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/user-avatar";
 
 export function RootNavigator() {
-  const { isRetryingSession, needsNameSetup, retrySession, signOut, status } = useAuth();
+  const { isRetryingSession, needsNameSetup, retrySession, status } = useAuth();
   const router = useRouter();
   const join = useJoinByCode();
   const scheme = useColorScheme();
@@ -51,7 +51,6 @@ export function RootNavigator() {
       <ConnectionRequiredScreen
         isRetrying={isRetryingSession}
         onRetry={() => void retrySession()}
-        onSignOut={() => void signOut()}
       />
     );
   }
