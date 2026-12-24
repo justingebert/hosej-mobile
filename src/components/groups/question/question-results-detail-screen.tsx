@@ -354,7 +354,7 @@ function FocusedPairingResult({
   return (
     <View className="gap-3 rounded-xl border border-border bg-card p-4">
       <View className="items-center gap-2">
-        <UserAvatar name={member.name} avatarUrl={member.avatarUrl} className="size-10" />
+        <UserAvatar id={member.userId} name={member.name} avatarUrl={member.avatarUrl} />
         <Text className="w-full text-center text-lg font-black text-card-foreground">
           {member.name}
           {"'s matchup"}
@@ -455,6 +455,7 @@ const MemberFilterSheet = forwardRef<
 
       <ScrollView style={{ flex: 1 }}>
         <MemberFilterRow
+          id={null}
           label="All votes"
           selected={selectedMemberId == null}
           status="Clear filter"
@@ -470,6 +471,7 @@ const MemberFilterSheet = forwardRef<
             {members.map((member) => (
               <MemberFilterRow
                 key={member.userId}
+                id={member.userId}
                 avatarUrl={member.avatarUrl}
                 label={member.name}
                 selected={selectedMemberId === member.userId}
@@ -485,12 +487,14 @@ const MemberFilterSheet = forwardRef<
 });
 
 function MemberFilterRow({
+  id,
   avatarUrl,
   label,
   onPress,
   selected,
   status,
 }: {
+  id: string | null;
   avatarUrl?: string;
   label: string;
   onPress: () => void;
@@ -505,7 +509,7 @@ function MemberFilterRow({
         selected ? "border-primary bg-primary/10" : "border-border bg-background"
       )}
     >
-      <UserAvatar name={label} avatarUrl={avatarUrl} className="size-8" />
+      <UserAvatar id={id} name={label} avatarUrl={avatarUrl} size={32} />
       <View className="flex-1">
         <Text numberOfLines={1} className="font-semibold text-foreground">
           {label}
@@ -527,7 +531,7 @@ function ResultUserChip({
   const displayName = user.username || "Unknown";
   const content = (
     <>
-      <UserAvatar name={displayName} avatarUrl={user.avatarUrl} className="size-6" />
+      <UserAvatar id={user.userId} name={displayName} avatarUrl={user.avatarUrl} size={24} />
       <Text numberOfLines={1} className="max-w-32 text-sm font-semibold text-secondary">
         {displayName}
       </Text>

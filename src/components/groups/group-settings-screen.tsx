@@ -251,10 +251,9 @@ function GroupSettingsContent({
             <SettingsRow key={member.user}>
               <View className="flex-1 flex-row items-center gap-3">
                 <UserAvatar
+                  id={member.user}
                   name={member.name}
                   avatarUrl={member.avatarUrl}
-                  className="size-10"
-                  fallbackClassName="text-sm font-bold"
                 />
                 <View className="flex-1">
                   <Text numberOfLines={1} className="font-medium text-foreground">

@@ -193,9 +193,10 @@ function MetaRow({
       <Animated.View className="absolute bottom-0 left-0 top-0 bg-primary/10" style={barStyle} />
       <View className="flex-row items-center gap-3 p-3">
         <UserAvatar
+          id={submission.userId}
           name={submission.username}
           avatarUrl={submission.avatarUrl}
-          className="size-8"
+          size={32}
         />
         <Text className="flex-1 text-sm font-medium text-secondary-foreground" numberOfLines={1}>
           {submission.username}

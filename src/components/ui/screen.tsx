@@ -23,7 +23,7 @@ export const Screen = forwardRef<ScrollViewInstance, ScreenProps>(function Scree
     onRefresh,
     refreshing = false,
     avoidKeyboard = false,
-    contentContainerClassName = "grow gap-6 px-4 py-2",
+    contentContainerClassName = "grow gap-2.5 px-5 pb-5 pt-3.5",
   },
   ref
 ) {

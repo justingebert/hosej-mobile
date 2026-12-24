@@ -44,7 +44,7 @@ function LeaderboardRow({ rank, member }: { rank: number; member: GroupMemberDTO
   return (
     <View className="flex-row items-center gap-3 py-2">
       <Text className="w-6 text-center font-medium text-muted-foreground">{rank}</Text>
-      <UserAvatar name={member.name} avatarUrl={member.avatarUrl} className="size-9" />
+      <UserAvatar id={member.user} name={member.name} avatarUrl={member.avatarUrl} size={36} />
       <Text className="flex-1 font-medium" numberOfLines={1}>
         {member.name}
       </Text>

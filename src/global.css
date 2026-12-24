@@ -15,89 +15,107 @@
 @layer theme {
   :root {
     @variant light {
-      --color-background:  oklch(1 0 0);
-      --color-foreground:  oklch(0.145 0 0);
-      --color-card:  oklch(0.980 0 0);
-      --color-card-foreground:  oklch(0.145 0 0);
-      --color-popover:  oklch(1 0 0);
-      --color-popover-foreground:  oklch(0.145 0 0);
-      --color-primary:  oklch(0.205 0 0);
-      --color-primary-foreground:  oklch(0.985 0 0);
-      --color-secondary:  oklch(0.97 0 0);
-      --color-secondary-foreground:  oklch(0.205 0 0);
-      --color-muted:  oklch(0.97 0 0);
-      --color-muted-foreground:  oklch(0.556 0 0);
-      --color-accent:  oklch(0.97 0 0);
-      --color-accent-foreground:  oklch(0.205 0 0);
-      --color-destructive:  oklch(0.577 0.245 27.325);
-      --color-success:  oklch(0.596 0.145 163.225);
+      --color-background:  #ffffff;
+      --color-foreground:  #000000;
+      /* What faces and other cut-outs sit on: the page, or the card around them. */
+      --color-surface:  #ffffff;
+      --color-card:  #f3f3f5;
+      --color-card-foreground:  #000000;
+      /* The card that needs you. */
+      --color-active:  #000000;
+      --color-active-foreground:  #ffffff;
+      --color-active-muted:  #d0d0d4;
+      --color-popover:  #ffffff;
+      --color-popover-foreground:  #000000;
+      /* Cards and fields inside a sheet. */
+      --color-popover-card:  #f3f3f5;
+      --color-primary:  #000000;
+      --color-primary-foreground:  #ffffff;
+      --color-secondary:  #e2e2e6;
+      --color-secondary-foreground:  #000000;
+      --color-muted:  #e2e2e6;
+      /* Second lines on cards. On the page itself: subtle-foreground. */
+      --color-muted-foreground:  #4a4a4f;
+      --color-subtle-foreground:  #6a6a6f;
+      --color-accent:  #e2e2e6;
+      --color-accent-foreground:  #000000;
+      /* Result bars and dividers in cards. */
+      --color-fill:  #dcdce1;
+      --color-control:  #e2e2e6;
+      --color-track:  #d6d6db;
+      --color-ring-low:  #ff6467;
+      --color-ring-mid:  #f59e0b;
+      --color-ring-high:  #009966;
+      --color-destructive:  #c4001a;
+      --color-success:  #009966;
       --color-success-foreground:  oklch(0.985 0 0);
       --color-info:  oklch(0.588 0.158 241.966);
       --color-info-foreground:  oklch(0.985 0 0);
-      --color-border:  oklch(0.922 0 0);
-      --color-input:  oklch(0.922 0 0);
-      --color-ring:  oklch(0.708 0 0);
-      --color-chart-1:  #6366f1;
-      --color-chart-2:  #ec4899;
-      --color-chart-3:  #f59e0b;
-      --color-chart-4:  #10b981;
-      --color-chart-5:  #3b82f6;
-      --color-chart-6:  #ef4444;
+      --color-border:  #dcdce1;
+      --color-input:  #dcdce1;
+      --color-ring:  #6a6a6f;
+      --color-chart-1:  #257de0;
+      --color-chart-2:  #f47230;
+      --color-chart-3:  #00b894;
+      --color-chart-4:  #f2a600;
+      --color-chart-5:  #ee7fac;
+      --color-chart-6:  #008a17;
       --color-chart-7:  #8b5cf6;
       --color-chart-8:  #14b8a6;
       --color-chart-9:  #f97316;
       --color-chart-10:  #84cc16;
-      --color-sidebar:  oklch(0.985 0 0);
-      --color-sidebar-foreground:  oklch(0.145 0 0);
-      --color-sidebar-primary:  oklch(0.205 0 0);
-      --color-sidebar-primary-foreground:  oklch(0.985 0 0);
-      --color-sidebar-accent:  oklch(0.97 0 0);
-      --color-sidebar-accent-foreground:  oklch(0.205 0 0);
-      --color-sidebar-border:  oklch(0.922 0 0);
-      --color-sidebar-ring:  oklch(0.708 0 0);
     }
 
     @variant dark {
-      --color-background:  oklch(0.145 0 0);
-      --color-foreground:  oklch(0.985 0 0);
-      --color-card:  oklch(0.205 0 0);
-      --color-card-foreground:  oklch(0.985 0 0);
-      --color-popover:  oklch(0.205 0 0);
-      --color-popover-foreground:  oklch(0.985 0 0);
-      --color-primary:  oklch(0.922 0 0);
-      --color-primary-foreground:  oklch(0.205 0 0);
-      --color-secondary:  oklch(0.269 0 0);
-      --color-secondary-foreground:  oklch(0.985 0 0);
-      --color-muted:  oklch(0.269 0 0);
-      --color-muted-foreground:  oklch(0.708 0 0);
-      --color-accent:  oklch(0.269 0 0);
-      --color-accent-foreground:  oklch(0.985 0 0);
-      --color-destructive:  oklch(0.704 0.191 22.216);
-      --color-success:  oklch(0.765 0.177 163.223);
+      --color-background:  #0a0a0a;
+      --color-foreground:  #fafafa;
+      /* What faces and other cut-outs sit on: the page, or the card around them. */
+      --color-surface:  #0a0a0a;
+      --color-card:  #171717;
+      --color-card-foreground:  #fafafa;
+      /* The card that needs you. */
+      --color-active:  #2a2a2c;
+      --color-active-foreground:  #ffffff;
+      --color-active-muted:  #b8b8bd;
+      --color-popover:  #1c1c1e;
+      --color-popover-foreground:  #fafafa;
+      /* Cards and fields inside a sheet. */
+      --color-popover-card:  #2a2a2c;
+      --color-primary:  #fafafa;
+      --color-primary-foreground:  #000000;
+      --color-secondary:  #333336;
+      --color-secondary-foreground:  #fafafa;
+      --color-muted:  #333336;
+      /* Second lines on cards. On the page itself: subtle-foreground. */
+      --color-muted-foreground:  #b8b8bd;
+      --color-subtle-foreground:  #b8b8bd;
+      --color-accent:  #333336;
+      --color-accent-foreground:  #fafafa;
+      /* Result bars and dividers in cards. */
+      --color-fill:  #333336;
+      --color-control:  #333336;
+      --color-track:  #3b3b3f;
+      --color-ring-low:  #ff6467;
+      --color-ring-mid:  #f59e0b;
+      --color-ring-high:  #00d492;
+      --color-destructive:  #ff6467;
+      --color-success:  #00d492;
       --color-success-foreground:  oklch(0.205 0 0);
       --color-info:  oklch(0.746 0.16 232.661);
       --color-info-foreground:  oklch(0.205 0 0);
-      --color-border:  oklch(1 0 0 / 10%);
-      --color-input:  oklch(1 0 0 / 15%);
-      --color-ring:  oklch(0.556 0 0);
-      --color-chart-1:  #6366f1;
-      --color-chart-2:  #ec4899;
-      --color-chart-3:  #f59e0b;
-      --color-chart-4:  #10b981;
-      --color-chart-5:  #3b82f6;
-      --color-chart-6:  #ef4444;
+      --color-border:  #333336;
+      --color-input:  #333336;
+      --color-ring:  #b8b8bd;
+      --color-chart-1:  #338ced;
+      --color-chart-2:  #e76624;
+      --color-chart-3:  #00a888;
+      --color-chart-4:  #d28e05;
+      --color-chart-5:  #e24d8b;
+      --color-chart-6:  #0aac23;
       --color-chart-7:  #8b5cf6;
       --color-chart-8:  #14b8a6;
       --color-chart-9:  #f97316;
       --color-chart-10:  #84cc16;
-      --color-sidebar:  oklch(0.205 0 0);
-      --color-sidebar-foreground:  oklch(0.985 0 0);
-      --color-sidebar-primary:  oklch(0.488 0.243 264.376);
-      --color-sidebar-primary-foreground:  oklch(0.985 0 0);
-      --color-sidebar-accent:  oklch(0.269 0 0);
-      --color-sidebar-accent-foreground:  oklch(0.985 0 0);
-      --color-sidebar-border:  oklch(1 0 0 / 10%);
-      --color-sidebar-ring:  oklch(0.556 0 0);
     }
   }
 }

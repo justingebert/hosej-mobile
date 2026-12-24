@@ -1,13 +1,12 @@
-import { View } from "react-native";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
-import { getErrorMessage } from "@/lib/api/client";
-import { API_URL } from "@/lib/config";
+import { ApiError } from "@/lib/api/errors";
 
 type ErrorCardProps = {
-  /** Headline, e.g. "Could not load groups". */
+  /** What failed, e.g. "Couldn't load your groups". */
   title?: string;
-  /** The thrown error; its message is shown to the user. */
+  /** The thrown error. A refusal by the server ("not in this group") is shown as it is. */
   error?: unknown;
   /** Show a retry button when provided. Wire to a query's `refetch`. */
   onRetry?: () => void;
@@ -16,9 +15,8 @@ type ErrorCardProps = {
 };
 
 /**
- * The single error view for failed queries. Renders where the missing content
- * would have been so the user keeps screen context. For mutation/action errors,
- * prefer transient feedback (a toast) over this card.
+ * The single error view for failed queries, where the missing content would
+ * have been. For mutation/action errors, prefer a toast over this card.
  */
 export function ErrorCard({
   title = "Something went wrong",
@@ -26,29 +24,21 @@ export function ErrorCard({
   onRetry,
   isRetrying = false,
 }: ErrorCardProps) {
+  const refused = error instanceof ApiError && error.status >= 400 && error.status < 500;
+
   return (
-    <View
-      className="flex-1 items-center justify-center gap-3 p-5"
-    >
-      <Text className="text-center text-sm font-extrabold text-destructive">{title}</Text>
-
-      {error != null ? (
-        <Text selectable className="text-center text-base text-card-foreground">
-          {getErrorMessage(error)}
-        </Text>
-      ) : null}
-
-      {__DEV__ ? (
-        <Text selectable className="text-center text-xs text-muted-foreground">
-          API: {API_URL}
-        </Text>
-      ) : null}
-
+    <Card className="min-h-[280px] grow">
+      <Text variant="title" className="px-1 leading-[38px]">
+        {title}
+      </Text>
+      <Text className="mt-auto px-1 pb-[18px] pt-6 text-muted-foreground">
+        {refused ? error.message : "Check your connection and try again."}
+      </Text>
       {onRetry ? (
-        <Button className="self-center" disabled={isRetrying} onPress={onRetry}>
-          <Text>{isRetrying ? "Retrying…" : "Try again"}</Text>
+        <Button size="lg" disabled={isRetrying} onPress={onRetry}>
+          <Text>{isRetrying ? "Trying again" : "Try again"}</Text>
         </Button>
       ) : null}
-    </View>
+    </Card>
   );
 }
