@@ -47,7 +47,7 @@ export function GroupRallyScreen() {
   const vote = useVoteOnSubmission(groupId, id);
 
   const showLatest = useCallback(() => {
-    // Let the new message lay out before scrolling to it.
+    // Let the page get shorter above the keyboard before scrolling.
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
   }, []);
 
@@ -122,7 +122,9 @@ export function GroupRallyScreen() {
         ) : (
           <RallyResults rally={rally} animate={votedId === id} />
         )}
-        {chatId ? <ChatMessages key={chatId} groupId={groupId} chatId={chatId} /> : null}
+        {chatId ? (
+          <ChatMessages key={chatId} groupId={groupId} chatId={chatId} onShowLatest={showLatest} />
+        ) : null}
       </Screen>
 
       {photo ? (
