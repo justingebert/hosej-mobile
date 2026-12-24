@@ -37,14 +37,14 @@ Explicit 4-branch chain, in this order. `Screen` wraps it (except lists — see
 below):
 
 ```tsx
-const { data, error, isError, isPending, isRefetching, refetch } = useThing();
+const { data, error, isLoadingError, isPending, isRefetching, refetch } = useThing();
 const items = data?.items ?? [];
 
 return (
   <Screen onRefresh={refetch} refreshing={isRefetching}>
     {isPending ? (
       <ThingSkeleton />
-    ) : isError ? (
+    ) : isLoadingError ? (
       <ErrorCard title="Could not load things" error={error} onRetry={refetch} isRetrying={isRefetching} />
     ) : items.length === 0 ? (
       <EmptyState title="No things yet" />
@@ -61,7 +61,8 @@ return (
   the skeleton never clears — gate the branch, don't enable a half-built query.
 - **Multiple required queries on one screen** (e.g. results = `useQuestionResults`
   + `useQuestion`): combine the booleans —
-  `isPending = a.isPending || b.isPending`, `isError = a.isError || b.isError`,
+  `isPending = a.isPending || b.isPending`,
+  `isLoadingError = a.isLoadingError || b.isLoadingError`,
   and the retry refetches both. Non-essential sub-regions stay Tier 2.
 - **Empty states**: a bare title/description uses the shared `EmptyState`. An
   empty that needs **actions** (buttons/links — e.g. the question screen's
@@ -104,10 +105,11 @@ the same 4 states through the list and its slots:
 - **Mutation/action error → toast**, not a card — the screen content is still
   valid. Wired globally: `MutationCache.onError` in `src/lib/query.ts` reads
   `meta.errorToastTitle` (opt out with `meta.suppressErrorToast`).
-- **Background refetch failure → silent, by design.** Once a query has data,
-  React Query keeps `status: 'success'` (so `isError` stays false) and holds the
-  stale data on a failed refetch — the list is never clobbered and a failed
-  pull-to-refresh shows nothing. There is no `QueryCache.onError`; don't add one.
+- **Background refetch failure → silent, by design.** A failed
+  refetch keeps the stale data, but React Query still sets `isError`. So error
+  branches use `isLoadingError` (failed with nothing to show), never `isError`,
+  or a short connection loss replaces a loaded page. The same goes for a failed
+  next page and a failed pull-to-refresh: they show nothing. There is no `QueryCache.onError`; don't add one.
 
 # UI Components
 
