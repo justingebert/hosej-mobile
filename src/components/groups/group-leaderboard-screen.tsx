@@ -1,6 +1,6 @@
 import { View } from "react-native";
-
-import { EmptyState } from "@/components/ui/empty-state";
+import { InviteButton } from "@/components/groups/invite-button";
+import { BottomBar } from "@/components/ui/bottom-bar";
 import { ErrorCard } from "@/components/ui/error-card";
 import { Screen } from "@/components/ui/screen";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -8,54 +8,106 @@ import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { useGroup } from "@/lib/api/groups";
 import type { GroupMemberDTO } from "@/lib/api/types/group";
+import { useAuth } from "@/lib/auth/auth-context";
 import { useGroupId } from "@/lib/group-id";
+import { formatCount, places } from "@/lib/group-stats";
+import { usePullToRefresh } from "@/lib/use-pull-to-refresh";
+import { cn } from "@/lib/utils";
 
 export function GroupLeaderboardScreen() {
   const groupId = useGroupId();
-  const { data: group, error, isError, isPending, isRefetching, refetch } = useGroup(groupId);
-
-  const members = [...(group?.members ?? [])].sort((a, b) => b.points - a.points);
+  const { user } = useAuth();
+  const { data: group, error, isLoadingError, isPending, isRefetching, refetch } =
+    useGroup(groupId);
+  const pull = usePullToRefresh(refetch);
 
   return (
-    <Screen onRefresh={refetch} refreshing={isRefetching}>
-      {isPending ? (
-        <LeaderboardSkeleton />
-      ) : isError ? (
-        <ErrorCard
-          title="Could not load leaderboard"
-          error={error}
-          onRetry={refetch}
-          isRetrying={isRefetching}
-        />
-      ) : members.length === 0 ? (
-        <EmptyState title="No members yet" />
-      ) : (
-        <View className="gap-1">
-          {members.map((member, index) => (
-            <LeaderboardRow key={member.user} rank={index + 1} member={member} />
-          ))}
-        </View>
-      )}
-    </Screen>
+    <View className="flex-1 bg-background">
+      <Screen
+        {...pull}
+        contentContainerClassName="px-5 pb-5 pt-2.5"
+      >
+        {isPending ? (
+          <LeaderboardSkeleton />
+        ) : isLoadingError ? (
+          <ErrorCard
+            title="Couldn’t load the leaderboard"
+            error={error}
+            onRetry={refetch}
+            isRetrying={isRefetching}
+          />
+        ) : (
+          places(group!.members).map(({ place, member }) => (
+            <Place key={member.user} place={place} member={member} mine={member.user === user?.id} />
+          ))
+        )}
+      </Screen>
+      {group ? (
+        <BottomBar>
+          <InviteButton groupId={groupId} groupName={group.name} variant="secondary" />
+        </BottomBar>
+      ) : null}
+    </View>
   );
 }
 
-function LeaderboardRow({ rank, member }: { rank: number; member: GroupMemberDTO }) {
+function Place({
+  place,
+  member: { user, name, avatarUrl, points, streak },
+  mine,
+}: {
+  place: number;
+  member: GroupMemberDTO;
+  mine: boolean;
+}) {
+  const top = place <= 3;
+  const shownName = mine ? "You" : name;
+  // One day is nothing in a row yet.
+  const days = streak > 1 ? `${formatCount(streak)} days in a row` : null;
+
   return (
-    <View className="flex-row items-center gap-3 py-2">
-      <Text className="w-6 text-center font-medium text-muted-foreground">{rank}</Text>
-      <UserAvatar id={member.user} name={member.name} avatarUrl={member.avatarUrl} size={36} />
-      <Text className="flex-1 font-medium" numberOfLines={1}>
-        {member.name}
-      </Text>
+    <View
+      accessible
+      accessibilityLabel={[
+        `Place ${place}`,
+        shownName,
+        `${points} ${points === 1 ? "point" : "points"}`,
+        days,
+      ]
+        .filter(Boolean)
+        .join(", ")}
+      className={cn(
+        "min-h-[62px] flex-row items-center gap-3 rounded-[22px] py-2 pl-3 pr-4",
+        mine && "bg-card"
+      )}
+      style={{ borderCurve: "continuous" }}
+    >
       <Text
-        className="w-20 shrink-0 text-right text-sm font-semibold"
+        className={cn(
+          "min-w-6 text-center",
+          top ? "font-semibold" : "text-subtle-foreground"
+        )}
         style={{ fontVariant: ["tabular-nums"] }}
       >
-        {member.points} pts
+        {place}
       </Text>
-      <Text className="w-12 shrink-0 text-right text-sm text-muted-foreground">
-        {member.streak > 0 ? `${member.streak} 👖` : "—"}
+      <UserAvatar id={user} name={name} avatarUrl={avatarUrl} size={42} />
+      <View className="flex-1">
+        <Text className="font-semibold" numberOfLines={1}>
+          {shownName}
+        </Text>
+        {days ? (
+          <Text variant="secondary" className={mine ? "text-muted-foreground" : undefined}>
+            {days}
+          </Text>
+        ) : null}
+      </View>
+      <Text
+        className={top ? "text-[22px] font-bold leading-[28px]" : undefined}
+        maxFontSizeMultiplier={top ? 1.5 : 2}
+        style={{ fontVariant: ["tabular-nums"] }}
+      >
+        {formatCount(points)}
       </Text>
     </View>
   );
@@ -63,14 +115,15 @@ function LeaderboardRow({ rank, member }: { rank: number; member: GroupMemberDTO
 
 function LeaderboardSkeleton() {
   return (
-    <View className="gap-1">
-      {Array.from({ length: 6 }).map((_, i) => (
-        <View key={i} className="flex-row items-center gap-3 py-2">
-          <Skeleton className="h-4 w-6 rounded" />
-          <Skeleton className="size-9 rounded-full" />
-          <Skeleton className="h-4 flex-1 rounded" />
-          <Skeleton className="h-4 w-14 rounded" />
-          <Skeleton className="h-4 w-10 rounded" />
+    <View accessible accessibilityLabel="Loading">
+      {[0, 1, 2, 3, 4, 5].map((index) => (
+        <View key={index} className="h-[62px] flex-row items-center gap-3 pl-3 pr-4">
+          <Skeleton className="h-4 w-6" />
+          <Skeleton className="size-[42px] rounded-full" />
+          <View className="flex-1">
+            <Skeleton className="h-4 w-28" />
+          </View>
+          <Skeleton className="h-5 w-14" />
         </View>
       ))}
     </View>

@@ -25,7 +25,6 @@ import {
 } from "@/lib/question-draft";
 import { KIND_NAMES } from "@/lib/question-kinds";
 import { toastSuccess } from "@/lib/toast";
-import { cn } from "@/lib/utils";
 
 const KINDS: QuestionKind[] = ["custom", "users", "pairing", "rating", "text"];
 
@@ -34,7 +33,7 @@ export function CreateQuestionScreen() {
   const groupId = useGroupId();
   const { fontScale } = useWindowDimensions();
   const { user } = useAuth();
-  const { data: group, isError, refetch } = useGroup(groupId);
+  const { data: group, isLoadingError, refetch } = useGroup(groupId);
   const createQuestion = useCreateQuestion(groupId);
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   const [picture, setPicture] = useState<PickedImage | null>(null);
@@ -81,8 +80,8 @@ export function CreateQuestionScreen() {
         <QuestionImagePicker image={picture} onChange={setPicture} />
       </Card>
 
-      {/* One line across the page. Large text needs a second one. */}
-      <View className={cn("flex-row flex-wrap gap-1.5", fontScale <= 1 && "justify-between")}>
+      {/* One line across the page, also on a small iPhone. Large text needs a second one. */}
+      <View className="flex-row flex-wrap gap-[5px]">
         {KINDS.map((kind) => (
           <Chip
             key={kind}
@@ -135,7 +134,7 @@ export function CreateQuestionScreen() {
 
       <View className="mt-auto gap-1">
         {/* A question for everyone needs their names. */}
-        {isError && !group && draft.kind === "pairing" && draft.everyone ? (
+        {isLoadingError && draft.kind === "pairing" && draft.everyone ? (
           <Button variant="link" size="sm" onPress={() => void refetch()}>
             <Text>Couldn’t load the people in your group · Try again</Text>
           </Button>
