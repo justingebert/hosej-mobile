@@ -1,384 +1,221 @@
+import { type Href, useRouter } from "expo-router";
 import { useRef } from "react";
-import { useRouter } from "expo-router";
-import { useGroupId } from "@/lib/group-id";
-import {
-  Camera,
-  ChevronRight,
-  DoorOpen,
-  Flag,
-  type LucideIcon,
-  MessageSquare, MessageSquareWarning,
-  Radio,
-  RefreshCw,
-  Share,
-  Trash,
-  UserRoundMinus,
-} from "lucide-react-native";
-import { Alert, Platform, Share as RNShare, View } from "react-native";
-
-import { SettingsGroup, SettingsRow } from "@/components/settings/settings-group";
-import { Button } from "@/components/ui/button";
+import { Alert, View } from "react-native";
+import type { SettingsSheetRef } from "@/components/groups/feature-settings-sheet";
+import { InviteButton } from "@/components/groups/invite-button";
+import { JukeboxSettingsSheet } from "@/components/groups/jukebox-settings-sheet";
+import { QuestionSettingsSheet } from "@/components/groups/question-settings-sheet";
+import { RallySettingsSheet } from "@/components/groups/rally-settings-sheet";
+import { Card } from "@/components/ui/card";
 import { ErrorCard } from "@/components/ui/error-card";
-import { HapticPressable } from "@/components/ui/haptic-pressable";
-import { Icon } from "@/components/ui/icon";
+import { Row, RowGroup } from "@/components/ui/row";
 import { Screen } from "@/components/ui/screen";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
-import { UserAvatar } from "@/components/ui/user-avatar";
 import {
-  JukeboxSettingsSheet,
-  type JukeboxSettingsSheetRef,
-} from "@/components/groups/jukebox-settings-sheet";
-import {
-  QuestionSettingsSheet,
-  type QuestionSettingsSheetRef,
-} from "@/components/groups/question-settings-sheet";
-import {
-  RallySettingsSheet,
-  type RallySettingsSheetRef,
-} from "@/components/groups/rally-settings-sheet";
-import {
-  buildInviteLink,
   useDeleteGroup,
   useGroup,
-  useGroupInvite,
   useLeaveGroup,
-  useRemoveMember,
   useResetInvite,
   useUpdateGroup,
 } from "@/lib/api/groups";
-import type {
-  GroupFeaturesDTO,
-  GroupFeaturesPatch,
-  GroupMemberDTO,
-  GroupWithAdminDTO,
-} from "@/lib/api/types/group";
-import { useUser } from "@/lib/api/user";
-import { useReportAction } from "@/lib/moderation";
+import type { GroupWithAdminDTO } from "@/lib/api/types/group";
+import { useAuth } from "@/lib/auth/auth-context";
+import { useGroupId } from "@/lib/group-id";
+import { daysLabel, monthOf, nextAdmin, packsLabel } from "@/lib/group-settings";
 import { toastSuccess } from "@/lib/toast";
+import { usePullToRefresh } from "@/lib/use-pull-to-refresh";
 
 export function GroupSettingsScreen() {
   const groupId = useGroupId();
-  const { data: group, error, isError, isPending, isRefetching, refetch } = useGroup(groupId);
-  const { data: user } = useUser();
+  const { data: group, error, isLoadingError, isPending, isRefetching, refetch } =
+    useGroup(groupId);
+  const pull = usePullToRefresh(refetch);
 
   return (
-    <Screen onRefresh={refetch} refreshing={isRefetching} avoidKeyboard>
+    <Screen {...pull}>
       {isPending ? (
         <SettingsSkeleton />
-      ) : isError ? (
+      ) : isLoadingError ? (
         <ErrorCard
-          title="Could not load settings"
+          title="Couldn’t load the settings"
           error={error}
           onRetry={refetch}
           isRetrying={isRefetching}
         />
-      ) : group ? (
-        <GroupSettingsContent group={group} currentUserId={user?._id} />
-      ) : null}
+      ) : (
+        <Settings group={group!} />
+      )}
     </Screen>
   );
 }
 
-function GroupSettingsContent({
-  group,
-  currentUserId,
-}: {
-  group: GroupWithAdminDTO;
-  currentUserId?: string;
-}) {
+function Settings({ group }: { group: GroupWithAdminDTO }) {
   const router = useRouter();
-  const updateGroup = useUpdateGroup(group._id);
-  const removeMember = useRemoveMember(group._id);
-  const reportContent = useReportAction();
-  const leaveGroup = useLeaveGroup(group._id);
-  const deleteGroup = useDeleteGroup(group._id);
-  const { data: invite } = useGroupInvite(group._id);
-  const resetInvite = useResetInvite(group._id);
-
-  const questionSheet = useRef<QuestionSettingsSheetRef>(null);
-  const rallySheet = useRef<RallySettingsSheetRef>(null);
-  const jukeboxSheet = useRef<JukeboxSettingsSheetRef>(null);
-
-  const { userIsAdmin, members } = group;
-  const yourName = members.find((m) => m.user === currentUserId)?.name ?? "You";
-  const adminName = members.find((m) => m.user === group.admin)?.name ?? "N/A";
+  const { user } = useAuth();
+  const myId = user?.id ?? "";
+  const { _id: groupId, name, members, userIsAdmin } = group;
   const { questions, rallies, jukebox } = group.features;
+  const adminName = members.find((member) => member.user === group.admin)?.name;
 
-  // Only the keys that changed — the server merges per settings key, so
-  // spreading the whole feature in would write back stale siblings (see
-  // useUpdateGroup). `packs` especially: its own endpoint owns it.
-  const saveFeature = <K extends keyof GroupFeaturesDTO>(
-    key: K,
-    settings: Partial<GroupFeaturesDTO[K]["settings"]>
-  ) => updateGroup.mutate({ features: { [key]: { settings } } as GroupFeaturesPatch });
+  const updateGroup = useUpdateGroup(groupId);
+  const resetInvite = useResetInvite(groupId);
+  const leaveGroup = useLeaveGroup(groupId);
+  const deleteGroup = useDeleteGroup(groupId);
 
-  const shareInvite = async () => {
-    if (!invite?.code) return;
-    const link = buildInviteLink(invite.code);
-    const message = `Join my group "${group.name}" on HoseJ!`;
-    try {
-      await RNShare.share(
-        Platform.OS === "ios"
-          ? { title: message, url: link, message }
-          : { title: message, message: `${message}\n${link}` },
-      );
-    } catch {
-      // Share sheet dismissed — nothing to do.
-    }
+  const questionSheet = useRef<SettingsSheetRef>(null);
+  const rallySheet = useRef<SettingsSheetRef>(null);
+  const jukeboxSheet = useRef<SettingsSheetRef>(null);
+
+  const backToGroups = (message: string) => {
+    router.dismissTo("/");
+    toastSuccess(message);
   };
 
-  const confirmResetInvite = () =>
+  const askNewLink = () =>
     Alert.alert(
-      "Reset invite link",
-      "The current link stops working. You'll need to share the new one.",
+      "Make a new invite link?",
+      "The old link stops working. Whoever hasn’t used it yet needs the new one.",
       [
         { text: "Cancel", style: "cancel" },
         {
-          text: "Reset",
-          style: "destructive",
+          text: "New link",
           onPress: () =>
-            resetInvite.mutate(undefined, { onSuccess: () => toastSuccess("Invite link reset") }),
+            resetInvite.mutate(undefined, {
+              onSuccess: () => toastSuccess("The new invite link is ready"),
+            }),
         },
-      ],
+      ]
     );
 
-  const confirmKick = (member: GroupMemberDTO) =>
-    Alert.alert("Remove member", `Remove ${member.name} from the group?`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Remove",
-        style: "destructive",
-        onPress: () =>
-          removeMember.mutate(member.user, { onSuccess: () => toastSuccess("Member removed") }),
-      },
-    ]);
+  const askLeave = () => {
+    const successor = nextAdmin(members, myId);
+    Alert.alert(
+      `Leave ${name}?`,
+      !successor
+        ? "You’re the last one here, so this deletes the group for good."
+        : [
+            userIsAdmin && `${successor.name} will run the group from then on.`,
+            "You need an invite link to come back.",
+          ]
+            .filter(Boolean)
+            .join(" "),
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: successor ? "Leave" : "Leave and delete",
+          style: "destructive",
+          onPress: () =>
+            leaveGroup.mutate(myId, { onSuccess: () => backToGroups(`You left ${name}`) }),
+        },
+      ]
+    );
+  };
 
-  const confirmLeave = () =>
-    Alert.alert("Leave group", "You will lose access to this group.", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Leave",
-        style: "destructive",
-        onPress: () =>
-          currentUserId &&
-          leaveGroup.mutate(currentUserId, {
-            onSuccess: () => {
-              toastSuccess("You left the group");
-              router.replace("/");
-            },
-          }),
-      },
-    ]);
+  const askDelete = () =>
+    Alert.alert(
+      `Delete ${name}?`,
+      "Its questions, photos, songs and chats are gone for everyone. This can’t be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () =>
+            deleteGroup.mutate(undefined, { onSuccess: () => backToGroups(`${name} is deleted`) }),
+        },
+      ]
+    );
 
-  const confirmDelete = () =>
-    Alert.alert("Delete group", `Permanently delete "${group.name}"? This cannot be undone.`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: () =>
-          deleteGroup.mutate(undefined, {
-            onSuccess: () => {
-              toastSuccess("Group deleted");
-              router.replace("/");
-            },
-          }),
-      },
-    ]);
+  const runBy = userIsAdmin ? "you" : adminName;
 
   return (
-    <View className="flex-1 justify-between gap-8">
-      <View className="gap-6">
-        <SettingsGroup title="Group">
-          <SettingsRow label="Your name">
-            <Text className="text-muted-foreground">{yourName}</Text>
-          </SettingsRow>
-          <SettingsRow label="Admin">
-            <Text className="text-muted-foreground">{adminName}</Text>
-          </SettingsRow>
-          <SettingsRow label="Created">
-            <Text className="text-muted-foreground">
-              {new Date(group.createdAt).toLocaleDateString()}
-            </Text>
-          </SettingsRow>
-          <SettingsRow label="Invite">
-            <View className="flex-row items-center gap-2">
-              {userIsAdmin ? (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onPress={confirmResetInvite}
-                  disabled={resetInvite.isPending}
-                  accessibilityLabel="Reset invite link"
-                >
-                  <Icon as={RefreshCw} className="size-4" />
-                </Button>
-              ) : null}
-              <Button size="sm" variant="outline" onPress={shareInvite} disabled={!invite?.code}>
-                <Icon as={Share} className="size-4" />
-                <Text>Share link</Text>
-              </Button>
-            </View>
-          </SettingsRow>
-        </SettingsGroup>
+    <>
+      <Card className="pt-[22px]">
+        <Text variant="headline" className="px-1" numberOfLines={2}>
+          {name}
+        </Text>
+        <Text className="mb-4 mt-1 px-1 text-muted-foreground">
+          Started {monthOf(group.createdAt)}
+          {runBy ? `, run by ${runBy}` : null}
+        </Text>
+        <InviteButton groupId={groupId} groupName={name} />
+      </Card>
 
-        {/* Every member can open these — the sheets themselves render read-only
-            for non-admins. */}
-        <SettingsGroup title="Feature Settings">
-          <DisclosureRow
-            icon={MessageSquare}
-            label="Questions"
-            description="Add question packs and adjust ammount"
-            onPress={() => questionSheet.current?.present()}
-          />
-          <DisclosureRow
-            icon={Camera}
-            label="Rallies"
-            description="How many run and the break between."
-            onPress={() => rallySheet.current?.present()}
-          />
-          <DisclosureRow
-            icon={Radio}
-            label="Jukebox"
-            description="When it starts and which themes."
-            onPress={() => jukeboxSheet.current?.present()}
-          />
-        </SettingsGroup>
+      <RowGroup>
+        <Row
+          label="People"
+          value={String(members.length)}
+          arrow
+          onPress={() => router.push(`/groups/${groupId}/people` as Href)}
+        />
+        <Row
+          label="Questions"
+          value={packsLabel(questions.settings.packs.length)}
+          arrow
+          onPress={() => questionSheet.current?.present()}
+        />
+        <Row
+          label="Rally"
+          value={`${rallies.settings.rallyCount} at a time`}
+          arrow
+          onPress={() => rallySheet.current?.present()}
+        />
+        <Row
+          label="Jukebox"
+          value={daysLabel(jukebox.settings.activationDays)}
+          arrow
+          onPress={() => jukeboxSheet.current?.present()}
+        />
+      </RowGroup>
 
-        <SettingsGroup title={`Members (${members.length})`}>
-          {members.map((member) => (
-            <SettingsRow key={member.user}>
-              <View className="flex-1 flex-row items-center gap-3">
-                <UserAvatar
-                  id={member.user}
-                  name={member.name}
-                  avatarUrl={member.avatarUrl}
-                />
-                <View className="flex-1">
-                  <Text numberOfLines={1} className="font-medium text-foreground">
-                    {member.name}
-                  </Text>
-                  <Text className="text-xs text-muted-foreground">
-                    last seen {formatLastOnline(member.lastOnline)}
-                  </Text>
-                </View>
-              </View>
-              {member.user !== currentUserId ? (
-                <View className="flex-row items-center gap-2">
-                  <Button
-                    size="icon"
-                    variant="secondary"
-                    accessibilityLabel={`Report ${member.name}`}
-                    onPress={() =>
-                      reportContent("member", {
-                        targetType: "user",
-                        targetId: member.user,
-                        reportedUser: member.user,
-                        groupId: group._id,
-                        content: member.name,
-                      })
-                    }
-                  >
-                    <Icon as={MessageSquareWarning} className="size-4" />
-                  </Button>
-                  {userIsAdmin ? (
-                    <Button size="icon" variant="destructive" onPress={() => confirmKick(member)}>
-                      <Icon as={UserRoundMinus} className="size-4" />
-                    </Button>
-                  ) : null}
-                </View>
-              ) : null}
-            </SettingsRow>
-          ))}
-        </SettingsGroup>
-      </View>
+      {userIsAdmin ? null : (
+        <Text variant="secondary" className="px-5 pb-1">
+          You can look at everything. Only {adminName ?? "the admin"} can change it.
+        </Text>
+      )}
 
-      <View className="gap-3">
-        <Button variant="destructive" onPress={confirmLeave}>
-          <Icon as={DoorOpen} className="size-4" />
-          <Text>Leave Group</Text>
-        </Button>
-        {userIsAdmin ? (
-          <Button variant="destructive" onPress={confirmDelete}>
-            <Icon as={Trash} className="size-4" />
-            <Text>Delete Group</Text>
-          </Button>
-        ) : null}
-      </View>
+      <RowGroup>
+        {userIsAdmin ? <Row label="New invite link" onPress={askNewLink} /> : null}
+        <Row label="Leave group" destructive onPress={askLeave} />
+        {userIsAdmin ? <Row label="Delete group" destructive onPress={askDelete} /> : null}
+      </RowGroup>
 
+      {/* Only what changed may be saved, see `changedSettings`. */}
       <QuestionSettingsSheet
         ref={questionSheet}
-        groupId={group._id}
-        settings={questions.settings}
+        groupId={groupId}
         canEdit={userIsAdmin}
-        onSave={(settings) => saveFeature("questions", settings)}
+        adminName={adminName}
       />
       <RallySettingsSheet
         ref={rallySheet}
         settings={rallies.settings}
         canEdit={userIsAdmin}
-        onSave={(settings) => saveFeature("rallies", settings)}
+        adminName={adminName}
+        onSave={(settings) => updateGroup.mutate({ features: { rallies: { settings } } })}
       />
       <JukeboxSettingsSheet
         ref={jukeboxSheet}
         settings={jukebox.settings}
         canEdit={userIsAdmin}
-        onSave={(settings) => saveFeature("jukebox", settings)}
+        adminName={adminName}
+        onSave={(settings) => updateGroup.mutate({ features: { jukebox: { settings } } })}
       />
-    </View>
+    </>
   );
-}
-
-/** Grouped-list row that opens something — circled icon, label, chevron. */
-function DisclosureRow({
-  icon,
-  label,
-  description,
-  onPress,
-}: {
-  icon: LucideIcon;
-  label: string;
-  description?: string;
-  onPress: () => void;
-}) {
-  return (
-    <HapticPressable onPress={onPress} className="active:opacity-70">
-      <SettingsRow>
-        <View className="size-8 items-center justify-center rounded-full bg-primary/5">
-          <Icon as={icon} className="size-4 text-primary" />
-        </View>
-        <View className="flex-1 gap-0.5">
-          <Text className="text-foreground">{label}</Text>
-          {description ? (
-            <Text className="text-xs text-muted-foreground">{description}</Text>
-          ) : null}
-        </View>
-        <Icon as={ChevronRight} className="size-4 text-muted-foreground" />
-      </SettingsRow>
-    </HapticPressable>
-  );
-}
-
-function formatLastOnline(iso?: string): string {
-  if (!iso) return "never";
-  const minutes = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 30) return `${days}d ago`;
-  return new Date(iso).toLocaleDateString();
 }
 
 function SettingsSkeleton() {
   return (
-    <View className="gap-6">
-      <Skeleton className="h-44 w-full rounded-2xl" />
-      <Skeleton className="h-20 w-full rounded-2xl" />
-      <Skeleton className="h-32 w-full rounded-2xl" />
-      <Skeleton className="h-44 w-full rounded-2xl" />
+    <View className="gap-2.5" accessible accessibilityLabel="Loading">
+      <Card>
+        <Skeleton className="ml-1 mt-1 h-9 w-[150px]" />
+        <Skeleton className="mb-5 ml-1 mt-5 h-4 w-[210px]" />
+        <Skeleton className="h-[52px] rounded-full" />
+      </Card>
+      <Skeleton className="h-[219px] rounded-[28px]" />
+      <Skeleton className="h-[164px] rounded-[28px]" />
     </View>
   );
 }
