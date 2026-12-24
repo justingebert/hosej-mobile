@@ -72,7 +72,7 @@ export function CreateQuestionScreen() {
           placeholder="Ask your group something"
           maxFontSizeMultiplier={1.3}
           className="bg-transparent px-0"
-          inputClassName="min-h-[88px] text-[28px] font-bold leading-[33px]"
+          inputClassName="min-h-[92px] px-0 text-[28px] font-bold leading-[33px]"
         />
         <QuestionImagePicker image={picture} onChange={setPicture} />
       </Card>

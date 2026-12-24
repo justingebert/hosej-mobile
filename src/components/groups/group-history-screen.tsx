@@ -2,13 +2,12 @@ import { type Href, useRouter } from "expo-router";
 import { ListFilter, Search, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { FlatList, RefreshControl, ScrollView, View } from "react-native";
-import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   GroupHistoryFilterSheet,
   NO_FILTER,
 } from "@/components/groups/group-history-filter-sheet";
+import { TabKeyboardSpace } from "@/components/groups/tab-keyboard-space";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
@@ -271,14 +270,9 @@ function NothingHere({
   action?: string;
   onAction: () => void;
 }) {
-  const { bottom } = useSafeAreaInsets();
-  const { height } = useReanimatedKeyboardAnimation();
-  // `height` goes from 0 to minus the keyboard's height.
-  const space = useAnimatedStyle(() => ({ height: Math.max(bottom, -height.value) + 10 }));
-
   return (
     <View className="flex-1 px-5 pt-2.5">
-      <Card className="flex-1">
+      <Card className="mb-2.5 flex-1">
         <Text variant="headline" className="px-1" numberOfLines={3}>
           {title}
         </Text>
@@ -289,7 +283,7 @@ function NothingHere({
           </Button>
         ) : null}
       </Card>
-      <Animated.View style={space} />
+      <TabKeyboardSpace />
     </View>
   );
 }

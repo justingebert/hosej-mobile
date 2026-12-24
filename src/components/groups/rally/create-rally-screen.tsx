@@ -47,7 +47,7 @@ export function CreateRallyScreen() {
           maxLength={MAX_RALLY_TASK_LENGTH}
           maxFontSizeMultiplier={1.3}
           className="bg-transparent px-0"
-          inputClassName="min-h-[154px] text-[28px] font-bold leading-[33px]"
+          inputClassName="min-h-[154px] px-0 text-[28px] font-bold leading-[33px]"
         />
       </Card>
       <Card size="small" className="gap-3 rounded-[32px] px-4">
