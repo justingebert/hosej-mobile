@@ -6,6 +6,21 @@ import { useActivateNextQuestion } from "@/lib/api/questions";
 import { toastInfo } from "@/lib/toast";
 
 export function QuestionEmptyGuide({ groupId }: { groupId: string }) {
+  return (
+    <Card className="grow">
+      <Text variant="headline" className="px-1">
+        No question today
+      </Text>
+      <Text className="mt-auto px-1 pb-[18px] pt-6 text-muted-foreground">
+        Start the next one or write your own.
+      </Text>
+      <StartButtons groupId={groupId} />
+    </Card>
+  );
+}
+
+/** Also on Home, when there is no question. */
+export function StartButtons({ groupId }: { groupId: string }) {
   const router = useRouter();
   // Open to every member, not just the admin.
   const activate = useActivateNextQuestion(groupId);
@@ -19,13 +34,7 @@ export function QuestionEmptyGuide({ groupId }: { groupId: string }) {
     });
 
   return (
-    <Card className="grow">
-      <Text variant="headline" className="px-1">
-        No question today
-      </Text>
-      <Text className="mt-auto px-1 pb-[18px] pt-6 text-muted-foreground">
-        Start the next one or write your own.
-      </Text>
+    <>
       <Button size="lg" disabled={activate.isPending} onPress={start}>
         <Text>Start next question</Text>
       </Button>
@@ -37,6 +46,6 @@ export function QuestionEmptyGuide({ groupId }: { groupId: string }) {
       >
         <Text>Write a question</Text>
       </Button>
-    </Card>
+    </>
   );
 }
