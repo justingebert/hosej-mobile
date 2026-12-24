@@ -1,153 +1,109 @@
-import { useRef, useState } from "react";
-import { TextInput, View } from "react-native";
-import { Search } from "lucide-react-native";
-import { useCSSVariable } from "uniwind";
+import { Search, X } from "lucide-react-native";
+import { useRef } from "react";
+import { Keyboard, View, type TextInputInstance } from "react-native";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { Icon } from "@/components/ui/icon";
-import { Sheet, type SheetHandle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
-import { StyledImage } from "@/components/ui/styled-image";
-import { toAddSongInput, useAddSong, useTrackSearch } from "@/lib/api/jukebox";
-import type { JukeboxDTO, SpotifyTrackDTO } from "@/lib/api/types/jukebox";
+import { toAddSongInput, useTrackSearch } from "@/lib/api/jukebox";
+import type { SpotifyTrackDTO } from "@/lib/api/types/jukebox";
+import { SongRow } from "./song";
 
-export function JukeboxSearch({ jukebox }: { jukebox: JukeboxDTO }) {
-  const [draft, setDraft] = useState("");
-  const [query, setQuery] = useState("");
-  const [selectedTrack, setSelectedTrack] = useState<SpotifyTrackDTO | null>(null);
-  const sheetRef = useRef<SheetHandle>(null);
-  const placeholderColor = useCSSVariable("--color-muted-foreground") as string;
+/** What is in the field, and what was searched for last. */
+export type SongSearch = { text: string; query: string };
+export const NO_SEARCH: SongSearch = { text: "", query: "" };
 
-  const { data: tracks, isPending, isError, refetch } = useTrackSearch(jukebox.groupId, query);
-  const addSong = useAddSong(jukebox.groupId, jukebox._id);
-
-  const runSearch = () => {
-    const trimmed = draft.trim();
-    if (trimmed) setQuery(trimmed);
-  };
-
-  const selectTrack = (track: SpotifyTrackDTO) => {
-    setSelectedTrack(track);
-    sheetRef.current?.present();
-  };
-
-  const submit = () => {
-    if (!selectedTrack) return;
-    addSong.mutate(toAddSongInput(selectedTrack), {
-      onSuccess: () => sheetRef.current?.dismiss(),
-    });
-  };
+export function JukeboxSearch({
+  groupId,
+  search: { text, query },
+  onChange,
+  onPick,
+}: {
+  groupId: string;
+  search: SongSearch;
+  onChange: (search: SongSearch) => void;
+  onPick: (track: SpotifyTrackDTO) => void;
+}) {
+  const field = useRef<TextInputInstance>(null);
+  const { data: tracks, isPending, isError, refetch } = useTrackSearch(groupId, query);
 
   return (
-    <View className="gap-4">
-      <View className="gap-1">
-        <Text variant="large">Add your song</Text>
-        <Text className="text-sm text-muted-foreground">
-          You&apos;ll see everyone else&apos;s once you&apos;ve picked yours.
-        </Text>
+    <>
+      <View className="gap-1.5 px-1 pb-1.5">
+        <Text variant="question">Add your song</Text>
+        <Text className="text-subtle-foreground">You’ll hear everyone else’s once yours is in.</Text>
       </View>
 
-      <View className="flex-row items-center gap-2 rounded-2xl bg-card px-4 py-2.5">
-        <Icon as={Search} className="size-5 text-muted-foreground" />
-        <TextInput
-          value={draft}
-          onChangeText={setDraft}
-          onSubmitEditing={runSearch}
-          placeholder="Search for a song…"
-          placeholderTextColor={placeholderColor}
-          returnKeyType="search"
-          autoCorrect={false}
-          className="flex-1 text-base text-foreground"
-        />
-      </View>
+      <Field
+        ref={field}
+        value={text}
+        onChangeText={(next) => onChange({ text: next, query })}
+        onSubmitEditing={() => {
+          if (text.trim()) onChange({ text, query: text.trim() });
+        }}
+        placeholder="Search for a song"
+        returnKeyType="search"
+        autoCorrect={false}
+        className="pl-4 pr-1"
+        left={<Icon as={Search} size={20} strokeWidth={2.2} className="text-muted-foreground" />}
+        right={
+          text ? (
+            <HapticPressable
+              role="button"
+              accessibilityLabel="Clear search"
+              onPress={() => {
+                onChange(NO_SEARCH);
+                field.current?.focus();
+              }}
+              className="size-11 items-center justify-center active:opacity-50"
+            >
+              <Icon as={X} size={18} strokeWidth={2.4} className="text-muted-foreground" />
+            </HapticPressable>
+          ) : null
+        }
+      />
 
-      {/* Embedded region: the search field above stays valid whatever happens here. */}
+      {/* The field stays usable whatever happens here. */}
       {query.length === 0 ? null : isPending ? (
-        <SearchResultsSkeleton />
+        <SongRowsSkeleton />
       ) : isError ? (
-        <Button variant="link" size="sm" onPress={() => refetch()} className="self-start">
-          <Text>Couldn&apos;t search · Try again</Text>
+        <Button variant="link" size="sm" onPress={() => refetch()} className="self-start px-1">
+          <Text>Couldn’t search · Try again</Text>
         </Button>
       ) : tracks.length === 0 ? (
-        <Text className="text-sm text-muted-foreground">
-          No results for &ldquo;{query}&rdquo;.
-        </Text>
+        <Text className="px-1 py-2 text-subtle-foreground">No songs found for “{query}”</Text>
       ) : (
         <View className="gap-2">
           {tracks.map((track) => (
-            <TrackRow key={track.id} track={track} onPress={() => selectTrack(track)} />
+            <SongRow
+              key={track.id}
+              song={toAddSongInput(track)}
+              onPress={() => {
+                Keyboard.dismiss();
+                onPick(track);
+              }}
+            />
           ))}
         </View>
       )}
-
-      <Sheet ref={sheetRef}>
-        {selectedTrack ? (
-          <>
-            <View className="items-center gap-2">
-              <StyledImage
-                uri={selectedTrack.album.images[0]?.url ?? ""}
-                className="size-36 rounded-xl"
-              />
-              <Text variant="large" className="text-center">
-                {selectedTrack.name}
-              </Text>
-              <Text className="text-center text-sm text-muted-foreground">
-                {selectedTrack.artists.map((artist) => artist.name).join(", ")}
-              </Text>
-            </View>
-
-            <Button disabled={addSong.isPending} onPress={submit}>
-              <Text>{addSong.isPending ? "Adding…" : "Add this song"}</Text>
-            </Button>
-          </>
-        ) : null}
-      </Sheet>
-    </View>
+    </>
   );
 }
 
-function TrackRow({
-  track,
-  onPress,
-}: {
-  track: SpotifyTrackDTO;
-  onPress: () => void;
-}) {
+export function SongRowsSkeleton() {
   return (
-    <HapticPressable
-      onPress={onPress}
-      className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-3 active:opacity-80"
-      style={{ borderCurve: "continuous" }}
-    >
-      <StyledImage uri={track.album.images[0]?.url ?? ""} className="size-16 rounded-lg" />
-      <View className="flex-1 gap-0.5">
-        <Text className="font-bold text-card-foreground" numberOfLines={1}>
-          {track.name}
-        </Text>
-        <Text className="text-xs text-muted-foreground" numberOfLines={1}>
-          {track.artists.map((artist) => artist.name).join(", ")}
-        </Text>
-        <Text className="text-xs text-muted-foreground/70" numberOfLines={1}>
-          {track.album.name}
-        </Text>
-      </View>
-    </HapticPressable>
-  );
-}
-
-function SearchResultsSkeleton() {
-  return (
-    <View className="gap-2">
-      {[0, 1, 2, 3, 4].map((index) => (
+    <View accessible accessibilityLabel="Loading" className="gap-2.5">
+      {[0, 1, 2, 3].map((index) => (
         <View
           key={index}
-          className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-3"
+          className="min-h-[76px] flex-row items-center gap-3.5 rounded-[26px] bg-card p-2.5"
         >
-          <Skeleton className="size-16 rounded-lg" />
-          <View className="flex-1 gap-2">
-            <Skeleton className="h-4 w-3/4 rounded-md" />
-            <Skeleton className="h-3 w-1/2 rounded-md" />
+          <Skeleton className="size-14 rounded-2xl" />
+          <View className="flex-1 gap-2.5">
+            <Skeleton className="h-4 w-3/5" />
+            <Skeleton className="h-3.5 w-2/5" />
           </View>
         </View>
       ))}
