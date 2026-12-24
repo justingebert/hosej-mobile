@@ -25,7 +25,7 @@ export function savedId(text: string): string | null {
   return match ? match[0].toLowerCase() : null;
 }
 
-/** `status` is missing when the server was never reached. */
+/** `status` is missing or 0 when the server was never reached. */
 export function oldAccountProblem(status: number | undefined, message: string): string {
   if (status === 404) return "There’s no account with this ID. It may have been deleted.";
   if (status && status >= 400 && status < 500) return message;

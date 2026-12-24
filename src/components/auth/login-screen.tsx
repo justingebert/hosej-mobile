@@ -47,9 +47,8 @@ export function LoginScreen() {
     if (isInviteGone && getPendingInvite() === code) clearPendingInvite();
   }, [code, isInviteGone]);
 
-  // Someone signed out against their will, by a session that ended, still has their
-  // ID here. Not state: it only changes through what is done on this page.
-  const storedId = getDeviceId();
+  // Someone signed out against their will, by a session that ended, still has their ID here.
+  const [storedId, setStoredId] = useState(getDeviceId);
 
   const run = async (action: Action, signIn: () => Promise<void>) => {
     setProblem(null);
@@ -77,7 +76,10 @@ export function LoginScreen() {
         await loginWithDeviceId(deviceId);
       } catch (error) {
         // The account is gone, so is the reason to keep its ID.
-        if (error instanceof ApiError && error.status === 404) await setDeviceId(null);
+        if (error instanceof ApiError && error.status === 404) {
+          await setDeviceId(null);
+          setStoredId(null);
+        }
         throw error;
       }
     });
@@ -90,7 +92,7 @@ export function LoginScreen() {
   const startWithoutGoogle = () => run("register", registerDevice);
 
   /** Any other way in replaces the stored ID, and with it the way back. */
-  const keepStoredId = (goOn: () => void) => {
+  const keepStoredId = (goOn: () => void, onCancel?: () => void) => {
     if (!storedId) {
       goOn();
       return;
@@ -101,8 +103,15 @@ export function LoginScreen() {
       [
         { text: "Copy ID and go on", onPress: () => void copyId(storedId).then(goOn) },
         { text: "Go on without it", style: "destructive", onPress: goOn },
-        { text: "Cancel", style: "cancel" },
+        { text: "Cancel", style: "cancel", onPress: onCancel },
       ]
+    );
+  };
+
+  const openOldAccount = (deviceId: string) => {
+    if (deviceId === storedId) return loginWithDeviceId(deviceId);
+    return new Promise<void>((resolve, reject) =>
+      keepStoredId(() => void loginWithDeviceId(deviceId).then(resolve, reject), resolve)
     );
   };
 
@@ -133,6 +142,10 @@ export function LoginScreen() {
         {isInviteGone ? (
           <Text className="px-1 pb-4 text-subtle-foreground">
             This invite link doesn’t work anymore. Ask your friends for a new one.
+          </Text>
+        ) : invite.isLoadingError ? (
+          <Text className="px-1 pb-4 text-subtle-foreground">
+            Your invite couldn’t load. You’ll join the group once you’re signed in.
           </Text>
         ) : null}
         {problem ? (
@@ -197,7 +210,7 @@ export function LoginScreen() {
         </Text>
       </BottomBar>
 
-      <OldAccountSheet ref={oldAccount} onSubmit={loginWithDeviceId} />
+      <OldAccountSheet ref={oldAccount} onSubmit={openOldAccount} />
     </View>
   );
 }

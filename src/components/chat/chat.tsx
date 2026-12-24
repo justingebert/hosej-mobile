@@ -195,7 +195,7 @@ function ChatMessagesSkeleton() {
   );
 }
 
-/** Started messages by chat, for when you look at another question or page. */
+/** Started messages by account and chat, for when you look at another question or page. */
 const unsent = new Map<string, string>();
 
 /**
@@ -214,8 +214,9 @@ export function ChatComposer({
   onShowLatest: () => void;
 }) {
   const { user } = useAuth();
-  const [text, setText] = useState(unsent.get(chatId) ?? "");
-  useEffect(() => void unsent.set(chatId, text), [chatId, text]);
+  const draftKey = `${user?.id}:${chatId}`;
+  const [text, setText] = useState(unsent.get(draftKey) ?? "");
+  useEffect(() => void unsent.set(draftKey, text), [draftKey, text]);
   const addMessage = useAddMessage(
     groupId,
     chatId,
@@ -237,9 +238,12 @@ export function ChatComposer({
     setText("");
     // Restore the draft if the send fails (the mutation also rolls back its
     // optimistic message + toasts) so the user doesn't have to retype. It goes
-    // in front of what they have typed since.
-    addMessage.mutate(message, {
-      onError: () => setText((now) => (now ? `${message}\n${now}` : message)),
+    // in front of what they have typed since. Not `mutate` with a callback: that
+    // one is dropped if they leave the page meanwhile.
+    addMessage.mutateAsync(message).catch(() => {
+      const restored = [message, unsent.get(draftKey)].filter(Boolean).join("\n");
+      unsent.set(draftKey, restored);
+      setText(restored);
     });
   };
 

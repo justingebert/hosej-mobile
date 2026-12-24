@@ -89,7 +89,8 @@ async function fetchAndRegister(
 export async function enablePush(): Promise<PermissionResult> {
   const { status } = await Notifications.requestPermissionsAsync();
   if (status !== "granted") return "denied";
-  await fetchAndRegister();
+  // Nobody has to wait for the server: if it fails, the next start registers.
+  void syncPushRegistration();
   return "granted";
 }
 
