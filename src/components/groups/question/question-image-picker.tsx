@@ -1,23 +1,14 @@
 import type { ImagePickerOptions } from "expo-image-picker";
-import { ImagePlus } from "lucide-react-native";
+import { View } from "react-native";
 import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
 import { PhotoMenu } from "@/components/ui/photo-menu";
+import { StyledImage } from "@/components/ui/styled-image";
 import { Text } from "@/components/ui/text";
 import type { PickedImage } from "@/lib/api/upload";
-import { AspectImage } from "@/components/ui/aspect-image";
 
-// No cropping — an attached image is illustration for the prompt, whatever its
-// shape. Quality matches the rally upload.
-const PICKER_OPTIONS: ImagePickerOptions = {
-  mediaTypes: ["images"],
-  quality: 0.7,
-};
+const PICKER_OPTIONS: ImagePickerOptions = { mediaTypes: ["images"], quality: 0.7 };
 
-/**
- * Optional image attached to a new question (the web app's "Add image"). Stages
- * the pick only — the upload happens on submit, inside the create mutation.
- */
+/** The picture of a new question. It is only uploaded together with the question. */
 export function QuestionImagePicker({
   image,
   onChange,
@@ -25,24 +16,25 @@ export function QuestionImagePicker({
   image: PickedImage | null;
   onChange: (image: PickedImage | null) => void;
 }) {
+  const label = image ? "Change picture" : "Add a picture";
+
   return (
     <PhotoMenu
-      label={image ? "Change attached image" : "Add image"}
+      label={label}
       options={PICKER_OPTIONS}
       onPick={onChange}
       onRemove={image ? () => onChange(null) : undefined}
+      className={image ? undefined : "self-start"}
     >
-      {image ? (
-        // No height cap: `maxHeight` next to AspectImage's `aspectRatio` makes
-        // Yoga shrink the width back to keep the ratio, so a portrait photo
-        // rendered narrower than the form. Tall photos just scroll.
-        <AspectImage uri={image.uri} className="rounded-xl" />
-      ) : (
-        <Button variant="outline">
-          <Icon as={ImagePlus} className="size-4" />
-          <Text>Add image</Text>
+      <View className="items-start gap-2.5">
+        {image ? (
+          // Whole, not cropped: this is what the group will see.
+          <StyledImage uri={image.uri} contentFit="contain" className="h-44 w-full rounded-[20px]" />
+        ) : null}
+        <Button variant="secondary" size="sm">
+          <Text className="text-[17px] leading-[22px]">{label}</Text>
         </Button>
-      )}
+      </View>
     </PhotoMenu>
   );
 }
