@@ -1,6 +1,6 @@
 import { Stack } from "expo-router";
-import { useCallback, useRef, useState } from "react";
-import { View, type ScrollViewInstance } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Keyboard, View, type ScrollViewInstance } from "react-native";
 import { ChatComposer, ChatMessages } from "@/components/chat/chat";
 import { QuestionEmptyGuide } from "@/components/groups/question/question-empty-guide";
 import { QuestionRating } from "@/components/groups/question/question-rating";
@@ -60,6 +60,17 @@ export function GroupQuestionScreen() {
     // Let the new message lay out before scrolling to it.
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
   }, []);
+
+  // The text field is the last thing on the page: a long question would leave it
+  // behind the keyboard.
+  const isWriting = question?.questionType === "text" && !hasVoted(question);
+  useEffect(() => {
+    if (!isWriting) return;
+    const shown = Keyboard.addListener("keyboardDidShow", () =>
+      scrollRef.current?.scrollToEnd({ animated: true })
+    );
+    return () => shown.remove();
+  }, [isWriting]);
 
   if (active.isPending || group.isPending || active.isError || group.isError || !question) {
     return (

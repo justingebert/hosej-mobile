@@ -362,6 +362,7 @@ test("lists of words", () => {
 test("nobody picked: long answers are shortened", () => {
   assert.equal(nobodyPicked([]), null);
   assert.equal(nobodyPicked(["Tea", "Milk"]), "Nobody picked “Tea” or “Milk”");
+  assert.equal(nobodyPicked(["ada", "bob"], true), "Nobody picked ada or bob");
   assert.equal(nobodyPicked([LONG]), "Nobody picked “You can fly”");
   assert.equal(
     nobodyPicked(["Someone who always arrives far too late for everything"]),
