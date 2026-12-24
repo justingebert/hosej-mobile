@@ -22,6 +22,8 @@ export function useHeaderOptions() {
     headerTitleAlign: "center",
     headerTitleStyle: { fontSize: 17, fontWeight: "600" },
     headerBackButtonDisplayMode: "minimal",
+    // Read out only. Otherwise it is the name of the route: "groups/[groupId]".
+    headerBackTitle: "Back",
   } as const;
 }
 
