@@ -79,13 +79,11 @@ export function SongDetailsSheet({
                   {song.ratings.map(({ userId: user, rating }, index) => {
                     const by = person(user);
                     return (
-                      <Row
-                        key={index}
-                        label={by.label}
-                        left={<UserAvatar {...by} size={34} />}
-                      >
-                        <Text className="font-semibold">{rating}</Text>
-                      </Row>
+                      <View key={index} accessible accessibilityLabel={`${by.label}, ${rating}`}>
+                        <Row label={by.label} left={<UserAvatar {...by} size={34} />}>
+                          <Text className="font-semibold">{rating}</Text>
+                        </Row>
+                      </View>
                     );
                   })}
                 </RowGroup>

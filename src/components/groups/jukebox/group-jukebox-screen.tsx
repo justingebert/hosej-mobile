@@ -66,12 +66,12 @@ export function GroupJukeboxScreen() {
   // Hold on to it, or the page would jump to another one after the last rating.
   if (jukebox && jukebox._id !== selectedId) setSelectedId(jukebox._id);
 
-  if (active.isPending || group.isPending || active.isError || group.isError || !jukebox) {
+  if (active.isPending || group.isPending || active.isLoadingError || group.isLoadingError || !jukebox) {
     return (
       <Screen fill onRefresh={refresh} refreshing={refreshing}>
         {active.isPending || group.isPending ? (
           <JukeboxSkeleton />
-        ) : active.isError || group.isError ? (
+        ) : active.isLoadingError || group.isLoadingError ? (
           <ErrorCard
             title="Couldn’t load the Jukebox"
             error={active.error ?? group.error}
@@ -207,7 +207,7 @@ function JukeboxSwitch({
   }
 
   return (
-    <View className="flex-row flex-wrap gap-2">
+    <View className="mb-1 flex-row flex-wrap gap-2">
       {options.map((option) => (
         <Chip
           key={option.value}
@@ -232,7 +232,7 @@ function NoneRunning({ days }: { days: number[] }) {
       <Text className="mt-auto px-1 pb-1 pt-6 text-muted-foreground">
         {next
           ? "A new Jukebox opens by itself. Then everyone adds a song."
-          : "It needs a day of the month to open on. That is in the group settings."}
+          : "No day is picked in the group settings, so none will open."}
       </Text>
     </Card>
   );

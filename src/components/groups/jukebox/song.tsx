@@ -47,7 +47,7 @@ export function SongRow({
     >
       <Cover uri={song.coverImageUrl} size={56} />
       <View className="flex-1">
-        <Text className="font-semibold" numberOfLines={2}>
+        <Text className="font-semibold" numberOfLines={3}>
           {song.title}
         </Text>
         <Text variant="secondary" className="text-muted-foreground" numberOfLines={2}>
@@ -78,11 +78,22 @@ export function SongHead({ song }: { song: SongInfo }) {
 }
 
 /** Inside the sheet, because the usual message is hidden behind it. */
-export function SheetError({ title, error }: { title: string; error: unknown }) {
-  const refused = error instanceof ApiError && error.status >= 400 && error.status < 500;
+export function SheetError({
+  title,
+  already,
+  error,
+}: {
+  title: string;
+  /** Says that it was done before, for example when only the answer got lost. */
+  already: string;
+  error: unknown;
+}) {
+  const status = error instanceof ApiError ? error.status : null;
   return (
     <Text role="alert" accessibilityLiveRegion="polite" className="text-destructive">
-      {title} {refused ? error.message : "Check your connection and try again."}
+      {status === 409
+        ? already
+        : `${title} ${status === 404 ? "This Jukebox is over." : "Check your connection and try again."}`}
     </Text>
   );
 }
