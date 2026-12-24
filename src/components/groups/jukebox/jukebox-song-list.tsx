@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/ui/user-avatar";
-import { StyledImage } from "@/components/groups/question/styled-image";
+import { StyledImage } from "@/components/ui/styled-image";
 import { SongLinks } from "./jukebox-song-links";
 import { JukeboxRateSheet, type JukeboxRateSheetHandle } from "./jukebox-rate-sheet";
 import { ratingBgClass, ratingTextClass } from "./jukebox-utils";

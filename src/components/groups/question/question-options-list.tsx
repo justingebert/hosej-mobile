@@ -2,7 +2,7 @@ import { View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { QuestionType, type QuestionOptionDTO } from "@/lib/api/types/question";
 import { cn } from "@/lib/utils";
-import { AspectImage } from "./aspect-image";
+import { AspectImage } from "@/components/ui/aspect-image";
 import { optionKey } from "./question-utils";
 
 type QuestionOptionsListProps = {

@@ -59,6 +59,7 @@ export function GroupsRootScreen() {
         contentContainerClassName="grow gap-6 px-5 pt-5 pb-36"
       >
         <View className="flex-1 gap-6">
+          <Text variant="title">Groups</Text>
           {isPending ? (
             <GroupsSkeleton />
           ) : isError ? (

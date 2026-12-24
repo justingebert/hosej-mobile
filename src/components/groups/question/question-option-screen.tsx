@@ -2,7 +2,7 @@ import { Pressable, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import type { QuestionOptionDTO } from "@/lib/api/types/question";
 import { cn } from "@/lib/utils";
-import { StyledImage } from "./styled-image";
+import { StyledImage } from "@/components/ui/styled-image";
 import { optionKey } from "./question-utils";
 import type { QuestionInputProps } from "./types";
 

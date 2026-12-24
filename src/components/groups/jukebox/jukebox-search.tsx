@@ -8,7 +8,7 @@ import { Icon } from "@/components/ui/icon";
 import { Sheet, type SheetHandle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
-import { StyledImage } from "@/components/groups/question/styled-image";
+import { StyledImage } from "@/components/ui/styled-image";
 import { toAddSongInput, useAddSong, useTrackSearch } from "@/lib/api/jukebox";
 import type { JukeboxDTO, SpotifyTrackDTO } from "@/lib/api/types/jukebox";
 
