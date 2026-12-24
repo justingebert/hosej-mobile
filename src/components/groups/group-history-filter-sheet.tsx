@@ -1,196 +1,121 @@
-import {
-  forwardRef,
-  useImperativeHandle,
-  useRef,
-  useState,
-} from "react";
-import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
-import { Check } from "lucide-react-native";
+import { useImperativeHandle, useRef, useState, type Ref } from "react";
+import { ScrollView, useWindowDimensions, View } from "react-native";
 import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
+import { Chip } from "@/components/ui/chip";
 import { Sheet, type SheetHandle } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
-import { UserAvatar } from "@/components/ui/user-avatar";
-import { cn } from "@/lib/utils";
+import { UserAvatar, type Person } from "@/components/ui/user-avatar";
+import type { QuestionType } from "@/lib/api/types/question";
+import { KIND_NAMES } from "@/lib/question-kinds";
 
-type Option = { label: string; value: string };
-type MemberOption = Option & { avatarUrl?: string };
-
-type Props = {
-  typeOptions: Option[];
-  memberOptions: MemberOption[];
-  selectedTypes: string[];
-  selectedMembers: string[];
-  onApply: (next: { questionType: string[]; submittedBy: string[] }) => void;
+export type HistoryFilter = {
+  kinds: `${QuestionType}`[];
+  /** Ids of the people who wrote it. */
+  people: string[];
 };
 
-const FILTER_SHEET_HEIGHT = 540;
+export const NO_FILTER: HistoryFilter = { kinds: [], people: [] };
 
-export type GroupHistoryFilterSheetRef = { present: () => void };
+const KINDS = Object.keys(KIND_NAMES) as HistoryFilter["kinds"];
 
-export const GroupHistoryFilterSheet = forwardRef<GroupHistoryFilterSheetRef, Props>(
-  function GroupHistoryFilterSheet(props, ref) {
-  const modalRef = useRef<SheetHandle>(null);
-  const [openKey, setOpenKey] = useState(0);
-  const { height } = useWindowDimensions();
-  const sheetHeight = Math.min(FILTER_SHEET_HEIGHT, Math.round(height * 0.82));
+type Props = {
+  filter: HistoryFilter;
+  people: Person[];
+  onApply: (filter: HistoryFilter) => void;
+};
 
-  useImperativeHandle(
-    ref,
-    () => ({
-      present: () => {
-        setOpenKey((key) => key + 1);
-        modalRef.current?.present();
-      },
-    }),
-    []
-  );
+export function GroupHistoryFilterSheet({
+  ref,
+  ...props
+}: Props & { ref: Ref<Pick<SheetHandle, "present">> }) {
+  const sheet = useRef<SheetHandle>(null);
+  // Starts over from the filter in use every time it opens.
+  const [opened, setOpened] = useState(0);
 
-  const dismiss = () => modalRef.current?.dismiss();
+  useImperativeHandle(ref, () => ({
+    present: () => {
+      setOpened((times) => times + 1);
+      sheet.current?.present();
+    },
+  }));
 
   return (
-    <Sheet ref={modalRef} height={sheetHeight}>
-      <SheetBody key={openKey} onClose={dismiss} {...props} />
+    <Sheet ref={sheet}>
+      <FilterForm key={opened} {...props} onClose={() => sheet.current?.dismiss()} />
     </Sheet>
   );
-});
+}
 
-function SheetBody({
-  onClose,
-  typeOptions,
-  memberOptions,
-  selectedTypes,
-  selectedMembers,
-  onApply,
-}: Props & { onClose: () => void }) {
-  const [types, setTypes] = useState<string[]>(selectedTypes);
-  const [members, setMembers] = useState<string[]>(selectedMembers);
-
-  const toggle = (value: string, setList: typeof setTypes) =>
-    setList((prev) => (prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]));
-
-  const activeCount = types.length + members.length;
-
-  const apply = () => {
-    onApply({ questionType: [...types].sort(), submittedBy: [...members].sort() });
-    onClose();
-  };
+function FilterForm({ filter, people, onApply, onClose }: Props & { onClose: () => void }) {
+  const [draft, setDraft] = useState(filter);
+  const { height } = useWindowDimensions();
 
   return (
     <>
-      <Text variant="large">Filters</Text>
+      <View className="flex-row items-center justify-between">
+        <Text variant="question">Filter</Text>
+        <Button variant="ghost" className="-mr-3 px-3" onPress={onClose}>
+          <Text className="font-normal text-muted-foreground">Cancel</Text>
+        </Button>
+      </View>
 
-      <ScrollView style={{ flex: 1 }}>
-        <Text variant="muted" className="mb-2">
-          Type
+      <ScrollView style={{ flexGrow: 0, maxHeight: height * 0.55 }}>
+        <Text role="heading" className="mb-2 font-semibold">
+          Kind
         </Text>
         <View className="flex-row flex-wrap gap-2">
-          {typeOptions.map((opt) => (
-            <FilterChip
-              key={opt.value}
-              label={opt.label}
-              selected={types.includes(opt.value)}
-              onPress={() => toggle(opt.value, setTypes)}
+          {KINDS.map((kind) => (
+            <Chip
+              key={kind}
+              label={KIND_NAMES[kind]}
+              selected={draft.kinds.includes(kind)}
+              onPress={() => setDraft({ ...draft, kinds: toggled(draft.kinds, kind) })}
             />
           ))}
         </View>
 
-        <Text variant="muted" className="mb-2 mt-5">
-          Submitted by
-        </Text>
-        {memberOptions.length === 0 ? (
-          <Text variant="muted">No members</Text>
-        ) : (
-          <View className="flex-row flex-wrap gap-2">
-            {memberOptions.map((opt) => (
-              <MemberChip
-                key={opt.value}
-                option={opt}
-                selected={members.includes(opt.value)}
-                onPress={() => toggle(opt.value, setMembers)}
-              />
-            ))}
-          </View>
-        )}
+        {people.length > 0 ? (
+          <>
+            <Text role="heading" className="mb-2 mt-[22px] font-semibold">
+              Written by
+            </Text>
+            <View className="flex-row flex-wrap gap-2">
+              {people.map((person) => (
+                <Chip
+                  key={person.id}
+                  label={person.name}
+                  left={<UserAvatar {...person} size={34} />}
+                  selected={draft.people.includes(person.id ?? "")}
+                  onPress={() =>
+                    setDraft({ ...draft, people: toggled(draft.people, person.id ?? "") })
+                  }
+                />
+              ))}
+            </View>
+          </>
+        ) : null}
       </ScrollView>
 
-      <View className="flex-row gap-3 pt-1">
-        <Button
-          variant="outline"
-          className="flex-1"
-          disabled={activeCount === 0}
-          onPress={() => {
-            setTypes([]);
-            setMembers([]);
-          }}
-        >
+      <View className="flex-row gap-2">
+        <Button size="lg" variant="secondary" onPress={() => setDraft(NO_FILTER)}>
           <Text>Clear</Text>
         </Button>
-        <Button className="flex-1" onPress={apply}>
-          <Text>Apply{activeCount ? ` (${activeCount})` : ""}</Text>
+        <Button
+          size="lg"
+          className="flex-1"
+          onPress={() => {
+            onApply(draft);
+            onClose();
+          }}
+        >
+          <Text>Show questions</Text>
         </Button>
       </View>
     </>
   );
 }
 
-function FilterChip({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      className={cn(
-        "flex-row items-center gap-1.5 rounded-full border px-3 py-2 active:opacity-70",
-        selected ? "border-primary bg-primary" : "border-border bg-background"
-      )}
-    >
-      {selected ? <Icon as={Check} className="size-3.5 text-primary-foreground" /> : null}
-      <Text
-        className={cn(
-          "text-sm font-medium",
-          selected ? "text-primary-foreground" : "text-foreground"
-        )}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-function MemberChip({
-  option,
-  selected,
-  onPress,
-}: {
-  option: MemberOption;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      className={cn(
-        "max-w-full flex-row items-center gap-2 rounded-full border py-1 pl-1 pr-3 active:opacity-70",
-        selected ? "border-primary bg-primary" : "border-border bg-background"
-      )}
-    >
-      <UserAvatar id={option.value} name={option.label} avatarUrl={option.avatarUrl} size={24} />
-      <Text
-        numberOfLines={1}
-        className={cn(
-          "shrink text-sm font-medium",
-          selected ? "text-primary-foreground" : "text-foreground"
-        )}
-      >
-        {option.label}
-      </Text>
-    </Pressable>
-  );
+/** Sorted, so the same choice is the same filter in whatever order it was made. */
+function toggled<T extends string>(list: T[], value: T): T[] {
+  return list.includes(value) ? list.filter((other) => other !== value) : [...list, value].sort();
 }
