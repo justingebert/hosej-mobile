@@ -251,7 +251,10 @@ function Row({ row, onOpen }: { row: HistoryRow; onOpen: (questionId: string) =>
             {row.weekday}
           </Text>
         </View>
-        <Text className="flex-1 font-medium">{row.question}</Text>
+        {/* Some questions are whole stories. They open in full. */}
+        <Text className="flex-1 font-medium" numberOfLines={6}>
+          {row.question}
+        </Text>
       </View>
     </HapticPressable>
   );

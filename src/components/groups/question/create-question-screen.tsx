@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Keyboard, View } from "react-native";
+import { Keyboard, useWindowDimensions, View } from "react-native";
 import { AnswerFields } from "@/components/groups/question/answer-fields";
 import { PairingConfig } from "@/components/groups/question/pairing-config";
 import { QuestionImagePicker } from "@/components/groups/question/question-image-picker";
@@ -25,12 +25,14 @@ import {
 } from "@/lib/question-draft";
 import { KIND_NAMES } from "@/lib/question-kinds";
 import { toastSuccess } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 
 const KINDS: QuestionKind[] = ["custom", "users", "pairing", "rating", "text"];
 
 /** The question side of the Create page, which does the scrolling. */
 export function CreateQuestionScreen() {
   const groupId = useGroupId();
+  const { fontScale } = useWindowDimensions();
   const { user } = useAuth();
   const { data: group, isError, refetch } = useGroup(groupId);
   const createQuestion = useCreateQuestion(groupId);
@@ -71,13 +73,16 @@ export function CreateQuestionScreen() {
           onChangeText={(question) => change({ question })}
           placeholder="Ask your group something"
           maxFontSizeMultiplier={1.3}
+          // Two lines, or the end of the placeholder is cut off with large text.
+          style={{ minHeight: 26 + 66 * Math.min(fontScale, 1.3) }}
           className="bg-transparent px-0"
-          inputClassName="min-h-[92px] px-0 text-[28px] font-bold leading-[33px]"
+          inputClassName="px-0 text-[28px] font-bold leading-[33px]"
         />
         <QuestionImagePicker image={picture} onChange={setPicture} />
       </Card>
 
-      <View className="flex-row flex-wrap justify-between gap-1.5">
+      {/* One line across the page. Large text needs a second one. */}
+      <View className={cn("flex-row flex-wrap gap-1.5", fontScale <= 1 && "justify-between")}>
         {KINDS.map((kind) => (
           <Chip
             key={kind}
