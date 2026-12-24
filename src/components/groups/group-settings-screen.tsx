@@ -132,7 +132,13 @@ function Settings({ group }: { group: GroupWithAdminDTO }) {
   return (
     <>
       <Card className="pt-[22px]">
-        <Text variant="headline" className="px-1" numberOfLines={2}>
+        <Text
+          variant="headline"
+          className="px-1"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+        >
           {name}
         </Text>
         <Text className="mb-4 mt-1 px-1 text-muted-foreground">
