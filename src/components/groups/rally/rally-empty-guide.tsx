@@ -1,48 +1,41 @@
-import { type Href, Link } from "expo-router";
-import { Camera, CirclePlay, PlusCircle } from "lucide-react-native";
-import { View } from "react-native";
+import { type Href, useRouter } from "expo-router";
 import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
+import { Card } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
 import { useActivateRallies } from "@/lib/api/rally";
+import { toastInfo } from "@/lib/toast";
 
 export function RallyEmptyGuide({ groupId }: { groupId: string }) {
-  // Activation is open to every member, not just the admin — the endpoint only
-  // checks group membership.
+  const router = useRouter();
+  // Open to every member, not just the admin.
   const activate = useActivateRallies(groupId);
 
+  const start = () =>
+    activate.mutate(undefined, {
+      onSuccess: ({ rallies }) => {
+        if (rallies.length === 0) toastInfo("No Rallies left", "Write a task for your group.");
+      },
+    });
+
   return (
-    <View className="flex-1 items-center justify-center gap-10 px-6">
-      <View className="items-center gap-4">
-        <View className="size-24 items-center justify-center rounded-full border border-border bg-muted/50">
-          <Icon as={Camera} className="size-10 text-muted-foreground" />
-        </View>
-        <View className="items-center gap-2">
-          <Text className="text-2xl font-semibold text-foreground">No active rallies.</Text>
-          <Text className="max-w-[280px] text-center text-sm text-muted-foreground">
-            Start the next rally from the pool, or create a new one.
-          </Text>
-        </View>
-      </View>
-
-      <View className="w-full max-w-xs gap-3">
-        <Link href={`/groups/${groupId}/create?tab=rally` as Href} asChild>
-          <Button size="lg">
-            <Icon as={PlusCircle} className="size-5" />
-            <Text>Create a new Rally</Text>
-          </Button>
-        </Link>
-
-        <Button
-          variant="secondary"
-          size="lg"
-          disabled={activate.isPending}
-          onPress={() => activate.mutate()}
-        >
-          <Icon as={CirclePlay} className="size-5" />
-          <Text>{activate.isPending ? "Starting…" : "Start Rally now"}</Text>
-        </Button>
-      </View>
-    </View>
+    <Card className="grow">
+      <Text variant="headline" className="px-1">
+        No Rally right now
+      </Text>
+      <Text className="mt-auto px-1 pb-[18px] pt-6 text-muted-foreground">
+        Start one from the pool, or come up with your own.
+      </Text>
+      <Button size="lg" disabled={activate.isPending} onPress={start}>
+        <Text>Start a Rally</Text>
+      </Button>
+      <Button
+        size="lg"
+        variant="secondary"
+        className="mt-2"
+        onPress={() => router.navigate(`/groups/${groupId}/create?tab=rally` as Href)}
+      >
+        <Text>Write a task</Text>
+      </Button>
+    </Card>
   );
 }
