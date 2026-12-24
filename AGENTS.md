@@ -120,7 +120,7 @@ new RNR components by copying the uniwind source manually.
 
 - `Text` (`@/components/ui/text`) — use instead of react-native `Text`. Themed by
   default; supports `asChild` and `variant`: headline, title, question, heading,
-  body, secondary, caption. The others (h1–h3, large, muted) are from before the
+  body, secondary, caption. The others (large, muted) are from before the
   redesign: don't use them in new code. Sizes also cap how far text grows with the
   phone's setting. Inherits color from `TextClassContext` (set by `Button`/`Card`).
 - `Button` (`@/components/ui/button`) — real action buttons only. Variants:
@@ -131,7 +131,7 @@ new RNR components by copying the uniwind source manually.
   layout only: a background or border set there does nothing.
 - `Card` — `tone="active"` is the black card that needs you, `size` main or
   small, `onPress` makes all of it tappable. Text, buttons and rings inside take
-  the right colors by themselves. (`CardHeader/Title/Content`: old, help page only.)
+  the right colors by themselves.
 - `BottomBar` — the button or field that stays at the bottom, above the keyboard.
   Goes after `Screen`, both in one `flex-1` View. Not on tab pages.
 - `Field` — the text field; `left`/`right` for icons, `multiline`.
