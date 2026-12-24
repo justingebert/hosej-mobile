@@ -5,7 +5,7 @@ import { Icon } from "@/components/ui/icon";
 import { PhotoMenu } from "@/components/ui/photo-menu";
 import { Text } from "@/components/ui/text";
 import type { PickedImage } from "@/lib/api/upload";
-import { AspectImage } from "./aspect-image";
+import { AspectImage } from "@/components/ui/aspect-image";
 
 // No cropping — an attached image is illustration for the prompt, whatever its
 // shape. Quality matches the rally upload.

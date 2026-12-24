@@ -1,6 +1,6 @@
 import { Pressable, View } from "react-native";
 import { Text } from "@/components/ui/text";
-import { AspectImage } from "./aspect-image";
+import { AspectImage } from "@/components/ui/aspect-image";
 
 // Question text + optional image. Shared by the daily-question tab and the
 // standalone results page so both render the prompt identically. When `onPress`

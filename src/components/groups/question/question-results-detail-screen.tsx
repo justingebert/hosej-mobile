@@ -29,7 +29,7 @@ import {
   type QuestionResultUserDTO,
 } from "@/lib/api/types/question";
 import { cn } from "@/lib/utils";
-import { AspectImage } from "./aspect-image";
+import { AspectImage } from "@/components/ui/aspect-image";
 
 type SelectedMember = {
   userId: string;

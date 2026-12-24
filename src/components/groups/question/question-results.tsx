@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
 import { useQuestionResults } from "@/lib/api/questions";
 import { cn } from "@/lib/utils";
-import { StyledImage } from "./styled-image";
+import { StyledImage } from "@/components/ui/styled-image";
 import {
   QuestionType,
   type PairingResultDTO,

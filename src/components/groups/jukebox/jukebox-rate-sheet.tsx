@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { Button } from "@/components/ui/button";
 import { Sheet, type SheetHandle } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
-import { StyledImage } from "@/components/groups/question/styled-image";
+import { StyledImage } from "@/components/ui/styled-image";
 import { SongLinks } from "./jukebox-song-links";
 import { SongRatingSlider } from "./song-rating-slider";
 import { ratingTextClass } from "./jukebox-utils";

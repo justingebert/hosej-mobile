@@ -6,7 +6,7 @@ import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Sheet, type SheetHandle } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
-import { AspectImage } from "@/components/groups/question/aspect-image";
+import { AspectImage } from "@/components/ui/aspect-image";
 import { useRallySubmissions, useVoteOnSubmission } from "@/lib/api/rally";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useReportAction } from "@/lib/moderation";

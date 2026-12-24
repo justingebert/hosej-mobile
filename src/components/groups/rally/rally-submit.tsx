@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { PhotoMenu } from "@/components/ui/photo-menu";
 import { Text } from "@/components/ui/text";
-import { AspectImage } from "@/components/groups/question/aspect-image";
+import { AspectImage } from "@/components/ui/aspect-image";
 import { useSubmitPhoto } from "@/lib/api/rally";
 import type { PickedImage } from "@/lib/api/upload";
 import { useAuth } from "@/lib/auth/auth-context";

@@ -11,7 +11,7 @@ import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/ui/user-avatar";
-import { AspectImage } from "@/components/groups/question/aspect-image";
+import { AspectImage } from "@/components/ui/aspect-image";
 import { ChatMessages } from "@/components/chat/chat";
 import { useRallySubmissions } from "@/lib/api/rally";
 import { useGroupId } from "@/lib/group-id";
