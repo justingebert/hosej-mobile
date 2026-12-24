@@ -1,6 +1,6 @@
 import { ChevronRight } from "lucide-react-native";
 import { Children, isValidElement, type ReactNode } from "react";
-import { View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
@@ -70,6 +70,9 @@ export function Row({
   children,
   className,
 }: RowProps) {
+  // With large text there is no room for both next to each other.
+  const isValueBelow = useWindowDimensions().fontScale > 1.4 && !!label;
+
   const content = (
     <>
       {left}
@@ -83,9 +86,10 @@ export function Row({
               {description}
             </Text>
           ) : null}
+          {value && isValueBelow ? <Text className="text-muted-foreground">{value}</Text> : null}
         </View>
       ) : null}
-      {value ? (
+      {value && !isValueBelow ? (
         <Text className="max-w-[60%] shrink text-right text-muted-foreground">{value}</Text>
       ) : null}
       {children}
