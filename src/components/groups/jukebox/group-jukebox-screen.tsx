@@ -1,142 +1,256 @@
 import { useCallback, useRef, useState } from "react";
-import { View, type ScrollViewInstance } from "react-native";
-import { useGroupId } from "@/lib/group-id";
-import { useMarkFeatureSeen } from "@/lib/api/activity";
-import { useActiveJukeboxes } from "@/lib/api/jukebox";
+import { Platform, View, type ScrollViewInstance } from "react-native";
+import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { ChatComposer, ChatMessages } from "@/components/chat/chat";
-import { EmptyState } from "@/components/ui/empty-state";
+import { usePageSize } from "@/components/groups/question/use-page-size";
+import { useRefresh } from "@/components/groups/question/use-refresh";
+import { Card } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
 import { ErrorCard } from "@/components/ui/error-card";
 import { Screen } from "@/components/ui/screen";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Segmented } from "@/components/ui/segmented";
-import { JukeboxSearch } from "./jukebox-search";
-import { JukeboxSongList } from "./jukebox-song-list";
-import type { JukeboxDTO } from "@/lib/api/types/jukebox";
+import type { SheetHandle } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Text } from "@/components/ui/text";
+import { useMarkFeatureSeen } from "@/lib/api/activity";
+import { useGroup } from "@/lib/api/groups";
+import { useActiveJukeboxes } from "@/lib/api/jukebox";
+import type { JukeboxDTO, JukeboxSongDTO, SpotifyTrackDTO } from "@/lib/api/types/jukebox";
+import { useAuth } from "@/lib/auth/auth-context";
+import { useGroupId } from "@/lib/group-id";
+import { firstToOpen, inOrder, nextJukebox, openingDay, songLists } from "@/lib/jukebox-state";
+import { textLines } from "@/lib/question-state";
+import { AddSongSheet } from "./add-song-sheet";
+import { JukeboxSearch, NO_SEARCH, SongRowsSkeleton } from "./jukebox-search";
+import { JukeboxSongList, type RatedSong } from "./jukebox-song-list";
+import { RateSongSheet } from "./rate-song-sheet";
+import { SongDetailsSheet } from "./song-details-sheet";
 
+/** First add your song, then rate the others, see the favourites and chat. */
 export function GroupJukeboxScreen() {
-  const scrollRef = useRef<ScrollViewInstance>(null);
   const groupId = useGroupId();
+  const { user } = useAuth();
+  const userId = user?.id ?? "";
+  const scrollRef = useRef<ScrollViewInstance>(null);
   useMarkFeatureSeen(groupId, "jukebox");
-  const { data, error, isError, isPending, isRefetching, refetch } =
-    useActiveJukeboxes(groupId);
+
+  const active = useActiveJukeboxes(groupId);
+  const group = useGroup(groupId);
+  const { refreshing, refresh } = useRefresh(groupId);
+
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const jukeboxes = data ?? [];
-  const activeJukebox =
-    jukeboxes.find((jukebox) => jukebox._id === selectedId) ?? jukeboxes[0];
+  // Lives here so that it survives a reload and a look at another Jukebox.
+  const [search, setSearch] = useState(NO_SEARCH);
+  const [drafts, setDrafts] = useState<Record<string, number>>({});
+  // Done, even if the list couldn't be loaded again since.
+  const [addedTo, setAddedTo] = useState<string[]>([]);
+  const [sent, setSent] = useState<Record<string, number>>({});
 
-  // Chat unlocks once you've put a song in — same rule as questions (post-vote)
-  // and rallies (post-vote). No lurking before you've contributed.
-  const composerChatId = activeJukebox?.userHasSubmitted ? activeJukebox.chat : undefined;
+  // What the sheets are about. They keep it while they close.
+  const addSheet = useRef<SheetHandle>(null);
+  const rateSheet = useRef<SheetHandle>(null);
+  const detailsSheet = useRef<SheetHandle>(null);
+  const [track, setTrack] = useState<SpotifyTrackDTO | null>(null);
+  const [songToRate, setSongToRate] = useState<JukeboxSongDTO | null>(null);
+  const [openSong, setOpenSong] = useState<RatedSong | null>(null);
 
-  const scrollChatToEnd = useCallback(() => {
-    // Let the optimistic message lay out before scrolling it into view.
+  const showLatest = useCallback(() => {
+    // Let the new message lay out before scrolling to it.
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
   }, []);
+
+  const jukeboxes = inOrder(active.data ?? []);
+  const jukebox = jukeboxes.find(({ _id }) => _id === selectedId) ?? firstToOpen(jukeboxes);
+  // Hold on to it, or the page would jump to another one after the last rating.
+  if (jukebox && jukebox._id !== selectedId) setSelectedId(jukebox._id);
+
+  if (active.isPending || group.isPending || active.isLoadingError || group.isLoadingError || !jukebox) {
+    return (
+      <Screen fill onRefresh={refresh} refreshing={refreshing}>
+        {active.isPending || group.isPending ? (
+          <JukeboxSkeleton />
+        ) : active.isLoadingError || group.isLoadingError ? (
+          <ErrorCard
+            title="Couldn’t load the Jukebox"
+            error={active.error ?? group.error}
+            onRetry={refresh}
+            isRetrying={refreshing}
+          />
+        ) : (
+          <NoneRunning days={group.data.features.jukebox.settings.activationDays} />
+        )}
+      </Screen>
+    );
+  }
+
+  const id = jukebox._id;
+  const isIn = jukebox.userHasSubmitted || addedTo.includes(id);
+  const { toRate, rated } = songLists(jukebox.songs, sent, {
+    _id: userId,
+    username: user?.username ?? "",
+  });
+  const chat = isIn ? jukebox.chat : undefined;
 
   return (
     <View className="flex-1 bg-background">
       <Screen
         ref={scrollRef}
-        fill={!composerChatId}
-        onRefresh={refetch}
-        refreshing={isRefetching}
-        avoidKeyboard={!composerChatId}
+        onRefresh={refresh}
+        refreshing={refreshing}
+        contentContainerClassName={chat ? "gap-2.5 px-5 pb-3 pt-3.5" : undefined}
       >
-        {isPending ? (
-          <JukeboxSkeleton />
-        ) : isError ? (
-          <ErrorCard
-            title="Could not load the jukebox"
-            error={error}
-            onRetry={refetch}
-            isRetrying={isRefetching}
-          />
-        ) : jukeboxes.length === 0 ? (
-          <EmptyState
-            title="No jukebox running"
-            description="Nothing to vote on right now — a new jukebox opens automatically."
-          />
-        ) : activeJukebox ? (
-          <View className="gap-4">
-            {/* A group can run several concurrent jukeboxes; one is the default. */}
-            {jukeboxes.length > 1 ? (
-              <JukeboxTabs
-                jukeboxes={jukeboxes}
-                activeId={activeJukebox._id}
-                onSelect={setSelectedId}
-              />
-            ) : null}
+        {jukeboxes.length > 1 ? (
+          <JukeboxSwitch jukeboxes={jukeboxes} value={id} onChange={setSelectedId} />
+        ) : null}
 
-            {activeJukebox.userHasSubmitted ? (
-              <JukeboxSongList jukebox={activeJukebox} />
-            ) : (
-              <JukeboxSearch jukebox={activeJukebox} />
-            )}
+        {isIn ? (
+          <JukeboxSongList
+            toRate={toRate}
+            rated={rated}
+            onlyMine={jukebox.songs.every((song) => song.submittedBy?._id === userId)}
+            onRate={(song) => {
+              setSongToRate(song);
+              rateSheet.current?.present();
+            }}
+            onOpen={(song) => {
+              setOpenSong(song);
+              detailsSheet.current?.present();
+            }}
+          />
+        ) : (
+          <JukeboxSearch
+            groupId={groupId}
+            search={search}
+            onChange={setSearch}
+            onPick={(next) => {
+              setTrack(next);
+              addSheet.current?.present();
+            }}
+          />
+        )}
 
-            {composerChatId ? (
-              <ChatMessages groupId={groupId} chatId={composerChatId} />
-            ) : null}
+        {chat ? (
+          <View className="mt-3.5">
+            <ChatMessages key={chat} groupId={groupId} chatId={chat} />
           </View>
         ) : null}
       </Screen>
 
-      {composerChatId ? (
-        <ChatComposer
-          key={composerChatId}
-          groupId={groupId}
-          chatId={composerChatId}
-          onShowLatest={scrollChatToEnd}
-        />
-      ) : null}
+      {chat ? (
+        <ChatComposer key={chat} groupId={groupId} chatId={chat} onShowLatest={showLatest} />
+      ) : (
+        <KeyboardSpace />
+      )}
+
+      <AddSongSheet
+        sheet={addSheet}
+        groupId={groupId}
+        jukeboxId={id}
+        track={track}
+        onAdded={() => {
+          addSheet.current?.dismiss();
+          setAddedTo((ids) => [...ids, id]);
+          setSearch(NO_SEARCH);
+          scrollRef.current?.scrollTo({ y: 0, animated: false });
+        }}
+        // It may be last month's Jukebox by now, or your song is already in.
+        onFailed={() => void active.refetch()}
+      />
+      <RateSongSheet
+        sheet={rateSheet}
+        groupId={groupId}
+        jukeboxId={id}
+        song={songToRate}
+        rating={songToRate ? drafts[songToRate._id] : undefined}
+        onChange={(rating) => {
+          if (songToRate) setDrafts((all) => ({ ...all, [songToRate._id]: rating }));
+        }}
+        onRated={(songId, rating) => {
+          setSent((all) => ({ ...all, [songId]: rating }));
+          rateSheet.current?.dismiss();
+        }}
+        onFailed={() => void active.refetch()}
+      />
+      <SongDetailsSheet
+        sheet={detailsSheet}
+        song={openSong}
+        members={group.data.members}
+        userId={userId}
+      />
     </View>
   );
 }
 
-function JukeboxTabs({
+/** Next to each other when the names fit, below each other when they don't. */
+function JukeboxSwitch({
   jukeboxes,
-  activeId,
-  onSelect,
+  value,
+  onChange,
 }: {
   jukeboxes: JukeboxDTO[];
-  activeId: string;
-  onSelect: (jukeboxId: string) => void;
+  value: string;
+  onChange: (id: string) => void;
 }) {
+  const { width, fontScale } = usePageSize();
+  const options = jukeboxes.map(({ _id, title }, index) => ({
+    label: title?.trim() || `Jukebox ${index + 1}`,
+    value: _id,
+  }));
+
+  // Android's have a check mark and grow with the phone's text size.
+  const [size, padding] = Platform.OS === "android" ? [14 * fontScale, 52] : [14, 20];
+  const room = width / options.length - padding;
+  if (options.every(({ label }) => textLines(label, size, room) === 1)) {
+    return <Segmented stretch options={options} value={value} onChange={onChange} />;
+  }
+
   return (
-    <Segmented
-      stretch
-      options={jukeboxes.map((jukebox, index) => ({
-        label: jukebox.title ?? `Jukebox ${index + 1}`,
-        value: jukebox._id,
-      }))}
-      value={activeId}
-      onChange={onSelect}
-    />
+    <View className="mb-1 flex-row flex-wrap gap-2">
+      {options.map((option) => (
+        <Chip
+          key={option.value}
+          label={option.label}
+          selected={option.value === value}
+          onPress={() => onChange(option.value)}
+        />
+      ))}
+    </View>
   );
+}
+
+function NoneRunning({ days }: { days: number[] }) {
+  const now = new Date();
+  const next = nextJukebox(days, now);
+
+  return (
+    <Card className="grow">
+      <Text variant="headline" className="px-1">
+        {next ? `Next one ${openingDay(next, now)}` : "No Jukebox right now"}
+      </Text>
+      <Text className="mt-auto px-1 pb-1 pt-6 text-muted-foreground">
+        {next
+          ? "A new Jukebox opens by itself. Then everyone adds a song."
+          : "No day is picked in the group settings, so none will open."}
+      </Text>
+    </Card>
+  );
+}
+
+/** The page ends above the keyboard, so every search result can be reached. */
+function KeyboardSpace() {
+  const { height } = useReanimatedKeyboardAnimation();
+  // `height` goes from 0 to minus the keyboard's height.
+  const style = useAnimatedStyle(() => ({ height: -height.value }));
+  return <Animated.View style={style} />;
 }
 
 function JukeboxSkeleton() {
   return (
-    <View className="gap-4">
-      <View className="gap-2">
-        <Skeleton className="h-6 w-40 rounded-md" />
-        <Skeleton className="h-4 w-64 rounded-md" />
-      </View>
-      <Skeleton className="h-12 w-full rounded-2xl" />
-      <View className="gap-2">
-        {[0, 1, 2, 3].map((index) => (
-          <View
-            key={index}
-            className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-3"
-          >
-            <Skeleton className="size-16 rounded-lg" />
-            <View className="flex-1 gap-2">
-              <Skeleton className="h-4 w-3/4 rounded-md" />
-              <Skeleton className="h-3 w-1/2 rounded-md" />
-            </View>
-          </View>
-        ))}
-      </View>
+    <View className="gap-2.5 pt-1">
+      <Skeleton className="mb-1.5 h-7 w-2/5" />
+      <SongRowsSkeleton />
     </View>
   );
 }
