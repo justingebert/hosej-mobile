@@ -122,9 +122,10 @@ function SongDetail({ song }: { song: JukeboxSongDTO }) {
       <View className="flex-row items-center justify-between gap-3 rounded-xl bg-secondary py-1 pl-3 pr-1">
         <View className="flex-1 flex-row items-center gap-2">
           <UserAvatar
+            id={song.submittedBy._id}
             name={song.submittedBy.username}
             avatarUrl={song.submittedBy.avatarUrl}
-            className="size-6"
+            size={24}
           />
           <Text className="flex-1 text-sm text-secondary-foreground" numberOfLines={1}>
             {song.submittedBy.username}
@@ -140,9 +141,10 @@ function SongDetail({ song }: { song: JukeboxSongDTO }) {
         >
           <View className="flex-row items-center gap-2">
             <UserAvatar
+              id={rating.userId._id}
               name={rating.userId.username}
               avatarUrl={rating.userId.avatarUrl}
-              className="size-6"
+              size={24}
             />
             <Text className="text-sm text-secondary-foreground">
               {rating.userId.username}

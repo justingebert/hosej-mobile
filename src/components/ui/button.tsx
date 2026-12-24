@@ -9,16 +9,16 @@ import { ButtonSurface } from "./button-surface";
 const buttonVariants = cva("shrink-0 flex-row items-center justify-center gap-2", {
   variants: {
     size: {
-      default: "h-11 px-5",
-      sm: "h-9 gap-1.5 px-4",
-      lg: "h-[50px] px-6",
-      icon: "h-10 w-10",
+      default: "min-h-11 px-5",
+      sm: "min-h-11 gap-1.5 px-[18px]",
+      lg: "min-h-[52px] px-6",
+      icon: "h-11 w-11",
     },
   },
   defaultVariants: { size: "default" },
 });
 
-const buttonTextVariants = cva("font-medium", {
+const buttonTextVariants = cva("font-semibold", {
   variants: {
     variant: {
       default: "text-primary-foreground",
@@ -29,10 +29,10 @@ const buttonTextVariants = cva("font-medium", {
       link: "text-primary",
     },
     size: {
-      default: "text-base",
-      sm: "text-sm",
-      lg: "text-base",
-      icon: "text-base",
+      default: "",
+      sm: "text-[15px] leading-[20px]",
+      lg: "",
+      icon: "",
     },
   },
   defaultVariants: { variant: "default", size: "default" },
@@ -107,7 +107,7 @@ function Button({
           pointerEvents="none"
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          className="shrink grow flex-row items-center justify-center gap-2"
+          className="shrink flex-row items-center justify-center gap-2"
         >
           {children}
         </View>

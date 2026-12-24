@@ -1,66 +1,98 @@
-import { Text, TextClassContext } from "@/components/ui/text";
+import { useMemo, type ReactNode } from "react";
+import { View, type ViewProps } from "react-native";
+import { ScopedTheme, ScopedVariables, useCSSVariable } from "uniwind";
+import { HapticPressable } from "@/components/ui/haptic-pressable";
+import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
-import { View } from "react-native";
 
+type CardProps = ViewProps & {
+  /** Active is the black card: something here needs you. Grey is everything else. */
+  tone?: "plain" | "active";
+  size?: "main" | "small";
+  /** Makes the whole card tappable. */
+  onPress?: () => void;
+};
+
+const SIZES = {
+  main: "rounded-[32px] p-5 pt-[26px]",
+  small: "rounded-[28px] px-[18px] pb-4 pt-[18px]",
+};
+
+/**
+ * Text, buttons, rings and faces inside pick up the right colours by
+ * themselves: an active card is dark in both themes, so its content is too.
+ */
 function Card({
+  tone = "plain",
+  size = "main",
+  onPress,
   className,
+  style,
+  children,
   ...props
-}: React.ComponentProps<typeof View> & React.RefAttributes<View>) {
-  return (
-    <TextClassContext.Provider value="text-card-foreground">
-      <View
-        className={cn(
-          "bg-card border-border flex flex-col gap-6 rounded-xl border py-6 shadow-sm shadow-black/5",
-          className
-        )}
-        {...props}
-      />
-    </TextClassContext.Provider>
+}: CardProps) {
+  const active = tone === "active";
+  const shared = { ...props, style: [{ borderCurve: "continuous" } as const, style] };
+  const background = active ? "bg-active" : "bg-card";
+  const content = <CardColors active={active}>{children}</CardColors>;
+
+  return onPress ? (
+    <HapticPressable
+      role="button"
+      {...shared}
+      onPress={onPress}
+      className={cn(
+        background,
+        SIZES[size],
+        active ? "active:opacity-85" : "active:bg-control",
+        className
+      )}
+    >
+      {content}
+    </HapticPressable>
+  ) : (
+    <View {...shared} className={cn(background, SIZES[size], className)}>
+      {content}
+    </View>
   );
 }
 
-function CardHeader({
-  className,
-  ...props
-}: React.ComponentProps<typeof View> & React.RefAttributes<View>) {
-  return <View className={cn("flex flex-col gap-1.5 px-6", className)} {...props} />;
-}
+function CardColors({ active, children }: { active: boolean; children: ReactNode }) {
+  const [card, activeCard, foreground, activeForeground, muted, activeMuted] = useCSSVariable([
+    "--color-card",
+    "--color-active",
+    "--color-foreground",
+    "--color-active-foreground",
+    "--color-muted-foreground",
+    "--color-active-muted",
+  ]) as string[];
 
-function CardTitle({
-  className,
-  ref,
-  ...props
-}: React.ComponentProps<typeof Text> & React.RefAttributes<typeof Text>) {
-  return (
-    <Text
-      ref={ref}
-      role="heading"
-      aria-level={3}
-      className={cn("font-semibold leading-none", className)}
-      {...props}
-    />
+  const variables = useMemo(
+    () => ({
+      "--color-surface": active ? activeCard : card,
+      "--color-foreground": active ? activeForeground : foreground,
+      "--color-muted-foreground": active ? activeMuted : muted,
+      "--color-subtle-foreground": active ? activeMuted : muted,
+    }),
+    [active, activeCard, activeForeground, activeMuted, card, foreground, muted]
   );
+
+  const content = <ScopedVariables variables={variables}>{children}</ScopedVariables>;
+  return active ? <ScopedTheme theme="dark">{content}</ScopedTheme> : content;
 }
 
-function CardDescription({
-  className,
-  ...props
-}: React.ComponentProps<typeof Text> & React.RefAttributes<typeof Text>) {
-  return <Text className={cn("text-muted-foreground text-sm", className)} {...props} />;
+// The three below are from before the redesign: only Stats still uses them.
+
+function CardHeader({ className, ...props }: ViewProps) {
+  return <View className={cn("gap-1.5", className)} {...props} />;
 }
 
-function CardContent({
-  className,
-  ...props
-}: React.ComponentProps<typeof View> & React.RefAttributes<View>) {
-  return <View className={cn("px-6", className)} {...props} />;
+function CardTitle(props: React.ComponentProps<typeof Text>) {
+  return <Text variant="heading" {...props} />;
 }
 
-function CardFooter({
-  className,
-  ...props
-}: React.ComponentProps<typeof View> & React.RefAttributes<View>) {
-  return <View className={cn("flex flex-row items-center px-6", className)} {...props} />;
+function CardContent(props: ViewProps) {
+  return <View {...props} />;
 }
 
-export { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle };
+export { Card, CardContent, CardHeader, CardTitle };

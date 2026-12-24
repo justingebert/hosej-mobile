@@ -181,7 +181,7 @@ function MemberChip({
         selected ? "border-primary bg-primary" : "border-border bg-background"
       )}
     >
-      <UserAvatar name={option.label} avatarUrl={option.avatarUrl} className="size-6" />
+      <UserAvatar id={option.value} name={option.label} avatarUrl={option.avatarUrl} size={24} />
       <Text
         numberOfLines={1}
         className={cn(
