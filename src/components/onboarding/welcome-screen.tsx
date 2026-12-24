@@ -69,7 +69,7 @@ export function WelcomeScreen() {
     {
       step: 2,
       title: "Answer the question",
-      text: "Everyone in your group gets the same one. Try it.",
+      text: "Everyone in your group gets the same one. Try\u00a0it.",
       example: <QuestionExample picked={topping} onPick={setTopping} />,
     },
     {
