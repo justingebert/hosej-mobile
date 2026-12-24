@@ -132,6 +132,7 @@ export function GroupQuestionScreen() {
         </BottomBar>
       ) : composerChatId ? (
         <ChatComposer
+          key={composerChatId}
           groupId={groupId}
           chatId={composerChatId}
           onShowLatest={scrollChatToEnd}

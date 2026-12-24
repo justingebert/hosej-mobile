@@ -118,7 +118,7 @@ function ToggleRow({
           <Text className="text-xs text-muted-foreground">{description}</Text>
         ) : null}
       </View>
-      <Switch value={checked} onValueChange={onCheckedChange} />
+      <Switch label={label} value={checked} onValueChange={onCheckedChange} />
     </View>
   );
 }

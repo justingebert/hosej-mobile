@@ -185,6 +185,7 @@ export function UserSettingsScreen() {
             <SettingsGroup title="Push Notification Preferences">
               <SettingsRow label="Notifications">
                 <Switch
+                  label="Notifications"
                   value={anyPushOn}
                   disabled={pushBusy}
                   onValueChange={(value) =>
@@ -199,6 +200,7 @@ export function UserSettingsScreen() {
               </SettingsRow>
               <SettingsRow label="New questions" className="pl-8">
                 <Switch
+                  label="New questions"
                   value={questionNew}
                   disabled={pushBusy}
                   onValueChange={(value) => togglePrefs({ questionNew: value })}
@@ -206,6 +208,7 @@ export function UserSettingsScreen() {
               </SettingsRow>
               <SettingsRow label="New jukebox" className="pl-8">
                 <Switch
+                  label="New jukebox"
                   value={jukeboxNew}
                   disabled={pushBusy}
                   onValueChange={(value) => togglePrefs({ jukeboxNew: value })}
@@ -213,6 +216,7 @@ export function UserSettingsScreen() {
               </SettingsRow>
               <SettingsRow label="New rallies" className="pl-8">
                 <Switch
+                  label="New rallies"
                   value={rallyNew}
                   disabled={pushBusy}
                   onValueChange={(value) => togglePrefs({ rallyNew: value })}
@@ -220,6 +224,7 @@ export function UserSettingsScreen() {
               </SettingsRow>
               <SettingsRow label="Chat messages" className="pl-8">
                 <Switch
+                  label="Chat messages"
                   value={chatMessage}
                   disabled={pushBusy}
                   onValueChange={(value) => togglePrefs({ chatMessage: value })}

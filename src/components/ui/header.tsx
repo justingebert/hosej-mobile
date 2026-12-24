@@ -46,6 +46,7 @@ export function HeaderButton({
       onPress={onPress}
       // The glass adds the rest, up to a circle of 44.
       className={Platform.OS === "ios" ? "w-9" : undefined}
+      hitSlop={4}
     >
       <Icon as={icon} size={size} />
     </Button>

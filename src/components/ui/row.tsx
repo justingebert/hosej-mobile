@@ -45,6 +45,8 @@ type RowProps = {
   /** Leave it out to use the row as a free slot. */
   label?: string;
   description?: string;
+  /** In front of the label: a face. */
+  left?: ReactNode;
   /** The current value, grey on the right. */
   value?: string;
   /** Tapping opens another page or a sheet. */
@@ -60,6 +62,7 @@ type RowProps = {
 export function Row({
   label,
   description,
+  left,
   value,
   arrow = false,
   destructive = false,
@@ -69,6 +72,7 @@ export function Row({
 }: RowProps) {
   const content = (
     <>
+      {left}
       {label || description ? (
         <View className="flex-1 gap-0.5">
           {label ? (
@@ -81,7 +85,9 @@ export function Row({
           ) : null}
         </View>
       ) : null}
-      {value ? <Text className="shrink text-right text-muted-foreground">{value}</Text> : null}
+      {value ? (
+        <Text className="max-w-[60%] shrink text-right text-muted-foreground">{value}</Text>
+      ) : null}
       {children}
       {arrow ? (
         <Icon

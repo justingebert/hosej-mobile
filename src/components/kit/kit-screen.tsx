@@ -195,7 +195,7 @@ export function KitScreen() {
             <Chip label="Rating" removable onPress={() => setPicked("removed Rating")} />
           </View>
           <Segmented stretch options={COUNTS} value={count} onChange={setCount} />
-          <Slider value={rating} min={0} max={100} onValueChange={setRating} />
+          <Slider label="Rating" value={rating} min={0} max={100} onValueChange={setRating} />
           <Text variant="secondary" className="text-center">
             {Math.round(rating)}
           </Text>
@@ -204,10 +204,10 @@ export function KitScreen() {
         <RowGroup title="Rows">
           <Row label="People" value="10" arrow onPress={() => setPicked("People")} />
           <Row label="Notifications" description="New questions and chat">
-            <Switch value={on} onValueChange={setOn} />
+            <Switch label="On and off" value={on} onValueChange={setOn} />
           </Row>
           <Row label="Switched off by admin">
-            <Switch value={false} onValueChange={setOn} disabled />
+            <Switch label="Switched off by admin" value={false} onValueChange={setOn} disabled />
           </Row>
           <Row label="Language">
             <Segmented options={LANGUAGES} value={language} onChange={setLanguage} />

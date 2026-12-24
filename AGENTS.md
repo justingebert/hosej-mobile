@@ -137,7 +137,7 @@ new RNR components by copying the uniwind source manually.
 - `Field` — the text field; `left`/`right` for icons, `multiline`.
 - `Row` in `RowGroup` — settings-like lists: `value`, `arrow`, `destructive`, or a
   control as child.
-- `Chip` — filters and small choices: `selected`, `removable`.
+- `Chip` — filters and small choices: `selected`, `removable`, `size="small"`.
 - `UserAvatar` — a face; without a photo the initial on the color of that `id`.
   `id={null}` is a deleted user. `AvatarStack` — at most 7 faces, then "+3".
 - `ProgressRing` — how many answered, 0 to 100. Needs a `label` to be read out.
@@ -152,7 +152,7 @@ Native controls (Expo UI: SwiftUI on iOS, Jetpack Compose on Android). Open
 `hosejmobile://kit` to see them all; add new ones there.
 
 - `Segmented` — one choice out of a few short ones, also for tabs in a screen.
-- `Switch`, `Slider` — controlled, no label of their own.
+- `Switch`, `Slider` — controlled. `label` is only read out: show the text yourself.
 - `Menu` / `PhotoMenu` — the system's menu on top of any child.
 - `Sheet` — the system's bottom sheet. Plain `ScrollView`/`TextInput` inside; it
   handles the keyboard, the bottom inset and Android's back button itself. Give

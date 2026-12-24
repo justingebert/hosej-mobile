@@ -56,6 +56,11 @@ export function useAddMessage(
     onError: (_error, _message, context) => {
       if (context?.previous) queryClient.setQueryData(key, context.previous);
     },
+    onSettled: (_data, _error, _message, context) => {
+      // Sent before the chat had loaded: there was no list to add it to, and the
+      // load was cancelled above.
+      if (!context?.previous) void queryClient.invalidateQueries({ queryKey: key });
+    },
     meta: {
       errorToastTitle: "Could not send message",
     },

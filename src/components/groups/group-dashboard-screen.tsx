@@ -36,7 +36,7 @@ export function GroupDashboardScreen() {
   const rallies = useActiveRallies(groupId);
   const jukeboxes = useActiveJukeboxes(groupId);
   // Only a number on the button: without it, the button just shows no number.
-  const { data: missed } = useMissedActivity(groupId);
+  const { data: missed, refetch: refetchMissed } = useMissedActivity(groupId);
 
   // Opening the Rally page is what makes "See who won" old news, and only the
   // group knows when that was.
@@ -60,6 +60,7 @@ export function GroupDashboardScreen() {
   };
   const refetchAll = () => {
     refetchMain();
+    void refetchMissed();
     void rallies.refetch();
     void jukeboxes.refetch();
   };
