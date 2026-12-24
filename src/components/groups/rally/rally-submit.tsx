@@ -109,7 +109,7 @@ export function RallyCheckBar({
 /** Your photo is in, and there is nothing to do but wait. */
 export function RallySent({ rally }: { rally: RallyDTO }) {
   const { user } = useAuth();
-  const { data, isPending, isError, refetch } = useRallySubmissions(rally.groupId, rally._id);
+  const { data, isPending, isLoadingError, refetch } = useRallySubmissions(rally.groupId, rally._id);
   const mine = data?.find((submission) => submission.userId === user?.id);
 
   return (
@@ -120,7 +120,7 @@ export function RallySent({ rally }: { rally: RallyDTO }) {
       <Text className="mb-5 mt-2 px-1 text-muted-foreground">{sentLine(rally)}</Text>
       {isPending ? (
         <Skeleton className="min-h-[240px] grow rounded-[32px]" />
-      ) : isError ? (
+      ) : isLoadingError ? (
         <Button variant="link" size="sm" className="self-start px-1" onPress={() => refetch()}>
           <Text>Couldn’t load your photo · Try again</Text>
         </Button>
