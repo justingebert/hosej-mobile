@@ -2,7 +2,6 @@ import { useMemo, type ReactNode } from "react";
 import { View, type ViewProps } from "react-native";
 import { ScopedTheme, ScopedVariables, useCSSVariable } from "uniwind";
 import { HapticPressable } from "@/components/ui/haptic-pressable";
-import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
 
 type CardProps = ViewProps & {
@@ -81,18 +80,4 @@ function CardColors({ active, children }: { active: boolean; children: ReactNode
   return active ? <ScopedTheme theme="dark">{content}</ScopedTheme> : content;
 }
 
-// The three below are from before the redesign: only the help page still uses them.
-
-function CardHeader({ className, ...props }: ViewProps) {
-  return <View className={cn("gap-1.5", className)} {...props} />;
-}
-
-function CardTitle(props: React.ComponentProps<typeof Text>) {
-  return <Text variant="heading" {...props} />;
-}
-
-function CardContent(props: ViewProps) {
-  return <View {...props} />;
-}
-
-export { Card, CardContent, CardHeader, CardTitle };
+export { Card };

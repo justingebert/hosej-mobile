@@ -20,13 +20,6 @@ const textVariants = cva("text-foreground text-[17px] leading-[22px]", {
       /** Small text for hints and second lines. */
       secondary: "text-subtle-foreground text-[15px] leading-[20px]",
       caption: "text-subtle-foreground text-[13px] leading-[16px]",
-
-      // From before the redesign. Goes once the last screen stopped using them.
-      h1: "text-center text-4xl font-extrabold tracking-tight",
-      h2: "border-border border-b pb-2 text-3xl font-semibold tracking-tight",
-      h3: "text-2xl font-semibold tracking-tight",
-      large: "text-lg font-semibold",
-      muted: "text-muted-foreground text-sm",
     },
   },
   defaultVariants: {
@@ -43,9 +36,6 @@ const ROLE: Partial<Record<TextVariant, Role>> = {
   title: "heading",
   question: "heading",
   heading: "heading",
-  h1: "heading",
-  h2: "heading",
-  h3: "heading",
 };
 
 /**

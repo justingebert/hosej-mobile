@@ -1,7 +1,7 @@
 // node --test src/lib/invite.test.ts
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { inviteCode, joinErrorText } from "./invite.ts";
+import { alreadyInText, inviteCode, joinErrorText } from "./invite.ts";
 
 test("a whole link, with or without anything around it", () => {
   for (const text of [
@@ -31,4 +31,9 @@ test("why joining failed", () => {
   assert.equal(joinErrorText(429, "Too many requests"), "Too many requests");
   assert.equal(joinErrorText(500, "Oops"), "Check your connection and try again.");
   assert.equal(joinErrorText(undefined, "Network request failed"), "Check your connection and try again.");
+});
+
+test("how many are in", () => {
+  assert.equal(alreadyInText(1), "1 person is already in");
+  assert.equal(alreadyInText(7), "7 people are already in");
 });

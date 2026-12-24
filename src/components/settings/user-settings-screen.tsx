@@ -1,366 +1,236 @@
+import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, Linking, View } from "react-native";
-import * as Clipboard from "expo-clipboard";
-import Toast from "react-native-toast-message";
-import { Check, Copy, Trash2 } from "lucide-react-native";
-import { AvatarPicker } from "@/components/ui/avatar-picker";
+import { ActivityIndicator, Alert, View } from "react-native";
+import { openLegalPage, reportProblem } from "@/components/help/contact";
+import { copyId, useLogOut } from "@/components/settings/log-out";
+import { AvatarMenu } from "@/components/ui/avatar-menu";
 import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
-import { Switch } from "@/components/ui/switch";
-import { Text } from "@/components/ui/text";
-import { Segmented } from "@/components/ui/segmented";
+import { Card } from "@/components/ui/card";
 import { ErrorCard } from "@/components/ui/error-card";
+import { Row, RowGroup } from "@/components/ui/row";
 import { Screen } from "@/components/ui/screen";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SettingsGroup, SettingsRow } from "@/components/settings/settings-group";
-import { ReportBugButton } from "@/components/help/report-bug-button";
-import { useDeleteUser, useUpdateUser, useUploadAvatar, useUser } from "@/lib/api/user";
-import {
-  NOTIFICATION_LANGUAGES,
-  NOTIFICATION_STYLES,
-  type NotificationPrefs,
-  type UserDTO,
-} from "@/lib/api/types/user";
+import { Text } from "@/components/ui/text";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { getErrorMessage } from "@/lib/api/client";
+import type { UserDTO } from "@/lib/api/types/user";
+import { useDeleteUser, useUpdateUser, useUploadAvatar, useUser } from "@/lib/api/user";
 import { useAuth } from "@/lib/auth/auth-context";
 import { isGoogleConfigured, useGoogleSignIn } from "@/lib/auth/google";
+import { monthOf } from "@/lib/group-settings";
+import { notificationsLabel } from "@/lib/profile";
 import { usePushPermission } from "@/lib/push/hooks";
-import { enablePush } from "@/lib/push/push";
+import { toastError, toastSuccess } from "@/lib/toast";
+import { usePullToRefresh } from "@/lib/use-pull-to-refresh";
 
 export function UserSettingsScreen() {
-  const { data: user, isPending, isError, error, isRefetching, refetch } = useUser();
-  const updateUser = useUpdateUser();
+  const { data: user, error, isLoadingError, isPending, isRefetching, refetch } = useUser();
+  const pull = usePullToRefresh(refetch);
+
+  return (
+    <Screen {...pull}>
+      {isPending ? (
+        <ProfileSkeleton />
+      ) : isLoadingError ? (
+        <ErrorCard
+          title="Couldn’t load your profile"
+          error={error}
+          onRetry={refetch}
+          isRetrying={isRefetching}
+        />
+      ) : (
+        <Profile user={user!} />
+      )}
+    </Screen>
+  );
+}
+
+function Profile({ user }: { user: UserDTO }) {
+  const router = useRouter();
+  const { signOut } = useAuth();
+  const logOut = useLogOut();
   const deleteUser = useDeleteUser();
-  const { deviceId, linkGoogle, signOut } = useAuth();
+  const push = usePushPermission();
 
-  const { granted: pushGranted, canAskAgain: pushCanAskAgain, refresh: refreshPush } =
-    usePushPermission();
-  const [pushBusy, setPushBusy] = useState(false);
-  const [isLinkingGoogle, setIsLinkingGoogle] = useState(false);
-  const [linkGoogleError, setLinkGoogleError] = useState<string | null>(null);
-
-  // What the user has opted into (defaults on). Used only to decide whether to
-  // surface the "Allow notifications" prompt below.
-  const wantsQuestionNew = user?.notificationPrefs?.questionNew ?? true;
-  const wantsJukeboxNew = user?.notificationPrefs?.jukeboxNew ?? true;
-  const wantsRallyNew = user?.notificationPrefs?.rallyNew ?? true;
-  const wantsChatMessage = user?.notificationPrefs?.chatMessage ?? true;
-  const wantsAny =
-    wantsQuestionNew || wantsJukeboxNew || wantsRallyNew || wantsChatMessage;
-
-  // OS permission gates *delivery*, so show the toggles as off until it's
-  // granted — an "on" switch that delivers nothing is misleading. Flipping one
-  // on while ungranted still chases OS permission (see togglePrefs).
-  const questionNew = pushGranted && wantsQuestionNew;
-  const jukeboxNew = pushGranted && wantsJukeboxNew;
-  const rallyNew = pushGranted && wantsRallyNew;
-  const chatMessage = pushGranted && wantsChatMessage;
-  const anyPushOn = questionNew || jukeboxNew || rallyNew || chatMessage;
-
-  // OS permission only gates *delivery* — it can be granted from here but never
-  // revoked (iOS routes that to Settings). Best-effort: simulators and builds
-  // without the push entitlement can't register, which is fine — the prefs still
-  // apply once a real build is installed.
-  const ensureDelivery = async () => {
-    setPushBusy(true);
-    try {
-      await enablePush();
-    } catch (e) {
-      console.warn("[push] enable failed", e);
-    } finally {
-      setPushBusy(false);
-      void refreshPush();
-    }
-  };
-
-  // The toggles are in-app prefs, so flip immediately; only chase OS permission
-  // (in the background) when switching something on without it.
-  const togglePrefs = (prefs: Partial<NotificationPrefs>) => {
-    updateUser.mutate({ notificationPrefs: prefs });
-    if (!pushGranted && Object.values(prefs).some(Boolean)) void ensureDelivery();
-  };
-
-  const runGoogleLink = async (getIdToken: () => Promise<string | null>) => {
-    setLinkGoogleError(null);
-    setIsLinkingGoogle(true);
-    try {
-      const idToken = await getIdToken();
-      if (idToken) await linkGoogle(idToken);
-    } catch (e) {
-      setLinkGoogleError(getErrorMessage(e));
-    } finally {
-      setIsLinkingGoogle(false);
-    }
-  };
-
-  const confirmDeleteAccount = () =>
+  const askDelete = () =>
     Alert.alert(
-      "Delete account",
-      "This permanently deletes your account and removes you from your groups. This cannot be undone.",
+      "Delete your account?",
+      "You’ll be removed from all your groups. This can’t be undone.",
       [
         { text: "Cancel", style: "cancel" },
         {
           text: "Delete",
           style: "destructive",
+          // Not `mutate` with a callback: that one is dropped if you leave the page meanwhile.
           onPress: () =>
-            deleteUser.mutate(undefined, {
-              onSuccess: () => void signOut(),
-            }),
+            void deleteUser.mutateAsync().then(
+              () => signOut().then(() => toastSuccess("Your account is deleted")),
+              () => {} // The message about it is shown for every action.
+            ),
         },
-      ],
+      ]
     );
-
-  const confirmLogOut = () => {
-    if (!deviceId) {
-      void signOut();
-      return;
-    }
-
-    Alert.alert(
-      "Log out?",
-      "Your Device ID is the only way back into this account. Make sure you have copied or noted it before logging out.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Log out",
-          style: "destructive",
-          onPress: () => void signOut(),
-        },
-      ],
-    );
-  };
 
   return (
-    <Screen onRefresh={refetch} refreshing={isRefetching}>
-      {isPending ? (
-        <SettingsSkeleton />
-      ) : isError ? (
-        <ErrorCard
-          title="Could not load settings"
-          error={error}
-          onRetry={refetch}
-          isRetrying={isRefetching}
+    <>
+      <NameCard user={user} />
+      {user.googleConnected ? null : <OnlyHereCard />}
+
+      <RowGroup>
+        <Row
+          label="Notifications"
+          value={push.state ? notificationsLabel(user.notificationPrefs, push.state === "on") : undefined}
+          arrow
+          onPress={() => router.push("/settings/notifications")}
         />
-      ) : user ? (
-        <View className="flex-1 justify-between gap-8">
-          <View className="gap-6">
-            <SettingsGroup title="Profile">
-              <AvatarField user={user} />
-              <SettingsRow label="Name">
-                <Text className="text-muted-foreground">{user.username}</Text>
-              </SettingsRow>
-              <SettingsRow label="Joined">
-                <Text className="text-muted-foreground">
-                  {new Date(user.createdAt).toLocaleDateString()}
-                </Text>
-              </SettingsRow>
-              {deviceId ? (
-                <SettingsRow label="Device ID">
-                  <DeviceIdValue deviceId={deviceId} />
-                </SettingsRow>
-              ) : null}
-            </SettingsGroup>
+        {user.googleConnected ? <Row label="Google" value="Connected" /> : null}
+      </RowGroup>
 
-            <SettingsGroup title="Connections">
-              <SettingsRow
-                label="Google"
-                description={user.googleConnected ? "Connected" : "Sign in across devices"}
-              >
-                {user.googleConnected ? (
-                  <Icon as={Check} className="size-5 text-success" />
-                ) : isGoogleConfigured ? (
-                  <GoogleLinkButton
-                    isBusy={isLinkingGoogle}
-                    onIdToken={(getIdToken) => void runGoogleLink(getIdToken)}
-                  />
-                ) : (
-                  <Text className="text-xs text-muted-foreground">Unavailable</Text>
-                )}
-              </SettingsRow>
-            </SettingsGroup>
-            {linkGoogleError ? (
-              <Text className="px-1 text-sm text-destructive">{linkGoogleError}</Text>
-            ) : null}
+      <RowGroup>
+        <Row label="Show the intro again" arrow onPress={() => router.push("/welcome")} />
+        <Row label="Help" arrow onPress={() => router.push("/help")} />
+        <Row label="Report a problem" arrow onPress={() => void reportProblem()} />
+      </RowGroup>
 
-            <SettingsGroup title="Push Notification Preferences">
-              <SettingsRow label="Notifications">
-                <Switch
-                  label="Notifications"
-                  value={anyPushOn}
-                  disabled={pushBusy}
-                  onValueChange={(value) =>
-                    togglePrefs({
-                      questionNew: value,
-                      jukeboxNew: value,
-                      rallyNew: value,
-                      chatMessage: value,
-                    })
-                  }
-                />
-              </SettingsRow>
-              <SettingsRow label="New questions" className="pl-8">
-                <Switch
-                  label="New questions"
-                  value={questionNew}
-                  disabled={pushBusy}
-                  onValueChange={(value) => togglePrefs({ questionNew: value })}
-                />
-              </SettingsRow>
-              <SettingsRow label="New jukebox" className="pl-8">
-                <Switch
-                  label="New jukebox"
-                  value={jukeboxNew}
-                  disabled={pushBusy}
-                  onValueChange={(value) => togglePrefs({ jukeboxNew: value })}
-                />
-              </SettingsRow>
-              <SettingsRow label="New rallies" className="pl-8">
-                <Switch
-                  label="New rallies"
-                  value={rallyNew}
-                  disabled={pushBusy}
-                  onValueChange={(value) => togglePrefs({ rallyNew: value })}
-                />
-              </SettingsRow>
-              <SettingsRow label="Chat messages" className="pl-8">
-                <Switch
-                  label="Chat messages"
-                  value={chatMessage}
-                  disabled={pushBusy}
-                  onValueChange={(value) => togglePrefs({ chatMessage: value })}
-                />
-              </SettingsRow>
-              {wantsAny && !pushGranted ? (
-                <SettingsRow
-                  label={pushCanAskAgain ? "Allow notifications" : "Turned off in iOS Settings"}
-                  description={
-                    pushCanAskAgain
-                      ? "Notifications are paused until you allow them."
-                      : "Turn on notifications for HoseJ in Settings to receive these."
-                  }
-                >
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={pushBusy}
-                    onPress={() =>
-                      pushCanAskAgain ? void ensureDelivery() : void Linking.openSettings()
-                    }
-                  >
-                    <Text>{pushCanAskAgain ? "Allow" : "Open Settings"}</Text>
-                  </Button>
-                </SettingsRow>
-              ) : null}
-              <SettingsRow label="Notification Language">
-                <Segmented
-                  options={NOTIFICATION_LANGUAGES.map((lang) => ({
-                    label: lang.toUpperCase(),
-                    value: lang,
-                  }))}
-                  value={user.notificationLanguage}
-                  onChange={(value) => updateUser.mutate({ notificationLanguage: value })}
-                />
-              </SettingsRow>
-              <SettingsRow label="Notification Style">
-                <Segmented
-                  options={NOTIFICATION_STYLES.map((style) => ({ label: style, value: style }))}
-                  value={user.notificationStyle}
-                  onChange={(value) => updateUser.mutate({ notificationStyle: value })}
-                />
-              </SettingsRow>
-            </SettingsGroup>
+      <RowGroup>
+        <Row label="Log out" onPress={logOut} />
+        <Row
+          label={deleteUser.isPending ? "Deleting your account" : "Delete account"}
+          destructive
+          onPress={deleteUser.isPending ? undefined : askDelete}
+        />
+      </RowGroup>
 
-          </View>
-
-          <View className="gap-3">
-            <ReportBugButton variant="outline" />
-            <Button
-              variant="destructive"
-              onPress={confirmDeleteAccount}
-              disabled={deleteUser.isPending}
-            >
-              <Icon as={Trash2} className="size-4" />
-              <Text>{deleteUser.isPending ? "Deleting…" : "Delete account"}</Text>
-            </Button>
-            <Button variant="destructive" onPress={confirmLogOut}>
-              <Text>Log out</Text>
-            </Button>
-          </View>
-        </View>
-      ) : null}
-    </Screen>
+      <View className="flex-row justify-center gap-3">
+        <Button variant="link" size="sm" onPress={() => void openLegalPage("/terms")}>
+          <Text className="font-normal text-subtle-foreground">Terms</Text>
+        </Button>
+        <Button variant="link" size="sm" onPress={() => void openLegalPage("/privacy")}>
+          <Text className="font-normal text-subtle-foreground">Privacy</Text>
+        </Button>
+      </View>
+    </>
   );
 }
 
-function AvatarField({ user }: { user: UserDTO }) {
+function NameCard({ user }: { user: UserDTO }) {
   const uploadAvatar = useUploadAvatar();
-  const updateUser = useUpdateUser();
-  const busy = uploadAvatar.isPending || updateUser.isPending;
-
-  return (
-    <View className="items-center py-5">
-      <AvatarPicker
-        id={user._id}
-        name={user.username}
-        imageUri={user.avatarUrl}
-        busy={busy}
-        alt={`${user.username}'s profile photo`}
-        onPick={(asset) => uploadAvatar.mutate(asset)}
-        onRemove={() => updateUser.mutate({ avatar: null })}
-      />
-    </View>
-  );
-}
-
-function DeviceIdValue({ deviceId }: { deviceId: string }) {
-  const [copied, setCopied] = useState(false);
-
-  const onCopy = async () => {
-    await Clipboard.setStringAsync(deviceId);
-    setCopied(true);
-    Toast.show({ type: "success", text1: "Device ID copied" });
-    setTimeout(() => setCopied(false), 1500);
+  const removeAvatar = useUpdateUser();
+  const isSaving = uploadAvatar.isPending || removeAvatar.isPending;
+  const photoMenu = {
+    label: "Change photo",
+    disabled: isSaving,
+    onPick: uploadAvatar.mutate,
+    onRemove: user.avatarUrl ? () => removeAvatar.mutate({ avatar: null }) : undefined,
   };
 
   return (
-    <View className="flex-row items-center gap-1">
-      <Text numberOfLines={1} className="max-w-[150px] text-muted-foreground">
-        {deviceId}
-      </Text>
-      <Button variant="ghost" size="icon" className="size-8" onPress={onCopy}>
-        <Icon as={copied ? Check : Copy} className="size-4" />
-      </Button>
-    </View>
+    <Card className="pl-6 pt-6">
+      <View className="flex-row items-start justify-between gap-3">
+        <View className="flex-1">
+          {user.username.length > 9 ? (
+            <Text variant="title" numberOfLines={2}>
+              {user.username}
+            </Text>
+          ) : (
+            <Text variant="headline" numberOfLines={1} adjustsFontSizeToFit>
+              {user.username}
+            </Text>
+          )}
+          <Text className="mt-1 text-muted-foreground">Here since {monthOf(user.createdAt)}</Text>
+        </View>
+        <AvatarMenu {...photoMenu}>
+          <UserAvatar
+            id={user._id}
+            name={user.username}
+            avatarUrl={user.avatarUrl}
+            size={88}
+          />
+          {isSaving ? (
+            <View className="absolute inset-0 items-center justify-center rounded-full bg-black/40">
+              <ActivityIndicator color="#fff" />
+            </View>
+          ) : null}
+        </AvatarMenu>
+      </View>
+      <AvatarMenu {...photoMenu} className="mt-3 self-start">
+        <View className="min-h-11 justify-center rounded-full bg-control px-5 py-2">
+          <Text className="font-semibold">Change photo</Text>
+        </View>
+      </AvatarMenu>
+    </Card>
   );
 }
 
-function GoogleLinkButton({
-  isBusy,
-  onIdToken,
-}: {
-  isBusy: boolean;
-  onIdToken: (getIdToken: () => Promise<string | null>) => void;
-}) {
+/** For accounts without Google: the ID on this phone is the only way back in. */
+function OnlyHereCard() {
+  const { deviceId, linkGoogle } = useAuth();
   const { promptForIdToken, ready } = useGoogleSignIn();
+  const [isConnecting, setIsConnecting] = useState(false);
+
+  const connect = async () => {
+    setIsConnecting(true);
+    try {
+      const idToken = await promptForIdToken();
+      if (idToken) {
+        await linkGoogle(idToken);
+        toastSuccess("Google is connected");
+      }
+    } catch (error) {
+      toastError("Couldn’t connect Google", getErrorMessage(error));
+    } finally {
+      setIsConnecting(false);
+    }
+  };
 
   return (
-    <Button
-      variant="secondary"
-      size="sm"
-      disabled={!ready || isBusy}
-      onPress={() => onIdToken(promptForIdToken)}
-    >
-      <Text>{isBusy ? "Connecting…" : "Connect"}</Text>
-    </Button>
+    <Card tone="active" className="pt-[22px]">
+      <Text variant="question" className="px-1">
+        Your account is only on this phone
+      </Text>
+      <Text className="mb-[18px] mt-2 px-1 text-muted-foreground">
+        Connect Google or save your ID, so you can get back in on a new one.
+      </Text>
+      <View className="flex-row flex-wrap gap-2">
+        {isGoogleConfigured ? (
+          <Button
+            size="lg"
+            className="grow-[3] px-4"
+            disabled={!ready || isConnecting}
+            onPress={() => void connect()}
+          >
+            <Text>{isConnecting ? "Connecting" : "Connect Google"}</Text>
+          </Button>
+        ) : null}
+        {deviceId ? (
+          <Button
+            size="lg"
+            variant="secondary"
+            className="grow-[2] px-4"
+            onPress={() => void copyId(deviceId)}
+          >
+            <Text>Copy ID</Text>
+          </Button>
+        ) : null}
+      </View>
+    </Card>
   );
 }
 
-function SettingsSkeleton() {
+function ProfileSkeleton() {
   return (
-    <View className="gap-6">
-      <Skeleton className="h-44 w-full rounded-2xl" />
-      <Skeleton className="h-56 w-full rounded-2xl" />
-      <Skeleton className="h-20 w-full rounded-2xl" />
+    <View className="gap-2.5" accessible accessibilityLabel="Loading">
+      <Card className="flex-row justify-between pl-6 pt-6">
+        <View>
+          <Skeleton className="mt-1.5 h-9 w-[140px]" />
+          <Skeleton className="mt-3 h-4 w-[180px]" />
+          <Skeleton className="mt-4 h-11 w-[150px] rounded-full" />
+        </View>
+        <Skeleton className="size-[88px] rounded-full" />
+      </Card>
+      <Skeleton className="h-[109px] rounded-[28px]" />
+      <Skeleton className="h-[164px] rounded-[28px]" />
+      <Skeleton className="h-[109px] rounded-[28px]" />
     </View>
   );
 }

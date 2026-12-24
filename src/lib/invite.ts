@@ -14,3 +14,8 @@ export function joinErrorText(status: number | undefined, message: string): stri
   if (status && status >= 400 && status < 500) return message;
   return "Check your connection and try again.";
 }
+
+/** Under the group's name on an invite. */
+export function alreadyInText(memberCount: number): string {
+  return memberCount === 1 ? "1 person is already in" : `${memberCount} people are already in`;
+}
