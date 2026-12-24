@@ -91,6 +91,14 @@ export function SheetSection({ title, children }: { title: string; children: Rea
   );
 }
 
+export function ReadOnlyNote({ adminName }: { adminName?: string }) {
+  return (
+    <Text variant="secondary" className="text-muted-foreground">
+      Only {adminName ?? "the admin"} can change this.
+    </Text>
+  );
+}
+
 /** Below the settings: the button, or why there is none. */
 export function SheetFooter({
   canEdit,
@@ -102,13 +110,7 @@ export function SheetFooter({
   problem?: string | null;
   onSave: () => void;
 }) {
-  if (!canEdit) {
-    return (
-      <Text variant="secondary" className="text-muted-foreground">
-        Only {adminName ?? "the admin"} can change this.
-      </Text>
-    );
-  }
+  if (!canEdit) return <ReadOnlyNote adminName={adminName} />;
 
   return (
     <View className="gap-2">

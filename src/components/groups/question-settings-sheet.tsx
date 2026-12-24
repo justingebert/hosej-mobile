@@ -1,7 +1,7 @@
 import { useImperativeHandle, useRef } from "react";
 import { Alert, ScrollView, View } from "react-native";
 import {
-  SheetFooter,
+  ReadOnlyNote,
   SheetHeader,
   SheetSection,
   type SettingsSheetProps,
@@ -21,7 +21,13 @@ export function QuestionSettingsSheet({
   adminName,
 }: SettingsSheetProps & { groupId: string }) {
   const sheet = useRef<SheetHandle>(null);
-  useImperativeHandle(ref, () => ({ present: () => sheet.current?.present() }));
+  const addPack = useAddQuestionPack(groupId);
+  useImperativeHandle(ref, () => ({
+    present: () => {
+      addPack.reset();
+      sheet.current?.present();
+    },
+  }));
 
   return (
     <Sheet ref={sheet} fullHeight>
@@ -29,17 +35,35 @@ export function QuestionSettingsSheet({
       <SheetHeader title="Questions" action="Close" onPress={() => sheet.current?.dismiss()} />
       <ScrollView className="flex-1" contentContainerClassName="pb-2">
         <SheetSection title="Packs">
-          <Packs groupId={groupId} canEdit={canEdit} />
+          <Packs groupId={groupId} canEdit={canEdit} addPack={addPack} />
         </SheetSection>
       </ScrollView>
-      {canEdit ? null : <SheetFooter canEdit={false} adminName={adminName} onSave={() => {}} />}
+      {/* The usual message at the top of the page would be behind the sheet. */}
+      {addPack.isError ? (
+        <Text accessibilityLiveRegion="polite" className="text-destructive">
+          Couldn’t add the pack. Try again.
+        </Text>
+      ) : canEdit ? (
+        <Text variant="secondary" className="text-muted-foreground">
+          Once a pack is added, it stays.
+        </Text>
+      ) : (
+        <ReadOnlyNote adminName={adminName} />
+      )}
     </Sheet>
   );
 }
 
-function Packs({ groupId, canEdit }: { groupId: string; canEdit: boolean }) {
+function Packs({
+  groupId,
+  canEdit,
+  addPack,
+}: {
+  groupId: string;
+  canEdit: boolean;
+  addPack: ReturnType<typeof useAddQuestionPack>;
+}) {
   const { data: packs, isPending, isLoadingError, refetch } = useGroupPacks(groupId);
-  const addPack = useAddQuestionPack(groupId);
 
   const confirmAdd = ({ packId, name, questionCount }: GroupQuestionPackDTO) =>
     Alert.alert(
@@ -81,41 +105,29 @@ function Packs({ groupId, canEdit }: { groupId: string; canEdit: boolean }) {
   const sorted = [...packs].sort((a, b) => Number(a.added) - Number(b.added));
 
   return (
-    <>
-      <RowGroup>
-        {sorted.map((pack) => {
-          const adding = addPack.isPending && addPack.variables === pack.packId;
-          return (
-            <Row
-              key={pack.packId}
-              label={pack.name}
-              description={`${pack.questionCount} questions`}
-              value={pack.added ? "Added" : undefined}
-              className="min-h-[62px]"
-            >
-              {canEdit && !pack.added ? (
-                <Button
-                  accessibilityLabel={`Add ${pack.name}`}
-                  disabled={addPack.isPending}
-                  onPress={() => confirmAdd(pack)}
-                >
-                  <Text>{adding ? "Adding" : "Add"}</Text>
-                </Button>
-              ) : null}
-            </Row>
-          );
-        })}
-      </RowGroup>
-      {/* The usual message at the top would be behind the sheet. */}
-      {addPack.isError ? (
-        <Text accessibilityLiveRegion="polite" className="text-destructive">
-          Couldn’t add the pack. Try again.
-        </Text>
-      ) : canEdit ? (
-        <Text variant="secondary" className="text-muted-foreground">
-          Once a pack is added, it stays.
-        </Text>
-      ) : null}
-    </>
+    <RowGroup>
+      {sorted.map((pack) => {
+        const adding = addPack.isPending && addPack.variables === pack.packId;
+        return (
+          <Row
+            key={pack.packId}
+            label={pack.name}
+            description={`${pack.questionCount} questions`}
+            value={pack.added ? "Added" : undefined}
+            className="min-h-[62px]"
+          >
+            {canEdit && !pack.added ? (
+              <Button
+                accessibilityLabel={`Add ${pack.name}`}
+                disabled={addPack.isPending}
+                onPress={() => confirmAdd(pack)}
+              >
+                <Text>{adding ? "Adding" : "Add"}</Text>
+              </Button>
+            ) : null}
+          </Row>
+        );
+      })}
+    </RowGroup>
   );
 }
