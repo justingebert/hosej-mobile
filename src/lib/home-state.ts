@@ -90,7 +90,7 @@ export function questionCard(
   };
 }
 
-/** "Nina", "Nina and Finn", "Nina, Finn and Jan", "Nina, Finn and 4 others". */
+/** "A", "A and B", "A, B and C", "A, B and 4 others". */
 function listNames(names: string[]): string {
   if (names.length > 3) return `${names[0]}, ${names[1]} and ${names.length - 2} others`;
   if (names.length === 1) return names[0];

@@ -10,6 +10,7 @@ export function SongRatingSlider({
 }) {
   return (
     <Slider
+      label="Rating"
       value={value}
       min={MIN_SONG_RATING}
       max={MAX_SONG_RATING}

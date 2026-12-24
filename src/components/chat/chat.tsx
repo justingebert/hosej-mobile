@@ -106,7 +106,7 @@ function Message({
   last: boolean;
 }) {
   const reportContent = useReportAction();
-  const author = message.user;
+  const author = message.user?.deletedAt ? null : message.user;
   const name = author?.username ?? "Deleted user";
 
   if (mine) {
@@ -214,8 +214,11 @@ export function ChatComposer({
     setText("");
     onShowLatest();
     // Restore the draft if the send fails (the mutation also rolls back its
-    // optimistic message + toasts) so the user doesn't have to retype.
-    addMessage.mutate(message, { onError: () => setText(message) });
+    // optimistic message + toasts) so the user doesn't have to retype. It goes
+    // in front of what they have typed since.
+    addMessage.mutate(message, {
+      onError: () => setText((now) => (now ? `${message}\n${now}` : message)),
+    });
   };
 
   return (

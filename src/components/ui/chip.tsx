@@ -10,12 +10,15 @@ export function Chip({
   label,
   selected = false,
   removable = false,
+  size = "default",
   left,
   onPress,
 }: {
   label: string;
   selected?: boolean;
   removable?: boolean;
+  /** Small when several have to fit in one line. */
+  size?: "default" | "small";
   /** A face (size 34) in front of the label. */
   left?: ReactNode;
   onPress: () => void;
@@ -28,14 +31,15 @@ export function Chip({
         accessibilityState={removable ? undefined : { selected }}
         onPress={onPress}
         className={cn(
-          "min-h-11 max-w-full flex-row items-center gap-2 rounded-full px-[18px]",
+          "min-h-11 max-w-full flex-row items-center gap-2 rounded-full",
+          size === "small" ? "px-3" : "px-[18px]",
           selected ? "bg-primary" : "bg-card active:bg-control",
           left != null && "pl-[5px]",
           removable && "pr-3"
         )}
       >
         {left}
-        <Text className="shrink font-semibold" numberOfLines={1}>
+        <Text className={cn("shrink font-semibold", size === "small" && "text-[15px]")} numberOfLines={1}>
           {label}
         </Text>
         {removable ? <Icon as={X} size={16} strokeWidth={2.4} /> : null}

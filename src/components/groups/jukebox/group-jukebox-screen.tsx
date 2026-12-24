@@ -83,6 +83,7 @@ export function GroupJukeboxScreen() {
 
       {composerChatId ? (
         <ChatComposer
+          key={composerChatId}
           groupId={groupId}
           chatId={composerChatId}
           onShowLatest={scrollChatToEnd}

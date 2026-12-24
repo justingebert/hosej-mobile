@@ -1,9 +1,15 @@
 import { Slider as NativeSlider } from "@expo/ui";
 import { useCSSVariable } from "uniwind";
 import { NativeHost } from "./native-host";
+import { nativeLabel } from "./native-label";
 
 /** The system's slider, in the app's own colour. */
-export function Slider(props: {
+export function Slider({
+  label,
+  ...props
+}: {
+  /** Read out only. */
+  label: string;
   value: number;
   onValueChange: (value: number) => void;
   min: number;
@@ -13,7 +19,7 @@ export function Slider(props: {
 
   return (
     <NativeHost matchContents={{ vertical: true }} seedColor={primary}>
-      <NativeSlider {...props} />
+      <NativeSlider {...props} modifiers={nativeLabel(label)} />
     </NativeHost>
   );
 }

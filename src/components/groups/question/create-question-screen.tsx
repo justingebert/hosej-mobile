@@ -307,7 +307,7 @@ export function CreateQuestionScreen() {
                 <Icon as={ListChecks} className="size-5 text-foreground" />
                 <Text className="font-semibold text-foreground">Allow multiple answers</Text>
               </View>
-              <Switch value={multiSelect} onValueChange={setMultiSelect} />
+              <Switch label="More than one answer" value={multiSelect} onValueChange={setMultiSelect} />
             </View>
           ) : null}
 
