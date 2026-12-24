@@ -57,7 +57,7 @@ export function GroupJukeboxScreen() {
   const [openSong, setOpenSong] = useState<RatedSong | null>(null);
 
   const showLatest = useCallback(() => {
-    // Let the new message lay out before scrolling to it.
+    // Let the page get shorter above the keyboard before scrolling.
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
   }, []);
 
@@ -133,7 +133,7 @@ export function GroupJukeboxScreen() {
 
         {chat ? (
           <View className="mt-3.5">
-            <ChatMessages key={chat} groupId={groupId} chatId={chat} />
+            <ChatMessages key={chat} groupId={groupId} chatId={chat} onShowLatest={showLatest} />
           </View>
         ) : null}
       </Screen>

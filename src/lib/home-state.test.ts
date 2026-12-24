@@ -152,6 +152,12 @@ test("the winner is bold until the Rally was opened", () => {
   assert.deepEqual(line(done, "2026-01-03T00:00:00.000Z"), { text: "See who won", todo: false });
 });
 
+test("a Rally without photos has no winner, finished or not", () => {
+  const none = { text: "No photos came in", todo: false };
+  assert.deepEqual(line([rally("voting")]), none);
+  assert.deepEqual(line([rally("results")]), none);
+});
+
 test("nothing to vote for when the only photo is your own", () => {
   assert.deepEqual(line([rally("voting", photo("me"))]), {
     text: "Your photo is in",

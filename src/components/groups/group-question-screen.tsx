@@ -57,7 +57,7 @@ export function GroupQuestionScreen() {
   if (question && question._id !== selectedId) setSelectedId(question._id);
 
   const showLatest = useCallback(() => {
-    // Let the new message lay out before scrolling to it.
+    // Let the page get shorter above the keyboard before scrolling.
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
   }, []);
 
@@ -158,7 +158,14 @@ export function GroupQuestionScreen() {
           <>
             <QuestionResults question={question} animate={sentId === id} onReload={refresh} />
             <QuestionRating question={question} />
-            {question.chat ? <ChatMessages groupId={groupId} chatId={question.chat} /> : null}
+            {question.chat ? (
+              <ChatMessages
+                key={question.chat}
+                groupId={groupId}
+                chatId={question.chat}
+                onShowLatest={showLatest}
+              />
+            ) : null}
           </>
         ) : (
           <QuestionVoting

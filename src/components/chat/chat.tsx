@@ -22,7 +22,16 @@ import { cn } from "@/lib/utils";
 
 // Inline, read-only message list. Feature-agnostic: questions, rallies and the
 // jukebox all mount it with their own entity's chat id.
-export function ChatMessages({ groupId, chatId }: { groupId: string; chatId: string }) {
+export function ChatMessages({
+  groupId,
+  chatId,
+  onShowLatest,
+}: {
+  groupId: string;
+  chatId: string;
+  /** Scroll to the end: your new message is there. */
+  onShowLatest?: () => void;
+}) {
   const { user } = useAuth();
   const { data, isPending, isLoadingError, refetch } = useChat(groupId, chatId);
   // Messages only carry a name, the photos come from the group. Without them
@@ -47,6 +56,14 @@ export function ChatMessages({ groupId, chatId }: { groupId: string; chatId: str
 
   const messages = data?.messages ?? [];
 
+  // Once it is laid out, or the page would only scroll to the message before.
+  const shown = useRef<number | null>(null);
+  const onLayout = () => {
+    const isNew = shown.current !== null && messages.length > shown.current;
+    shown.current = messages.length;
+    if (isNew && user && messages[messages.length - 1].user?._id === user.id) onShowLatest?.();
+  };
+
   return (
     <View className="gap-2.5">
       <Text variant="heading" className="text-[20px] font-semibold leading-[26px]">
@@ -60,9 +77,11 @@ export function ChatMessages({ groupId, chatId }: { groupId: string; chatId: str
           <Text>Couldn’t load the chat · Try again</Text>
         </Button>
       ) : messages.length === 0 ? (
-        <Text className="text-subtle-foreground">No messages yet</Text>
+        <Text className="text-subtle-foreground" onLayout={onLayout}>
+          No messages yet
+        </Text>
       ) : (
-        <View className="gap-2">
+        <View className="gap-2" onLayout={onLayout}>
           {messages.map((message, index) => {
             const author = message.user?._id;
             return (
@@ -188,7 +207,7 @@ export function ChatComposer({
 }: {
   groupId: string;
   chatId: string;
-  /** Scroll to the end: after sending, and when the keyboard has opened. */
+  /** Scroll to the end: the keyboard has opened. */
   onShowLatest: () => void;
 }) {
   const { user } = useAuth();
@@ -212,7 +231,6 @@ export function ChatComposer({
     if (!trimmed || addMessage.isPending) return;
     const message = trimmed;
     setText("");
-    onShowLatest();
     // Restore the draft if the send fails (the mutation also rolls back its
     // optimistic message + toasts) so the user doesn't have to retype. It goes
     // in front of what they have typed since.
