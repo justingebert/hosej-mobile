@@ -64,7 +64,7 @@ export function collecting(rally: Rally, now?: number): { count: string; line: s
   const left = deriveSubmissionWindow(rally, now);
   return {
     count: count === 0 ? "No photos yet" : `${plural(count, "photo")} ${count === 1 ? "is" : "are"} in`,
-    line: `${left ? `${left}. ` : ""}You’ll see them once voting starts.`,
+    line: `${left ? `${left}. ` : ""}You’ll see ${count > 1 ? "them" : "all photos"} once voting starts.`,
   };
 }
 

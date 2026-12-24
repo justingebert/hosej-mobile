@@ -81,11 +81,19 @@ test("days are rough, and it never counts down", () => {
 });
 
 test("how many photos are in", () => {
-  const line = "About 3 days left. You’ll see them once voting starts.";
   const words = (votes: Record<string, string[]>) => collecting(rally("submission", votes), now);
-  assert.deepEqual(words({}), { count: "No photos yet", line });
-  assert.deepEqual(words({ Ada: [] }), { count: "1 photo is in", line });
-  assert.deepEqual(words({ Ada: [], Bo: [] }), { count: "2 photos are in", line });
+  assert.deepEqual(words({}), {
+    count: "No photos yet",
+    line: "About 3 days left. You’ll see all photos once voting starts.",
+  });
+  assert.deepEqual(words({ Ada: [] }), {
+    count: "1 photo is in",
+    line: "About 3 days left. You’ll see all photos once voting starts.",
+  });
+  assert.deepEqual(words({ Ada: [], Bo: [] }), {
+    count: "2 photos are in",
+    line: "About 3 days left. You’ll see them once voting starts.",
+  });
 });
 
 test("your photo is in", () => {

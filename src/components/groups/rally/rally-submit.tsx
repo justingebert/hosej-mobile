@@ -114,7 +114,7 @@ export function RallySent({ rally }: { rally: RallyDTO }) {
   return (
     <Card className="grow">
       <Text variant="headline" className="px-1">
-        Your photo is in
+        {"Your photo\nis in"}
       </Text>
       <Text className="mb-5 mt-2 px-1 text-muted-foreground">{sentLine(rally)}</Text>
       {isPending ? (
