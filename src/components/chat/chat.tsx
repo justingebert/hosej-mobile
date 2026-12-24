@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 // jukebox all mount it with their own entity's chat id.
 export function ChatMessages({ groupId, chatId }: { groupId: string; chatId: string }) {
   const { user } = useAuth();
-  const { data, isPending, isError, refetch } = useChat(groupId, chatId);
+  const { data, isPending, isLoadingError, refetch } = useChat(groupId, chatId);
   // Messages only carry a name, the photos come from the group. Without them
   // the faces are initials.
   const { data: group } = useGroup(groupId);
@@ -55,7 +55,7 @@ export function ChatMessages({ groupId, chatId }: { groupId: string; chatId: str
 
       {isPending ? (
         <ChatMessagesSkeleton />
-      ) : isError ? (
+      ) : isLoadingError ? (
         <Button variant="link" size="sm" onPress={() => refetch()} className="self-start px-0">
           <Text>Couldn’t load the chat · Try again</Text>
         </Button>

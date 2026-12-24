@@ -50,7 +50,7 @@ export function GroupHistoryScreen() {
   const {
     data,
     error,
-    isError,
+    isLoadingError,
     isPending,
     isRefetching,
     isFetchingNextPage,
@@ -158,7 +158,7 @@ export function GroupHistoryScreen() {
 
       {isPending ? (
         <HistorySkeleton />
-      ) : isError ? (
+      ) : isLoadingError ? (
         <View className="px-5">
           <ErrorCard
             title="Couldn’t load your history"
