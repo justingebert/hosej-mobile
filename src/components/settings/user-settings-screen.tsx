@@ -55,7 +55,7 @@ function Profile({ user }: { user: UserDTO }) {
   const askDelete = () =>
     Alert.alert(
       "Delete your account?",
-      "You’ll be removed from all your groups. This can’t be undone.",
+      "You’ll be removed from your groups. Groups with only you in them are deleted. This can’t be undone.",
       [
         { text: "Cancel", style: "cancel" },
         {
