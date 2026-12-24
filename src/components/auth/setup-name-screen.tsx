@@ -60,8 +60,6 @@ export function SetupNameScreen() {
     return null;
   }
 
-  const initial = (username || "?").slice(0, 1).toUpperCase();
-
   return (
     <Screen avoidKeyboard contentContainerClassName="grow justify-center gap-8 p-6">
       <View className="items-center gap-2">
@@ -71,9 +69,10 @@ export function SetupNameScreen() {
       </View>
 
       <AvatarPicker
-        className="size-28"
+        id={user?.id ?? null}
+        name={username}
         imageUri={avatar?.uri}
-        initial={initial}
+        size={112}
         busy={saving}
         onPick={setAvatar}
         onRemove={() => setAvatar(null)}

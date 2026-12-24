@@ -72,6 +72,7 @@ export function RootNavigator() {
             options={{
               ...headerOptions,
               title: "",
+              headerBackVisible: false,
               headerRight: () => <ProfileButton />,
               // iOS: the face itself, without the glass around other header buttons.
               unstable_headerRightItems: () => [

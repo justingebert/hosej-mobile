@@ -122,7 +122,7 @@ function StatCard({
   onPress?: () => void;
 }) {
   const card = (
-    <Card className="flex-1 gap-0 py-3">
+    <Card className="flex-1 gap-0 px-0 py-3">
       <CardContent className="items-center gap-1 px-2">
         {icon ? <Icon as={icon} className="size-4 text-muted-foreground" /> : null}
         <Text className="text-2xl font-bold">{value}</Text>

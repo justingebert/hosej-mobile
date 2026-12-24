@@ -1,10 +1,9 @@
 import { ActivityIndicator, View } from "react-native";
 import type { ImagePickerOptions } from "expo-image-picker";
 import { Pencil } from "lucide-react-native";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { PhotoMenu } from "@/components/ui/photo-menu";
-import { Text } from "@/components/ui/text";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import type { PickedImage } from "@/lib/api/upload";
 
 // Square crop, modest quality — same shape the avatar upload has always used.
@@ -16,14 +15,14 @@ const PICKER_OPTIONS: ImagePickerOptions = {
 };
 
 type AvatarPickerProps = {
+  /** Whose photo: the same colour and initial as everywhere when there is none. */
+  id: string | null;
+  name: string;
   /** Image to show: a remote avatarUrl (settings) or a local staged uri (setup). */
   imageUri?: string | null;
-  /** Fallback letter shown when there's no image. */
-  initial: string;
   /** Disables the trigger and shows a spinner overlay (an in-flight upload). */
   busy?: boolean;
-  /** Overrides the avatar size, e.g. "size-28". */
-  className?: string;
+  size?: number;
   alt?: string;
   onPick: (asset: PickedImage) => void;
   onRemove: () => void;
@@ -34,10 +33,11 @@ type AvatarPickerProps = {
  * the parent decides what to do with the photo (upload now, or stage it).
  */
 export function AvatarPicker({
+  id,
+  name,
   imageUri,
-  initial,
   busy,
-  className = "size-20",
+  size = 88,
   alt = "Profile photo",
   onPick,
   onRemove,
@@ -51,12 +51,7 @@ export function AvatarPicker({
       disabled={busy}
       className="self-center"
     >
-      <Avatar alt={alt} className={className}>
-        {imageUri ? <AvatarImage source={{ uri: imageUri }} /> : null}
-        <AvatarFallback>
-          <Text className="text-2xl font-bold text-foreground">{initial}</Text>
-        </AvatarFallback>
-      </Avatar>
+      <UserAvatar id={id} name={name} avatarUrl={imageUri ?? undefined} size={size} />
       {busy ? (
         <View className="absolute inset-0 items-center justify-center rounded-full bg-black/40">
           <ActivityIndicator color="#fff" />

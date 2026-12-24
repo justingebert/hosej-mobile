@@ -291,13 +291,13 @@ function AvatarField({ user }: { user: UserDTO }) {
   const uploadAvatar = useUploadAvatar();
   const updateUser = useUpdateUser();
   const busy = uploadAvatar.isPending || updateUser.isPending;
-  const initial = (user.username || "?").slice(0, 1).toUpperCase();
 
   return (
     <View className="items-center py-5">
       <AvatarPicker
+        id={user._id}
+        name={user.username}
         imageUri={user.avatarUrl}
-        initial={initial}
         busy={busy}
         alt={`${user.username}'s profile photo`}
         onPick={(asset) => uploadAvatar.mutate(asset)}
