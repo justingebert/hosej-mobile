@@ -6,6 +6,7 @@ import { BottomBar } from "@/components/ui/bottom-bar";
 import { Button } from "@/components/ui/button";
 import { ErrorCard } from "@/components/ui/error-card";
 import { Icon } from "@/components/ui/icon";
+import { RowGroup } from "@/components/ui/row";
 import { Screen } from "@/components/ui/screen";
 import { Sheet, type SheetHandle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -97,40 +98,42 @@ function People({ group }: { group: GroupWithAdminDTO }) {
 
   return (
     <>
-      {peopleInOrder(group.members, myId).map((person) => {
-        const mine = person.user === myId;
-        const admin = person.user === group.admin;
-        const seen = lastSeen(person.lastOnline);
-        return (
-          <View key={person.user} className="min-h-[62px] flex-row items-center gap-3 py-2">
-            <UserAvatar
-              id={person.user}
-              name={person.name}
-              avatarUrl={person.avatarUrl}
-              size={42}
-            />
-            <View className="flex-1" accessible>
-              <Text className="font-semibold" numberOfLines={1}>
-                {person.name}
-              </Text>
-              <Text variant="secondary">
-                {mine ? (admin ? "You, admin" : "You") : admin ? `Admin, ${lower(seen)}` : seen}
-              </Text>
+      <RowGroup>
+        {peopleInOrder(group.members, myId).map((person) => {
+          const mine = person.user === myId;
+          const admin = person.user === group.admin;
+          const seen = lastSeen(person.lastOnline);
+          return (
+            <View key={person.user} className="min-h-[62px] flex-row items-center gap-3 px-5 py-2">
+              <UserAvatar
+                id={person.user}
+                name={person.name}
+                avatarUrl={person.avatarUrl}
+                size={42}
+              />
+              <View className="flex-1" accessible>
+                <Text className="font-semibold" numberOfLines={1}>
+                  {person.name}
+                </Text>
+                <Text variant="secondary">
+                  {mine ? (admin ? "You, admin" : "You") : admin ? `Admin, ${lower(seen)}` : seen}
+                </Text>
+              </View>
+              {mine ? null : (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="-mr-3"
+                  accessibilityLabel={`More for ${person.name}`}
+                  onPress={() => open(person)}
+                >
+                  <Icon as={Ellipsis} size={22} strokeWidth={2.4} />
+                </Button>
+              )}
             </View>
-            {mine ? null : (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="-mr-3"
-                accessibilityLabel={`More for ${person.name}`}
-                onPress={() => open(person)}
-              >
-                <Icon as={Ellipsis} size={22} strokeWidth={2.4} />
-              </Button>
-            )}
-          </View>
-        );
-      })}
+          );
+        })}
+      </RowGroup>
 
       <Sheet
         ref={sheet}
@@ -189,7 +192,7 @@ const lower = (text: string) => `${text[0].toLowerCase()}${text.slice(1)}`;
 
 function PeopleSkeleton() {
   return (
-    <View accessible accessibilityLabel="Loading">
+    <View accessible accessibilityLabel="Loading" className="rounded-[28px] bg-card px-5">
       {[0, 1, 2, 3, 4, 5].map((index) => (
         <View key={index} className="h-[62px] flex-row items-center gap-3">
           <Skeleton className="size-[42px] rounded-full" />

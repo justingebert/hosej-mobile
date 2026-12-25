@@ -3,7 +3,7 @@ import { TextInput, View, type TextInputInstance, type TextInputProps } from "re
 import { cn } from "@/lib/utils";
 
 /**
- * The round grey text field. Give it an `accessibilityLabel` when the
+ * The round text field: white on the page, grey on a card. Give it an `accessibilityLabel` when the
  * placeholder doesn't say what belongs in it.
  */
 export function Field({

@@ -5,6 +5,7 @@ import { AvatarStack } from "@/components/ui/avatar-stack";
 import { BottomBar } from "@/components/ui/bottom-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CountBadge } from "@/components/ui/count-badge";
 import { ErrorCard } from "@/components/ui/error-card";
 import { Screen } from "@/components/ui/screen";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -109,24 +110,24 @@ function GroupCard({ card, alone }: { card: GroupCardData; alone: boolean }) {
   }
 
   return (
-    <Card
-      tone={news > 0 ? "active" : "plain"}
-      className={
-        alone
-          ? "min-h-[280px] grow justify-between px-6 pb-6"
-          : "min-h-[156px] justify-between gap-4 py-5 pl-6 pr-[22px]"
-      }
-      accessibilityLabel={label}
-      onPress={open}
-    >
-      <Text variant={alone ? "headline" : "title"} numberOfLines={1}>
-        {name}
-      </Text>
-      <View className="flex-row items-center justify-between gap-3">
+    <View className={alone ? "grow" : undefined}>
+      <Card
+        tone={news > 0 ? "active" : "plain"}
+        className={
+          alone
+            ? "min-h-[280px] grow justify-between px-6 pb-6"
+            : "min-h-[156px] justify-between gap-4 py-5 pl-6 pr-[22px]"
+        }
+        accessibilityLabel={label}
+        onPress={open}
+      >
+        <Text variant={alone ? "headline" : "title"} numberOfLines={1}>
+          {name}
+        </Text>
         <AvatarStack people={faces} size={alone ? 40 : 36} />
-        {news > 0 ? <Text className="font-semibold">{news} new</Text> : null}
-      </View>
-    </Card>
+      </Card>
+      <CountBadge count={news} />
+    </View>
   );
 }
 

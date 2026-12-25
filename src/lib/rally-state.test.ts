@@ -124,9 +124,8 @@ test("the order gives nothing away, and yours is last", () => {
 // Results
 
 const members = ["me", "Ada", "Bo", "Cy", "Di"].map((user) => ({ user }));
-const result = (votes: Record<string, string[]>, finished = true, task = "Your breakfast") => {
+const result = (votes: Record<string, string[]>, finished = true) => {
   const { headline, line, winners, rows } = resultOf(photos(votes), {
-    task,
     finished,
     userId: "me",
     members,
@@ -138,7 +137,7 @@ const result = (votes: Record<string, string[]>, finished = true, task = "Your b
 test("a winner", () => {
   assert.deepEqual(result({ Ada: ["me", "Bo", "Cy"], Bo: ["Ada"], me: [] }), {
     headline: "Ada wins",
-    line: "Your breakfast, 3 of 4 votes",
+    line: "3 of 4 votes",
     winners: ["Ada 3 votes"],
     rows: ["Bo 1 vote", "You 0 votes"],
   });
@@ -147,7 +146,7 @@ test("a winner", () => {
 test("while others still vote", () => {
   const { headline, line } = result({ Ada: ["me", "Bo"], Bo: ["Ada"], me: [] }, false);
   assert.equal(headline, "Ada is ahead");
-  assert.equal(line, "Your breakfast, 3 of 5 have voted");
+  assert.equal(line, "3 of 5 have voted");
 });
 
 test("your own photo wins", () => {
@@ -163,23 +162,23 @@ test("the most votes come first, whatever the server's order", () => {
 test("a tie of two, of three, and of all", () => {
   const two = result({ Ada: ["me"], Bo: ["Ada"], me: [] });
   assert.equal(two.headline, "It’s a tie");
-  assert.equal(two.line, "Your breakfast, 1 vote each");
+  assert.equal(two.line, "1 vote each");
   assert.deepEqual(two.winners, ["Ada 1 vote", "Bo 1 vote"]);
   assert.deepEqual(two.rows, ["You 0 votes"]);
 
   const all = result({ Ada: ["me", "Di"], Bo: ["Ada", "Cy"], me: ["Bo", "Eve"] });
-  assert.equal(all.line, "Your breakfast, 2 votes each");
+  assert.equal(all.line, "2 votes each");
   assert.deepEqual(all.winners, ["Ada 2 votes", "Bo 2 votes", "You 2 votes"]);
   assert.deepEqual(all.rows, []);
 
-  assert.equal(result({ Ada: ["me"], Bo: ["Ada"], me: [] }, false).line, "Your breakfast, 2 of 5 have voted");
+  assert.equal(result({ Ada: ["me"], Bo: ["Ada"], me: [] }, false).line, "2 of 5 have voted");
 });
 
 test("nobody voted", () => {
   const none = { Ada: [], Bo: [], me: [] };
   assert.deepEqual(result(none), {
     headline: "Nobody voted",
-    line: "Your breakfast, 3 photos",
+    line: "3 photos",
     winners: [],
     rows: ["Ada 0 votes", "Bo 0 votes", "You 0 votes"],
   });
@@ -192,13 +191,13 @@ test("fewer than three photos: just the list", () => {
   assert.deepEqual(two.winners, []);
   assert.deepEqual(two.rows, ["Ada 2 votes", "You 1 vote"]);
   assert.equal(result({ Ada: ["me"], me: ["Ada"] }).headline, "It’s a tie");
-  assert.equal(result({ Ada: ["me"] }).line, "Your breakfast, 1 vote");
+  assert.equal(result({ Ada: ["me"] }).line, "1 vote");
 });
 
 test("no photos came in", () => {
   assert.deepEqual(result({}), {
     headline: "No photos came in",
-    line: "Your breakfast",
+    line: "",
     winners: [],
     rows: [],
   });
@@ -207,21 +206,16 @@ test("no photos came in", () => {
 test("who left the group doesn't count as someone who can vote", () => {
   assert.equal(
     result({ Ada: ["me", "Gone"], Bo: [], me: [] }, false).line,
-    "Your breakfast, 1 of 5 has voted"
+    "1 of 5 has voted"
   );
 });
 
 test("without the group there is no total", () => {
   const { line } = resultOf(photos({ Ada: ["me", "Bo"] }), {
-    task: "Your breakfast",
     finished: false,
     userId: "me",
   });
-  assert.equal(line, "Your breakfast, 2 have voted");
-});
-
-test("a task that ends like a sentence gets no comma", () => {
-  assert.equal(result({ Ada: ["me", "Bo"], me: [] }, true, "Your breakfast! ").line, "Your breakfast! 2 of 2 votes");
+  assert.equal(line, "2 have voted");
 });
 
 test("the share of the votes", () => {
