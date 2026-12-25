@@ -1,5 +1,6 @@
 import { Meh, ThumbsDown, ThumbsUp } from "lucide-react-native";
 import { View } from "react-native";
+import { Card } from "@/components/ui/card";
 import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
@@ -19,7 +20,10 @@ export function QuestionRating({ question }: { question: QuestionWithUserStateDT
   const rated = question.userRating;
 
   return (
-    <View className="flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1">
+    <Card
+      size="section"
+      className="flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5 pl-4"
+    >
       <Text className="shrink text-subtle-foreground">
         {rated ? "Thanks" : "How was this question?"}
       </Text>
@@ -52,7 +56,7 @@ export function QuestionRating({ question }: { question: QuestionWithUserStateDT
           );
         })}
       </View>
-    </View>
+    </Card>
   );
 }
 
@@ -61,7 +65,10 @@ export function RatingCounts({ rating }: { rating: QuestionDTO["rating"] }) {
   if (RATINGS.every(({ value }) => rating[value].length === 0)) return null;
 
   return (
-    <View className="min-h-11 flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1">
+    <Card
+      size="section"
+      className="flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-4"
+    >
       <Text className="shrink text-subtle-foreground">How people rated it</Text>
       <View className="flex-row gap-4">
         {RATINGS.map(({ value, icon, label }) => (
@@ -78,6 +85,6 @@ export function RatingCounts({ rating }: { rating: QuestionDTO["rating"] }) {
           </View>
         ))}
       </View>
-    </View>
+    </Card>
   );
 }

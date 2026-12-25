@@ -101,7 +101,7 @@ export function GroupRallyScreen() {
         onRefresh={refresh}
         refreshing={refreshing}
         contentContainerClassName={
-          chatId ? "gap-6 px-5 pb-3 pt-3.5" : photo ? "grow gap-2.5 px-5 pt-3.5" : undefined
+          chatId ? "gap-3 px-4 pb-3.5 pt-3.5" : photo ? "grow gap-2.5 px-5 pt-3.5" : undefined
         }
       >
         {photo ? (

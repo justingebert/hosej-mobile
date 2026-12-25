@@ -6,6 +6,7 @@ import { KeyboardEvents } from "react-native-keyboard-controller";
 
 import { BottomBar } from "@/components/ui/bottom-bar";
 import { Button } from "@/components/ui/button";
+import { Card, CardColors } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { Icon } from "@/components/ui/icon";
@@ -65,10 +66,8 @@ export function ChatMessages({
   };
 
   return (
-    <View className="gap-2.5">
-      <Text variant="heading" className="text-[20px] font-semibold leading-[26px]">
-        Chat
-      </Text>
+    <Card size="section" className="gap-2.5">
+      <Text variant="heading">Chat</Text>
 
       {isPending ? (
         <ChatMessagesSkeleton />
@@ -101,7 +100,7 @@ export function ChatMessages({
           })}
         </View>
       )}
-    </View>
+    </Card>
   );
 }
 
@@ -248,37 +247,39 @@ export function ChatComposer({
   };
 
   return (
-    <BottomBar line>
-      <Field
-        value={text}
-        onChangeText={setText}
-        placeholder="Message"
-        multiline
-        onFocus={() => {
-          focused.current = true;
-        }}
-        onBlur={() => {
-          focused.current = false;
-        }}
-        className="rounded-[22px] pr-1"
-        inputClassName="max-h-32"
-        right={
-          trimmed ? (
-            <HapticPressable
-              haptic="light"
-              role="button"
-              accessibilityLabel="Send"
-              onPress={send}
-              disabled={addMessage.isPending}
-              className="size-11 items-center justify-center active:opacity-70"
-            >
-              <View className="size-9 items-center justify-center rounded-full bg-primary">
-                <Icon as={ArrowUp} className="text-primary-foreground" />
-              </View>
-            </HapticPressable>
-          ) : null
-        }
-      />
+    <BottomBar line className="bg-card">
+      <CardColors>
+        <Field
+          value={text}
+          onChangeText={setText}
+          placeholder="Message"
+          multiline
+          onFocus={() => {
+            focused.current = true;
+          }}
+          onBlur={() => {
+            focused.current = false;
+          }}
+          className="rounded-[22px] pr-1"
+          inputClassName="max-h-32"
+          right={
+            trimmed ? (
+              <HapticPressable
+                haptic="light"
+                role="button"
+                accessibilityLabel="Send"
+                onPress={send}
+                disabled={addMessage.isPending}
+                className="size-11 items-center justify-center active:opacity-70"
+              >
+                <View className="size-9 items-center justify-center rounded-full bg-primary">
+                  <Icon as={ArrowUp} className="text-primary-foreground" />
+                </View>
+              </HapticPressable>
+            ) : null
+          }
+        />
+      </CardColors>
     </BottomBar>
   );
 }

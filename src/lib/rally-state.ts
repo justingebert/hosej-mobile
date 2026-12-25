@@ -92,6 +92,7 @@ export function votingOrder<T extends Submission>(submissions: T[], userId: stri
 
 export type RallyResult<T> = {
   headline: string;
+  /** Empty when no photos came in. */
   line: string;
   /** Shown big. Several in a tie, none without votes or with fewer than three photos. */
   winners: RankedPhoto<T>[];
@@ -111,12 +112,10 @@ const MIN_PHOTOS_FOR_WINNER = 3;
 export function resultOf<T extends Submission & { label: string }>(
   submissions: T[],
   {
-    task,
     finished,
     userId,
     members,
   }: {
-    task: string;
     /** Voting is over. */
     finished: boolean;
     userId: string;
@@ -133,12 +132,12 @@ export function resultOf<T extends Submission & { label: string }>(
   }));
 
   if (photos.length === 0) {
-    return { headline: "No photos came in", line: task.trim(), winners: [], rows: [] };
+    return { headline: "No photos came in", line: "", winners: [], rows: [] };
   }
   if (total === 0) {
     return {
       headline: finished ? "Nobody voted" : "No votes yet",
-      line: withTask(task, plural(photos.length, "photo")),
+      line: plural(photos.length, "photo"),
       winners: [],
       rows: photos,
     };
@@ -165,7 +164,7 @@ export function resultOf<T extends Submission & { label: string }>(
   const big = photos.length < MIN_PHOTOS_FOR_WINNER ? 0 : leading;
   return {
     headline,
-    line: withTask(task, line),
+    line,
     winners: photos.slice(0, big),
     rows: photos.slice(big),
   };
@@ -176,9 +175,4 @@ function haveVoted(submissions: Submission[], members?: { user: string }[]): str
   const voters = new Set(submissions.flatMap(({ votes }) => votes.map(({ user }) => user)));
   const voted = members ? members.filter(({ user }) => voters.has(user)).length : voters.size;
   return `${voted}${members ? ` of ${members.length}` : ""} ${voted === 1 ? "has" : "have"} voted`;
-}
-
-function withTask(task: string, rest: string): string {
-  const text = task.trim();
-  return /[.,:;!?…]$/.test(text) ? `${text} ${rest}` : `${text}, ${rest}`;
 }

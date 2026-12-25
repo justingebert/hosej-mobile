@@ -1,10 +1,11 @@
-import { type Href, Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { type Href, useLocalSearchParams, useRouter } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { ErrorCard } from "@/components/ui/error-card";
 import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { Icon } from "@/components/ui/icon";
+import { RowGroup } from "@/components/ui/row";
 import { Screen } from "@/components/ui/screen";
 import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,14 +27,13 @@ import {
   barSize,
   choicesOf,
   layoutOf,
-  missingLine,
-  nobodyPicked,
   pairingRows,
   personByName,
   personOf,
   topPick,
   turnout,
   type Bar,
+  type Choice,
   type Voter,
 } from "@/lib/question-state";
 import { cn } from "@/lib/utils";
@@ -69,7 +69,6 @@ export function QuestionResultsDetailScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      {layout === "text" ? <Stack.Screen options={{ title: "Who wrote what" }} /> : null}
       {hasViews && !isPending && !isLoadingError ? (
         <View className="px-5 pb-0.5 pt-2.5">
           <Segmented stretch options={VIEWS} value={view} onChange={setView} />
@@ -81,7 +80,7 @@ export function QuestionResultsDetailScreen() {
           <DetailSkeleton />
         ) : isLoadingError ? (
           <ErrorCard
-            title="Couldn’t load who voted what"
+            title="Couldn’t load the details"
             error={question.error ?? results.error ?? group.error}
             onRetry={refresh}
             isRetrying={refreshing}
@@ -119,8 +118,7 @@ function Details({
 
   const choices = choicesOf(question);
   const bars = barsOf(choices, data, userId);
-  const { voted, missing } = turnout(votersOf(data), members, userId, question);
-  const notVoted = missingLine(missing.map(({ label }) => label));
+  const { voted } = turnout(votersOf(data), members, userId, question);
 
   // The names in the answers: people of the group, or who voted and left since.
   const people = [
@@ -136,7 +134,7 @@ function Details({
 
   if (view === "person") {
     return (
-      <View>
+      <RowGroup>
         {answersByPerson(bars, members, userId).map(({ person, answers }, index) => (
           <PersonRow key={person.id ?? index} person={person}>
             {answers.map((answer) =>
@@ -155,15 +153,7 @@ function Details({
             )}
           </PersonRow>
         ))}
-        {missing.map((person) => (
-          <PersonRow key={person.id} person={person}>
-            <Text variant="secondary">
-              {person.label === "You" ? "Haven’t" : "Hasn’t"}{" "}
-              {questionType === "text" ? "answered" : "voted"}
-            </Text>
-          </PersonRow>
-        ))}
-      </View>
+      </RowGroup>
     );
   }
 
@@ -198,14 +188,16 @@ function Details({
             );
           })}
         </View>
-        <Hint text={notVoted} />
       </>
     );
   }
 
   const isRating = questionType === "rating";
   const cards = isRating ? [...bars].sort((a, b) => Number(a.value) - Number(b.value)) : bars;
-  const unpicked = choices.filter(({ value }) => !bars.some((bar) => bar.value === value));
+  // A rating can be any number, nobody needs a list of those.
+  const unpicked = isRating
+    ? []
+    : choices.filter(({ value }) => !bars.some((bar) => bar.value === value));
 
   return (
     <>
@@ -219,9 +211,12 @@ function Details({
           big={isRating}
         />
       ))}
-      <Hint text={notVoted} />
-      <Hint
-        text={isRating ? null : nobodyPicked(unpicked.map(nameOf), questionType === "users")}
+      <NoVotes
+        answers={unpicked.map((choice) => ({
+          ...choice,
+          label: nameOf(choice),
+          person: personIn(choice.value),
+        }))}
       />
     </>
   );
@@ -232,7 +227,7 @@ function PairingDetails({ question, data, group, name }: DetailsProps & { name?:
   const router = useRouter();
   const { user } = useAuth();
   const userId = user?.id ?? "";
-  const { voted, missing } = turnout(votersOf(data), group.members, userId, question);
+  const { voted } = turnout(votersOf(data), group.members, userId, question);
   const people = group.members.map((member) =>
     personOf({ userId: member.user, username: member.name }, group.members, userId)
   );
@@ -269,13 +264,17 @@ function PairingDetails({ question, data, group, name }: DetailsProps & { name?:
             title={bar.label}
           />
         ))}
-        <Hint text={missingLine(missing.map(({ label }) => label))} />
+        <NoVotes
+          answers={[...new Set(question.pairing?.values)]
+            .filter((value) => !bars.some((bar) => bar.value === value))
+            .map((value) => ({ value, label: value }))}
+        />
       </>
     );
   }
 
   return (
-    <View>
+    <RowGroup>
       {pairingRows(data.pairingResults).map(({ key, valueCounts }) => {
         const person = personIn(key);
         return (
@@ -296,7 +295,7 @@ function PairingDetails({ question, data, group, name }: DetailsProps & { name?:
           </PersonRow>
         );
       })}
-    </View>
+    </RowGroup>
   );
 }
 
@@ -349,6 +348,35 @@ function AnswerCard({
   );
 }
 
+/** The answers nobody picked. */
+function NoVotes({ answers }: { answers: (Choice & { person?: Voter | null })[] }) {
+  if (answers.length === 0) return null;
+
+  return (
+    <View
+      className="rounded-[24px] bg-card px-[18px] pb-1 pt-3.5"
+      style={{ borderCurve: "continuous" }}
+    >
+      <Text variant="secondary" className="font-semibold" role="heading">
+        No votes
+      </Text>
+      {answers.map(({ value, label, imageUrl, person }, index) => (
+        <View
+          key={value}
+          className={cn(
+            "min-h-11 flex-row items-center gap-3 py-2.5",
+            index > 0 && "border-t border-fill"
+          )}
+        >
+          {person ? <UserAvatar {...person} size={28} /> : null}
+          {imageUrl ? <Thumbnail uri={imageUrl} cacheKey={value} size={64} /> : null}
+          <Text className="flex-1">{label}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function PersonRow({
   person,
   label = person?.label,
@@ -365,8 +393,7 @@ function PersonRow({
       disabled={!onPress}
       role={onPress ? "button" : undefined}
       onPress={onPress}
-      // The line runs on to the edge of the page.
-      className="-mr-5 min-h-[68px] flex-row items-center gap-3.5 border-b border-fill py-2.5 pr-5 active:opacity-50"
+      className="min-h-[68px] flex-row items-center gap-3.5 px-5 py-2.5 active:bg-control"
     >
       {person ? <UserAvatar {...person} /> : null}
       <View className="flex-1">
@@ -378,10 +405,6 @@ function PersonRow({
       ) : null}
     </HapticPressable>
   );
-}
-
-function Hint({ text }: { text: string | null }) {
-  return text ? <Text variant="secondary">{text}</Text> : null;
 }
 
 function DetailSkeleton() {

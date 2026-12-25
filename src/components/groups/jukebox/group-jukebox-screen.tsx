@@ -99,7 +99,7 @@ export function GroupJukeboxScreen() {
         ref={scrollRef}
         onRefresh={refresh}
         refreshing={refreshing}
-        contentContainerClassName={chat ? "gap-2.5 px-5 pb-3 pt-3.5" : undefined}
+        contentContainerClassName={chat ? "gap-2.5 px-4 pb-3.5 pt-3.5" : undefined}
       >
         {jukeboxes.length > 1 ? (
           <JukeboxSwitch jukeboxes={jukeboxes} value={id} onChange={setSelectedId} />
@@ -132,7 +132,7 @@ export function GroupJukeboxScreen() {
         )}
 
         {chat ? (
-          <View className="mt-3.5">
+          <View className="mt-1.5">
             <ChatMessages key={chat} groupId={groupId} chatId={chat} onShowLatest={showLatest} />
           </View>
         ) : null}

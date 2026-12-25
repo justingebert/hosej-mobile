@@ -130,9 +130,12 @@ new RNR components by copying the uniwind source manually.
   context automatically. The filled variants are the system's button
   (`button-surface*.tsx`) stretched behind that label, so `className` is for
   layout only: a background or border set there does nothing.
-- `Card` — `tone="active"` is the black card that needs you, `size` main or
-  small, `onPress` makes all of it tappable. Text, buttons and rings inside take
-  the right colors by themselves.
+- The page is light grey and every part of it is a card of its own, so nothing
+  but a title or a short hint sits directly on the page.
+- `Card` — `tone="active"` is the black card that needs you, `size` main, small or
+  section (one part of a page: results, chat), `onPress` makes all of it tappable.
+  Text, buttons and rings inside take the right colors by themselves, and
+  `bg-card` inside a card is grey.
 - `BottomBar` — the button or field that stays at the bottom, above the keyboard.
   Goes after `Screen`, both in one `flex-1` View. Not on tab pages.
 - `Field` — the text field; `left`/`right` for icons, `multiline`.
@@ -141,6 +144,8 @@ new RNR components by copying the uniwind source manually.
 - `Chip` — filters and small choices: `selected`, `removable`, `size="small"`.
 - `UserAvatar` — a face; without a photo the initial on the color of that `id`.
   `id={null}` is a deleted user. `AvatarStack` — at most 7 faces, then "+3".
+- `CountBadge` — how much is new, on a card's corner. Goes after the card, both in one
+  View; the card's label has to say the number.
 - `ProgressRing` — how many answered, 0 to 100. Needs a `label` to be read out.
 - `ResultBar` — one answer with its share. `size` depends on the kind of question.
 - `useHeaderOptions`, `HeaderButton`, `HeaderBackButton` (`ui/header`) — the

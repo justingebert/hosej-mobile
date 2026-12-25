@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import { InviteButton } from "@/components/groups/invite-button";
 import { BottomBar } from "@/components/ui/bottom-bar";
+import { Card } from "@/components/ui/card";
 import { ErrorCard } from "@/components/ui/error-card";
 import { Screen } from "@/components/ui/screen";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -37,9 +38,16 @@ export function GroupLeaderboardScreen() {
             isRetrying={isRefetching}
           />
         ) : (
-          places(group!.members).map(({ place, member }) => (
-            <Place key={member.user} place={place} member={member} mine={member.user === user?.id} />
-          ))
+          <Card size="section" className="p-1.5">
+            {places(group!.members).map(({ place, member }) => (
+              <Place
+                key={member.user}
+                place={place}
+                member={member}
+                mine={member.user === user?.id}
+              />
+            ))}
+          </Card>
         )}
       </Screen>
       {group ? (
@@ -115,7 +123,7 @@ function Place({
 
 function LeaderboardSkeleton() {
   return (
-    <View accessible accessibilityLabel="Loading">
+    <Card size="section" accessible accessibilityLabel="Loading" className="p-1.5">
       {[0, 1, 2, 3, 4, 5].map((index) => (
         <View key={index} className="h-[62px] flex-row items-center gap-3 pl-3 pr-4">
           <Skeleton className="h-4 w-6" />
@@ -126,6 +134,6 @@ function LeaderboardSkeleton() {
           <Skeleton className="h-5 w-14" />
         </View>
       ))}
-    </View>
+    </Card>
   );
 }

@@ -106,7 +106,7 @@ export function RallyCheckBar({
   );
 }
 
-/** Your photo is in, and there is nothing to do but wait. */
+/** The task and your photo. There is nothing to do but wait. */
 export function RallySent({ rally }: { rally: RallyDTO }) {
   const { user } = useAuth();
   const { data, isPending, isLoadingError, refetch } = useRallySubmissions(rally.groupId, rally._id);
@@ -114,10 +114,11 @@ export function RallySent({ rally }: { rally: RallyDTO }) {
 
   return (
     <Card className="grow">
-      <Text variant="headline" className="px-1">
-        {"Your photo\nis in"}
-      </Text>
-      <Text className="mb-5 mt-2 px-1 text-muted-foreground">{sentLine(rally)}</Text>
+      <RallyTask task={rally.task} />
+      <View className="mb-5 mt-3 px-1">
+        <Text className="font-semibold">Your photo is in</Text>
+        <Text className="text-muted-foreground">{sentLine(rally)}</Text>
+      </View>
       {isPending ? (
         <Skeleton className="min-h-[240px] grow rounded-[32px]" />
       ) : isLoadingError ? (

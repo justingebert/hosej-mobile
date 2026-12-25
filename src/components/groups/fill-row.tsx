@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import { cn } from "@/lib/utils";
 
-/** A grey row that is filled up to `percent`. Read out as one line. */
+/** A row that is filled up to `percent`. Read out as one line. */
 export function FillRow({
   percent,
   label,

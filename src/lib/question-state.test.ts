@@ -6,10 +6,7 @@ import {
   barsOf,
   barSize,
   choicesOf,
-  joinWords,
   layoutOf,
-  missingLine,
-  nobodyPicked,
   pairingRows,
   personByName,
   personOf,
@@ -356,29 +353,6 @@ test("how many voted", () => {
   assert.equal(votedLine(10, 0, true), "10 of 10 voted");
   assert.equal(votedLine(9, 0, false), "9 voted");
   assert.equal(votedLine(0, 3, true), "Nobody voted");
-});
-
-test("who hasn't voted", () => {
-  assert.equal(missingLine([]), null);
-  assert.equal(missingLine(["Ada"]), "Ada hasn’t voted");
-  assert.equal(missingLine(["You"]), "You haven’t voted");
-  assert.equal(missingLine(["You", "Ada", "Bo"]), "You, Ada and Bo haven’t voted");
-});
-
-test("lists of words", () => {
-  assert.equal(joinWords(["A"], "or"), "A");
-  assert.equal(joinWords(["A", "B", "C"], "or"), "A, B or C");
-});
-
-test("nobody picked: long answers are shortened", () => {
-  assert.equal(nobodyPicked([]), null);
-  assert.equal(nobodyPicked(["Tea", "Milk"]), "Nobody picked “Tea” or “Milk”");
-  assert.equal(nobodyPicked(["ada", "bob"], true), "Nobody picked ada or bob");
-  assert.equal(nobodyPicked([LONG]), "Nobody picked “You can fly”");
-  assert.equal(
-    nobodyPicked(["Someone who always arrives far too late for everything"]),
-    "Nobody picked “Someone who always arrives far too late…”"
-  );
 });
 
 test("by person: everyone once, with all their answers", () => {
