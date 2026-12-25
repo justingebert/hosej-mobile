@@ -92,9 +92,6 @@ export function ChatMessages({
                 mine={!!user && author === user.id}
                 avatarUrl={group?.members.find((member) => member.user === author)?.avatarUrl}
                 first={index === 0 || messages[index - 1].user?._id !== author}
-                last={
-                  index === messages.length - 1 || messages[index + 1].user?._id !== author
-                }
               />
             );
           })}
@@ -111,17 +108,14 @@ function Message({
   mine,
   avatarUrl,
   first,
-  last,
 }: {
   groupId: string;
   chatId: string;
   message: ChatMessageDTO;
   mine: boolean;
   avatarUrl?: string;
-  /** Of several in a row by the same person: the name is above the first ... */
+  /** Of several in a row by the same person: the face and the name are above the first. */
   first: boolean;
-  /** ... and the face next to the last. */
-  last: boolean;
 }) {
   const reportContent = useReportAction();
   const author = message.user?.deletedAt ? null : message.user;
@@ -132,7 +126,7 @@ function Message({
       <View
         accessible
         accessibilityLabel={`You: ${message.message}`}
-        className="max-w-[80%] self-end rounded-[20px] bg-primary px-3.5 py-[9px]"
+        className="max-w-[88%] self-end rounded-[20px] bg-primary px-3.5 py-[9px]"
         style={{ borderCurve: "continuous" }}
       >
         <Text className="text-primary-foreground">{message.message}</Text>
@@ -153,33 +147,31 @@ function Message({
     : undefined;
 
   return (
-    <View className={cn("flex-row items-end gap-2", first && "mt-1")}>
-      {last ? (
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <UserAvatar id={author?._id ?? null} name={name} avatarUrl={avatarUrl} size={30} />
-        </View>
-      ) : (
-        <View className="w-[30px]" />
-      )}
-      <View className="max-w-[80%] shrink items-start gap-1">
-        {first ? (
-          <Text variant="caption" className="ml-3.5 font-semibold" numberOfLines={1}>
+    <View className={cn("max-w-[88%] items-start gap-1.5 self-start", first && "mt-2")}>
+      {first ? (
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          className="flex-row items-center gap-2"
+        >
+          <UserAvatar id={author?._id ?? null} name={name} avatarUrl={avatarUrl} size={28} />
+          <Text variant="caption" className="shrink font-semibold" numberOfLines={1}>
             {name}
           </Text>
-        ) : null}
-        {/* Long-press is the platform idiom for "act on this message" — a
-            visible report button on every bubble would be noise. */}
-        <Pressable
-          accessibilityLabel={`${name}: ${message.message}`}
-          accessibilityActions={report ? [{ name: "longpress", label: "Report" }] : undefined}
-          onAccessibilityAction={report}
-          onLongPress={report}
-          className="rounded-[20px] bg-card px-3.5 py-[9px]"
-          style={{ borderCurve: "continuous" }}
-        >
-          <Text>{message.message}</Text>
-        </Pressable>
-      </View>
+        </View>
+      ) : null}
+      {/* Long-press is the platform idiom for "act on this message" — a
+          visible report button on every bubble would be noise. */}
+      <Pressable
+        accessibilityLabel={`${name}: ${message.message}`}
+        accessibilityActions={report ? [{ name: "longpress", label: "Report" }] : undefined}
+        onAccessibilityAction={report}
+        onLongPress={report}
+        className="rounded-[20px] bg-card px-3.5 py-[9px]"
+        style={{ borderCurve: "continuous" }}
+      >
+        <Text>{message.message}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -187,9 +179,9 @@ function Message({
 function ChatMessagesSkeleton() {
   return (
     <View className="gap-2">
-      <Skeleton className="ml-[38px] h-10 w-2/5 rounded-[20px]" />
+      <Skeleton className="h-10 w-2/5 rounded-[20px]" />
       <Skeleton className="h-10 w-1/2 self-end rounded-[20px]" />
-      <Skeleton className="ml-[38px] h-10 w-1/3 rounded-[20px]" />
+      <Skeleton className="h-10 w-1/3 rounded-[20px]" />
     </View>
   );
 }
