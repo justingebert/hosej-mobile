@@ -15,11 +15,11 @@
 @layer theme {
   :root {
     @variant light {
-      --color-background:  #ffffff;
+      --color-background:  #eaeaee;
       --color-foreground:  #000000;
       /* What faces and other cut-outs sit on: the page, or the card around them. */
-      --color-surface:  #ffffff;
-      --color-card:  #f3f3f5;
+      --color-surface:  #eaeaee;
+      --color-card:  #ffffff;
       --color-card-foreground:  #000000;
       /* The card that needs you. */
       --color-active:  #000000;
@@ -27,16 +27,16 @@
       --color-active-muted:  #d0d0d4;
       --color-popover:  #ffffff;
       --color-popover-foreground:  #000000;
-      /* Cards and fields inside a sheet. */
-      --color-popover-card:  #f3f3f5;
+      /* What sits on a card or a sheet: bars, fields, chat bubbles. */
+      --color-inset:  #f3f3f5;
       --color-primary:  #000000;
       --color-primary-foreground:  #ffffff;
-      --color-secondary:  #e2e2e6;
+      --color-secondary:  #ffffff;
       --color-secondary-foreground:  #000000;
       --color-muted:  #e2e2e6;
       /* Second lines on cards. On the page itself: subtle-foreground. */
       --color-muted-foreground:  #4a4a4f;
-      --color-subtle-foreground:  #6a6a6f;
+      --color-subtle-foreground:  #636368;
       --color-accent:  #e2e2e6;
       --color-accent-foreground:  #000000;
       /* Result bars and dividers in cards. */
@@ -51,6 +51,9 @@
       --color-success-foreground:  oklch(0.985 0 0);
       --color-info:  oklch(0.588 0.158 241.966);
       --color-info-foreground:  oklch(0.985 0 0);
+      /* Something is new: the blue of the jeans in the logo. */
+      --color-badge:  #2f62b8;
+      --color-badge-foreground:  #ffffff;
       --color-border:  #dcdce1;
       --color-input:  #dcdce1;
       --color-ring:  #6a6a6f;
@@ -79,8 +82,8 @@
       --color-active-muted:  #b8b8bd;
       --color-popover:  #1c1c1e;
       --color-popover-foreground:  #fafafa;
-      /* Cards and fields inside a sheet. */
-      --color-popover-card:  #2a2a2c;
+      /* What sits on a card or a sheet: bars, fields, chat bubbles. */
+      --color-inset:  #2a2a2c;
       --color-primary:  #fafafa;
       --color-primary-foreground:  #000000;
       --color-secondary:  #333336;
@@ -92,7 +95,7 @@
       --color-accent:  #333336;
       --color-accent-foreground:  #fafafa;
       /* Result bars and dividers in cards. */
-      --color-fill:  #333336;
+      --color-fill:  #434348;
       --color-control:  #333336;
       --color-track:  #3b3b3f;
       --color-ring-low:  #ff6467;
@@ -103,6 +106,9 @@
       --color-success-foreground:  oklch(0.205 0 0);
       --color-info:  oklch(0.746 0.16 232.661);
       --color-info-foreground:  oklch(0.205 0 0);
+      /* Something is new: the blue of the jeans in the logo. */
+      --color-badge:  #3d72cc;
+      --color-badge-foreground:  #ffffff;
       --color-border:  #333336;
       --color-input:  #333336;
       --color-ring:  #b8b8bd;

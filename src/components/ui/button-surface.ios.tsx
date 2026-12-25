@@ -22,14 +22,19 @@ const STYLES = {
   default: PROMINENT,
   destructive: PROMINENT,
   outline: HAS_GLASS ? "glass" : "bordered",
-  secondary: "bordered",
+  // Not glass: next to the main button it would stand out just as much.
+  secondary: "borderedProminent",
 } as const;
 
 /** The SwiftUI button that fills a `Button` behind its label. */
 export function ButtonSurface({ variant, label, disabled, onPress }: ButtonSurfaceProps) {
-  const primary = useCSSVariable("--color-primary") as string;
-  const color =
-    variant === "default" ? primary : variant === "destructive" ? DESTRUCTIVE_FILL : undefined;
+  const [primary, secondary] = useCSSVariable(["--color-primary", "--color-secondary"]) as string[];
+  const color = {
+    default: primary,
+    destructive: DESTRUCTIVE_FILL,
+    outline: undefined,
+    secondary,
+  }[variant];
 
   return (
     <NativeHost style={StyleSheet.absoluteFill}>

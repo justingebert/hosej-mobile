@@ -33,11 +33,19 @@ export const Sheet = forwardRef<SheetHandle, SheetProps>(function Sheet(
   const sheetRef = useRef<BottomSheetMethods>(null);
   // A step lighter than the page in dark mode, or the sheet melts into the backdrop.
   // So are the cards and fields in it.
-  const [background, card] = useCSSVariable(["--color-popover", "--color-popover-card"]) as string[];
+  const [background, inset, control] = useCSSVariable([
+    "--color-popover",
+    "--color-inset",
+    "--color-control",
+  ]) as string[];
   const backgroundStyle = useMemo(() => ({ backgroundColor: background }), [background]);
   const colors = useMemo(
-    () => ({ "--color-surface": background, "--color-card": card }),
-    [background, card]
+    () => ({
+      "--color-surface": background,
+      "--color-card": inset,
+      "--color-secondary": control,
+    }),
+    [background, control, inset]
   );
 
   useImperativeHandle(

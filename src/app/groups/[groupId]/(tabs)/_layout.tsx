@@ -4,8 +4,8 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area
 import { useCSSVariable } from "uniwind";
 
 export default function GroupTabsLayout() {
-  const [background, foreground, muted, control] = useCSSVariable([
-    "--color-background",
+  const [card, foreground, muted, control] = useCSSVariable([
+    "--color-card",
     "--color-foreground",
     "--color-muted-foreground",
     "--color-control",
@@ -20,7 +20,7 @@ export default function GroupTabsLayout() {
       // Android only, where the bar would otherwise take the wallpaper's colours.
       // iOS keeps its glass.
       {...(Platform.OS === "android" && {
-        backgroundColor: background,
+        backgroundColor: card,
         indicatorColor: control,
         rippleColor: control,
         iconColor: { default: muted, selected: foreground },

@@ -350,31 +350,6 @@ export function votedLine(voted: number, missing: number, certain: boolean): str
   return certain ? `${voted} of ${voted + missing} voted` : `${voted} voted`;
 }
 
-export function missingLine(names: string[]): string | null {
-  if (names.length === 0) return null;
-  const one = names.length === 1 && names[0] !== "You";
-  return `${joinWords(names, "and")} ${one ? "hasn’t" : "haven’t"} voted`;
-}
-
-/** "A", "A or B", "A, B or C". */
-export function joinWords(words: string[], last: "and" | "or"): string {
-  if (words.length < 2) return words.join();
-  return `${words.slice(0, -1).join(", ")} ${last} ${words[words.length - 1]}`;
-}
-
-export function nobodyPicked(labels: string[], people = false): string | null {
-  if (labels.length === 0) return null;
-  const words = people ? labels : labels.map((label) => `“${shorten(label)}”`);
-  return `Nobody picked ${joinWords(words, "or")}`;
-}
-
-/** The first sentence, or as many words as fit in 40 characters. */
-function shorten(text: string) {
-  if (text.length <= 40) return text;
-  const sentence = text.match(/^(.{3,40}?)[.!?]\s/);
-  return sentence ? sentence[1] : `${text.slice(0, 41).replace(/\s+\S*$/, "")}…`;
-}
-
 /** Everyone who voted, with all they picked. */
 export function answersByPerson(bars: Bar[], members: Member[], userId: string) {
   const rows = new Map<string, { person: Voter; answers: Bar[] }>();

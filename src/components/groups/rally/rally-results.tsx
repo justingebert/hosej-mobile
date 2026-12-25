@@ -2,6 +2,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { usePageSize } from "@/components/groups/question/use-page-size";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { PhotoViewer } from "@/components/ui/photo-viewer";
 import { ResultFill } from "@/components/ui/result-bar";
@@ -29,7 +30,7 @@ export function RallyResults({
 }) {
   const { user } = useAuth();
   const userId = user?.id ?? "";
-  const { width, fontScale } = usePageSize();
+  const { width, fontScale } = usePageSize(60);
   const { data, isPending, isLoadingError, refetch } = useRallySubmissions(rally.groupId, rally._id);
   const { data: group } = useGroup(rally.groupId);
   const reportPhoto = useReportPhoto(rally);
@@ -39,12 +40,12 @@ export function RallyResults({
 
   if (isLoadingError) {
     return (
-      <View className="gap-1.5">
+      <Card size="section" className="gap-1.5">
         <RallyTask task={rally.task} />
         <Button variant="link" size="sm" className="self-start px-1" onPress={() => refetch()}>
           <Text>Couldn’t load the results · Try again</Text>
         </Button>
-      </View>
+      </Card>
     );
   }
 
@@ -54,7 +55,6 @@ export function RallyResults({
       label: personOf(submission, group?.members ?? [], userId).label,
     })),
     {
-      task: rally.task,
       finished: rally.status === RallyStatus.Results,
       userId,
       members: group?.members,
@@ -70,39 +70,47 @@ export function RallyResults({
   const fits = textLines(headline, 50 * Math.min(fontScale, 1.1), width - 8) <= 3;
 
   return (
-    <View className="gap-2.5">
-      <View className="gap-1.5 px-1 pb-1.5">
-        <Text variant={fits ? "headline" : "title"}>{headline}</Text>
-        <Text className="text-muted-foreground">{line}</Text>
-      </View>
-
-      {winners.length === 1 ? (
-        <RallyPhoto
-          {...photos[0]}
-          onPress={() => setOpenIndex(0)}
-          onReload={refetch}
-          className="h-[270px]"
-        />
-      ) : winners.length > 1 ? (
-        <View className="flex-row flex-wrap gap-2.5">
-          {winners.map(({ _id, label }, index) => (
-            <View key={_id} className="gap-1.5" style={{ width: (width - 10) / 2 }}>
-              <RallyPhoto
-                {...photos[index]}
-                onPress={() => setOpenIndex(index)}
-                onReload={refetch}
-                className="h-[176px] rounded-[28px]"
-              />
-              <Text className="px-1 font-semibold" numberOfLines={1}>
-                {label}
-              </Text>
-            </View>
-          ))}
+    <>
+      <Card size="section" className="gap-2.5 pt-5">
+        <View className="px-1 pb-1">
+          <Text variant={fits ? "headline" : "title"}>{headline}</Text>
+          <Text className="mt-2 font-semibold">{rally.task.trim()}</Text>
+          {line ? <Text className="text-muted-foreground">{line}</Text> : null}
         </View>
-      ) : null}
+
+        {winners.length === 1 ? (
+          <RallyPhoto
+            {...photos[0]}
+            onPress={() => setOpenIndex(0)}
+            onReload={refetch}
+            className="h-[250px] rounded-[20px]"
+          />
+        ) : winners.length > 1 ? (
+          <View className="flex-row flex-wrap gap-2.5">
+            {winners.map(({ _id, label }, index) => (
+              <View key={_id} className="gap-1.5" style={{ width: (width - 10) / 2 }}>
+                <RallyPhoto
+                  {...photos[index]}
+                  onPress={() => setOpenIndex(index)}
+                  onReload={refetch}
+                  className="h-[176px] rounded-[20px]"
+                />
+                <Text className="px-1 font-semibold" numberOfLines={1}>
+                  {label}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </Card>
 
       {rows.length > 0 ? (
-        <View className="gap-2">
+        <Card size="section" className="gap-2">
+          {winners.length > 0 ? (
+            <Text variant="heading" className="mb-0.5">
+              Everyone else
+            </Text>
+          ) : null}
           {rows.map(({ _id, label, votes, percent }, index) => (
             <ResultRow
               key={_id}
@@ -115,11 +123,11 @@ export function RallyResults({
               onPress={() => setOpenIndex(winners.length + index)}
             />
           ))}
-        </View>
+        </Card>
       ) : null}
 
       <PhotoViewer photos={photos} openIndex={openIndex} onClose={() => setOpenIndex(null)} />
-    </View>
+    </>
   );
 }
 
@@ -162,12 +170,10 @@ function ResultRow({
 
 function ResultsSkeleton() {
   return (
-    <View accessible accessibilityLabel="Loading" className="gap-2.5 pt-2">
+    <Card size="section" accessible accessibilityLabel="Loading" className="gap-2.5 pt-6">
       <Skeleton className="h-[34px] w-[220px]" />
       <Skeleton className="mb-2 h-4 w-[260px]" />
-      <Skeleton className="h-[270px] rounded-[32px]" />
-      <Skeleton className="h-[72px] rounded-3xl" />
-      <Skeleton className="h-[72px] rounded-3xl" />
-    </View>
+      <Skeleton className="h-[250px] rounded-[20px]" />
+    </Card>
   );
 }

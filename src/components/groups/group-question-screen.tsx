@@ -152,7 +152,7 @@ export function GroupQuestionScreen() {
         ref={scrollRef}
         onRefresh={refresh}
         refreshing={refreshing}
-        contentContainerClassName={voted ? "gap-[22px] px-5 pb-3 pt-3.5" : "grow px-5 pb-2 pt-4"}
+        contentContainerClassName={voted ? "gap-3 px-4 pb-3.5 pt-3.5" : "grow px-5 pb-2 pt-4"}
       >
         {voted ? (
           <>

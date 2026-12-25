@@ -82,7 +82,7 @@ export default function GroupLayout() {
         <Stack.Screen name="question/[questionId]/index" options={{ title: "Question" }} />
         <Stack.Screen
           name="question/[questionId]/resultsdetailed"
-          options={{ title: "Who voted what" }}
+          options={{ title: "Details" }}
         />
         <Stack.Screen name="leaderboard" options={{ title: "Leaderboard" }} />
         <Stack.Screen name="remaining" options={{ title: "Questions left" }} />

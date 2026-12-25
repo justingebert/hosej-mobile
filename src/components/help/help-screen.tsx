@@ -1,5 +1,5 @@
-import { View } from "react-native";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Screen } from "@/components/ui/screen";
 import { Text } from "@/components/ui/text";
 import { clearOnboardingSeen } from "@/lib/onboarding";
@@ -27,12 +27,12 @@ const TOPICS = [
 
 export function HelpScreen() {
   return (
-    <Screen contentContainerClassName="gap-7 px-6 pb-10 pt-3.5">
+    <Screen contentContainerClassName="gap-2.5 px-5 pb-10 pt-3.5">
       {TOPICS.map(({ title, text }) => (
-        <View key={title} className="gap-1.5">
+        <Card key={title} size="small" className="gap-1.5">
           <Text variant="heading">{title}</Text>
-          <Text className="text-subtle-foreground">{text}</Text>
-        </View>
+          <Text className="text-muted-foreground">{text}</Text>
+        </Card>
       ))}
 
       {__DEV__ ? (

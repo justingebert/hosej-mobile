@@ -5,9 +5,10 @@ import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { cn } from "@/lib/utils";
 
 type CardProps = ViewProps & {
-  /** Active is the black card: something here needs you. Grey is everything else. */
+  /** Active is the black card: something here needs you. Plain is everything else. */
   tone?: "plain" | "active";
-  size?: "main" | "small";
+  /** Section: one part of a page, such as the results or the chat. */
+  size?: "main" | "small" | "section";
   /** Makes the whole card tappable. */
   onPress?: () => void;
 };
@@ -15,11 +16,13 @@ type CardProps = ViewProps & {
 const SIZES = {
   main: "rounded-[32px] p-5 pt-[26px]",
   small: "rounded-[28px] px-[18px] pb-4 pt-[18px]",
+  section: "rounded-[28px] p-3.5 pt-4",
 };
 
 /**
  * Text, buttons, rings and faces inside pick up the right colours by
- * themselves: an active card is dark in both themes, so its content is too.
+ * themselves: an active card is dark in both themes, so its content is too. On a
+ * plain card, what is a card itself (bars, fields, bubbles) turns grey.
  */
 function Card({
   tone = "plain",
@@ -56,9 +59,12 @@ function Card({
   );
 }
 
-function CardColors({ active, children }: { active: boolean; children: ReactNode }) {
-  const [card, activeCard, foreground, activeForeground, muted, activeMuted] = useCSSVariable([
+/** Only the colours, for something that looks like a card but isn't one. */
+function CardColors({ active = false, children }: { active?: boolean; children: ReactNode }) {
+  const [card, inset, control, activeCard, foreground, activeForeground, muted, activeMuted] = useCSSVariable([
     "--color-card",
+    "--color-inset",
+    "--color-control",
     "--color-active",
     "--color-foreground",
     "--color-active-foreground",
@@ -72,12 +78,13 @@ function CardColors({ active, children }: { active: boolean; children: ReactNode
       "--color-foreground": active ? activeForeground : foreground,
       "--color-muted-foreground": active ? activeMuted : muted,
       "--color-subtle-foreground": active ? activeMuted : muted,
+      ...(active ? {} : { "--color-card": inset, "--color-secondary": control }),
     }),
-    [active, activeCard, activeForeground, activeMuted, card, foreground, muted]
+    [active, activeCard, activeForeground, activeMuted, card, control, foreground, inset, muted]
   );
 
   const content = <ScopedVariables variables={variables}>{children}</ScopedVariables>;
   return active ? <ScopedTheme theme="dark">{content}</ScopedTheme> : content;
 }
 
-export { Card };
+export { Card, CardColors };
