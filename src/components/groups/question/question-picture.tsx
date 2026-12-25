@@ -45,7 +45,7 @@ export function QuestionPicture({
         accessibilityLabel="Picture for the question"
         accessibilityHint="Shows it big"
         onPress={() => setOpen(true)}
-        className="overflow-hidden rounded-[28px] bg-card active:opacity-85"
+        className="overflow-hidden rounded-[20px] bg-card active:opacity-85"
         style={{ borderCurve: "continuous", height: Math.min(width / ratio, height / 3) }}
       >
         <Image

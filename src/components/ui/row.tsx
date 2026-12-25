@@ -6,7 +6,7 @@ import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
 
-/** A grey card of `Row`s with lines between them. */
+/** A card of `Row`s with lines between them. */
 export function RowGroup({
   title,
   children,

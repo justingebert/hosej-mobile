@@ -3,6 +3,7 @@ import { Check, ChevronRight } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { Icon } from "@/components/ui/icon";
 import { ResultBar } from "@/components/ui/result-bar";
@@ -29,7 +30,6 @@ import {
   turnout,
   votedLine,
   type Bar,
-  type Choice,
 } from "@/lib/question-state";
 import { QuestionPicture } from "./question-picture";
 import { Thumbnail } from "./question-pictures";
@@ -55,7 +55,7 @@ export function QuestionResults({
   const [short, setShort] = useState(question.question.length > 300);
 
   return (
-    <View>
+    <Card size="section">
       <Text variant="heading" numberOfLines={short ? 5 : undefined}>
         {question.question}
       </Text>
@@ -87,7 +87,7 @@ export function QuestionResults({
       ) : (
         <Results question={question} data={results.data} group={group.data} animate={animate} />
       )}
-    </View>
+    </Card>
   );
 }
 
@@ -105,7 +105,8 @@ function Results({
   const router = useRouter();
   const { user } = useAuth();
   const userId = user?.id ?? "";
-  const page = usePageSize();
+  // History has wider edges than today's page.
+  const page = usePageSize(68);
 
   const layout = layoutOf(question, page);
   const choices = choicesOf(question);
@@ -121,7 +122,7 @@ function Results({
       params: { groupId: question.groupId, questionId: question._id, ...(key ? { key } : {}) },
     } as Href);
 
-  const bar = ({ label, value, imageUrl }: Choice, result?: Bar) => {
+  const bar = ({ label, value, imageUrl, percent, mine, leading }: Bar) => {
     const person = layout === "people" ? personByName(value, people) : null;
     return (
       <ResultBar
@@ -135,11 +136,11 @@ function Results({
           ) : undefined
         }
         label={person?.label ?? label}
-        percent={result?.percent ?? 0}
-        mine={result?.mine}
-        leading={result?.leading}
+        percent={percent}
+        mine={mine}
+        leading={leading}
         animate={animate}
-        onPress={result ? () => openDetails() : undefined}
+        onPress={() => openDetails()}
       />
     );
   };
@@ -155,7 +156,7 @@ function Results({
             className="gap-1 px-0"
             onPress={() => openDetails()}
           >
-            <Text>{layout === "text" ? "Who wrote what" : "Who voted what"}</Text>
+            <Text>Details</Text>
             <Icon as={ChevronRight} size={14} strokeWidth={2.6} />
           </Button>
         ) : null}
@@ -192,58 +193,17 @@ function Results({
         </View>
       ) : (
         <View className={layout === "two" ? "gap-2.5" : layout === "many" ? "gap-1.5" : "gap-2"}>
-          {bars.map((result) => bar(result, result))}
-          <Unpicked
-            choices={choices.filter(({ value }) => !bars.some((other) => other.value === value))}
-            words={WORDS[layout] ?? ["answer", "answers"]}
-          >
-            {(choice) => bar(choice)}
-          </Unpicked>
+          {bars.map(bar)}
         </View>
       )}
     </View>
   );
 }
 
-const WORDS: Record<string, [one: string, many: string]> = {
-  people: ["person", "people"],
-  pictures: ["picture", "pictures"],
-};
-
 export const votersOf = (data: QuestionResultsResponseDTO) =>
   [...data.results, ...(data.pairingResults ?? []).flatMap(({ valueCounts }) => valueCounts)].flatMap(
     ({ users }) => users
   );
-
-/** "2 answers got no votes" opens them. */
-function Unpicked({
-  choices,
-  words: [one, many],
-  children,
-}: {
-  choices: Choice[];
-  words: [one: string, many: string];
-  children: (choice: Choice) => React.ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  if (choices.length === 0) return null;
-
-  return (
-    <>
-      <HapticPressable
-        role="button"
-        accessibilityState={{ expanded: open }}
-        onPress={() => setOpen(!open)}
-        className="min-h-11 justify-center self-start active:opacity-50"
-      >
-        <Text variant="secondary">
-          {choices.length} {choices.length === 1 ? one : many} got no votes
-        </Text>
-      </HapticPressable>
-      {open ? choices.map(children) : null}
-    </>
-  );
-}
 
 /** What people wrote, yours first. */
 function TextAnswers({ bars, onPress }: { bars: Bar[]; onPress: () => void }) {

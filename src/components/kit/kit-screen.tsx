@@ -6,6 +6,7 @@ import { BottomBar } from "@/components/ui/bottom-bar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
+import { CountBadge } from "@/components/ui/count-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorCard } from "@/components/ui/error-card";
 import { Field } from "@/components/ui/field";
@@ -80,8 +81,14 @@ export function KitScreen() {
           <Card tone="active" className="min-h-[300px]" onPress={() => setPicked("the black card")}>
             <CardSample headline="Needs you" action="Answer" />
           </Card>
-          <Card className="min-h-[300px]" onPress={() => setPicked("the grey card")}>
+          <Card className="min-h-[300px]" onPress={() => setPicked("the white card")}>
             <CardSample headline="Up to date" action="Results and chat" />
+          </Card>
+          <Card size="section" className="gap-3">
+            <Text variant="heading">One part of a page</Text>
+            <View className="rounded-[18px] bg-card px-4 py-3">
+              <Text>bg-card is grey in here</Text>
+            </View>
           </Card>
           <View className="flex-row gap-2.5">
             <Card size="small" className="h-[150px] flex-1" onPress={() => setPicked("Rally")}>
@@ -110,6 +117,17 @@ export function KitScreen() {
           <View className="flex-row items-center gap-4">
             {[0, 20, 45, 80, 100].map((value) => (
               <ProgressRing key={value} value={value} label={`${value} percent`} />
+            ))}
+          </View>
+        </Section>
+
+        <Section title="Something is new">
+          <View className="flex-row gap-4">
+            {[1, 12, 120].map((count) => (
+              <View key={count} className="flex-1">
+                <Card size="small" className="min-h-[84px]" />
+                <CountBadge count={count} />
+              </View>
             ))}
           </View>
         </Section>
