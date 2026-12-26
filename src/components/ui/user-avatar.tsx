@@ -1,6 +1,7 @@
+import { Image } from "expo-image";
 import { User } from "lucide-react-native";
-import { Text as RNText } from "react-native";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { StyleSheet, Text as RNText } from "react-native";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { useAuth } from "@/lib/auth/auth-context";
 
@@ -50,7 +51,6 @@ export function UserAvatar({
 
   return (
     <Avatar alt={name} className={className} style={{ width: size, height: size }}>
-      {avatarUrl ? <AvatarImage source={{ uri: avatarUrl }} /> : null}
       <AvatarFallback style={{ backgroundColor: id ? colorOf(id) : NOBODY }}>
         {id ? (
           <RNText
@@ -64,6 +64,15 @@ export function UserAvatar({
           <Icon as={User} className="text-white" size={Math.round(size * 0.55)} />
         )}
       </AvatarFallback>
+      {avatarUrl ? (
+        <Image
+          // The server signs the link anew every time. The part before "?" stays the
+          // same for a photo, so the phone finds the one it already has.
+          source={{ uri: avatarUrl, cacheKey: avatarUrl.split("?")[0] }}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+        />
+      ) : null}
     </Avatar>
   );
 }
