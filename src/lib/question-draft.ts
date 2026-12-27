@@ -20,6 +20,8 @@ export type QuestionDraft = {
   answers: string[];
   /** Custom and People: more than one answer. */
   several: boolean;
+  /** Custom: voters can add an answer. null until the writer touches it. */
+  othersCanAdd: boolean | null;
   /** Pairing: everyone in the group gets a choice, or else these `things` do. */
   everyone: boolean;
   things: string[];
@@ -33,6 +35,7 @@ export const EMPTY_DRAFT: QuestionDraft = {
   kind: "custom",
   answers: ["", ""],
   several: false,
+  othersCanAdd: null,
   everyone: true,
   things: ["", ""],
   choices: ["", ""],
@@ -59,6 +62,10 @@ export function missingChoices(draft: QuestionDraft, memberNames: string[] = [])
   return Math.max(0, pairingKeys(draft, memberNames).length - different(draft.choices).length);
 }
 
+/** With only two answers it is often one or the other, so it starts from three. */
+export const canOthersAdd = ({ othersCanAdd, answers }: QuestionDraft) =>
+  othersCanAdd ?? different(answers).length > 2;
+
 /** What the server gets: only the parts that belong to the kind. */
 export function questionInput(
   draft: QuestionDraft,
@@ -70,6 +77,7 @@ export function questionInput(
     question: draft.question.trim(),
     multiSelect: (kind === "custom" || kind === "users") && draft.several,
     options: kind === "custom" ? different(draft.answers) : [],
+    allowNewOptions: kind === "custom" ? canOthersAdd(draft) : undefined,
     pairing:
       kind === "pairing"
         ? {

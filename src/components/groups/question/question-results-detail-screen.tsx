@@ -22,6 +22,7 @@ import type { GroupDTO } from "@/lib/api/types/group";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useGroupId } from "@/lib/group-id";
 import {
+  addedLine,
   answersByPerson,
   barsOf,
   barSize,
@@ -207,6 +208,7 @@ function Details({
           bar={bar}
           voters={turnout(bar.users, members, userId, question).voted}
           title={nameOf(bar)}
+          added={addedLine(bar.value, question, people, userId)}
           person={personIn(bar.value)}
           big={isRating}
         />
@@ -304,12 +306,15 @@ function AnswerCard({
   bar,
   voters,
   title,
+  added,
   person,
   big = false,
 }: {
   bar: Bar;
   voters: Voter[];
   title: string;
+  /** Who added it while voting. */
+  added?: string | null;
   /** When the answer is someone. */
   person?: Voter | null;
   /** For numbers. */
@@ -322,11 +327,16 @@ function AnswerCard({
         {bar.imageUrl ? (
           <Thumbnail uri={bar.imageUrl} cacheKey={bar.value} size={88} />
         ) : null}
-        <Text
-          className={cn("flex-1 font-semibold", big && "text-[28px] font-bold leading-[32px]")}
-        >
-          {title}
-        </Text>
+        <View className="flex-1">
+          <Text className={cn("font-semibold", big && "text-[28px] font-bold leading-[32px]")}>
+            {title}
+          </Text>
+          {added ? (
+            <Text variant="secondary" className="text-muted-foreground">
+              {added}
+            </Text>
+          ) : null}
+        </View>
         <Text className="font-semibold" style={{ fontVariant: ["tabular-nums"] }}>
           {bar.percent}%
         </Text>

@@ -8,11 +8,18 @@ export type VotingProps = {
   question: QuestionWithUserStateDTO;
   draft: VoteResponseValue | undefined;
   onChange: (draft: VoteResponseValue) => void;
+  /** What is typed as a missing answer, picked or not. */
+  newAnswer: string;
+  onNewAnswer: (text: string) => void;
   people: Voter[];
 };
 
 /** What is picked, and what changes when you tap one. */
-export function usePicks({ question, draft, onChange }: VotingProps) {
+export function usePicks({
+  question,
+  draft,
+  onChange,
+}: Pick<VotingProps, "question" | "draft" | "onChange">) {
   const picked = Array.isArray(draft) ? draft : [];
   return {
     isPicked: (value: string) => picked.includes(value),

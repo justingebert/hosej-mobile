@@ -61,6 +61,8 @@ export interface QuestionDTO {
   imageUrl?: string;
   multiSelect: boolean;
   options?: QuestionOptionDTO[];
+  // Answers that voters added; they are in `options` too.
+  addedOptions?: { user: string; option: string }[];
   pairing?: PairingConfig;
   answers: QuestionAnswerDTO[];
   rating: QuestionRatingDTO;
@@ -76,6 +78,8 @@ export interface QuestionDTO {
 export interface QuestionWithUserStateDTO extends QuestionDTO {
   userHasVoted: boolean;
   userRating: UserRating;
+  // Missing on an older backend.
+  canAddOptions?: boolean;
 }
 
 export interface ActiveQuestionsResponseDTO {
@@ -137,6 +141,8 @@ export interface CreateQuestionInput {
   image?: string;
   // Sent only for `custom`; the backend fills options for `users`/`rating`.
   options?: string[];
+  // Sent only for `custom`: voters can add an answer.
+  allowNewOptions?: boolean;
   // Sent only for `pairing`.
   pairing?: PairingConfig;
 }
