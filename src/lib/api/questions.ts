@@ -104,15 +104,18 @@ export function useVoteOnQuestion(groupId: string) {
     mutationFn: ({
       questionId,
       response,
+      newOption,
     }: {
       questionId: string;
       response: VoteResponseValue;
+      /** The one in `response` that isn't an answer yet. */
+      newOption?: string;
     }) =>
       apiFetch(
         `/api/groups/${groupId}/question/${questionId}/vote`,
         {
           method: "POST",
-          body: JSON.stringify({ response }),
+          body: JSON.stringify({ response, newOption }),
         }
       ),
     meta: {

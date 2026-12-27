@@ -2,14 +2,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  addedLine,
   answersByPerson,
   barsOf,
   barSize,
   choicesOf,
   layoutOf,
+  NEW_ANSWER,
   pairingRows,
   personByName,
   personOf,
+  picksOf,
   ratingOf,
   textLines,
   topPick,
@@ -79,6 +82,14 @@ test("large text moves on to the next layout", () => {
   assert.equal(layoutOf(custom(["One", "Two", "Falls asleep on your shoulder"]), large), "long");
 });
 
+test("the field for a missing answer takes the place of one more", () => {
+  const withField = (options: string[]) => layoutOf(custom(options), PAGE, true);
+  assert.equal(withField(["Deal", "No deal"]), "short");
+  assert.equal(withField(["Deal", LONG]), "long");
+  assert.equal(withField(["One", "Two", "Three", "Four", "Five"]), "short");
+  assert.equal(withField(["One", "Two", "Three", "Four", "Five", "Six"]), "long");
+});
+
 test("pick several is always compact, also with two answers", () => {
   assert.equal(layoutOf(custom(["Deal", "No deal"], true), PAGE), "many");
 });
@@ -138,6 +149,51 @@ test("several answers", () => {
     label: "Vote for 2 answers",
     response: ["C", "A"],
   });
+});
+
+const open = (options: string[], multiSelect = false) => ({
+  ...custom(options, multiSelect),
+  canAddOptions: true,
+});
+
+test("a typed answer is picked and sent like the others", () => {
+  const question = open(["Tea", "Milk"]);
+  assert.deepEqual(voteOf(question, [NEW_ANSWER], "Me", " Juice "), {
+    label: "Vote for Juice",
+    response: ["Juice"],
+    newOption: "Juice",
+  });
+  assert.deepEqual(voteOf(question, ["Tea"], "Me", "Juice"), {
+    label: "Vote for Tea",
+    response: ["Tea"],
+  });
+  assert.deepEqual(voteOf(open(["Tea", "Milk"], true), ["Tea", NEW_ANSWER], "Me", "Juice"), {
+    label: "Vote for 2 answers",
+    response: ["Tea", "Juice"],
+    newOption: "Juice",
+  });
+});
+
+test("an empty field picks nothing", () => {
+  assert.deepEqual(voteOf(open(["Tea", "Milk"]), [NEW_ANSWER], "Me", "  "), {
+    label: "Pick an answer",
+    response: null,
+  });
+  assert.deepEqual(picksOf(open(["Tea", "Milk"], true), ["Tea", NEW_ANSWER], ""), ["Tea"]);
+});
+
+test("typing an answer that is already there picks that one", () => {
+  const question = open(["Tea ", "Milk"], true);
+  assert.deepEqual(picksOf(question, [NEW_ANSWER], " tEA "), ["Tea"]);
+  assert.deepEqual(voteOf(question, ["Tea", NEW_ANSWER], "Me", "tea"), {
+    label: "Vote for 1 answer",
+    response: ["Tea"],
+  });
+});
+
+test("where nothing can be added the text does not count", () => {
+  assert.deepEqual(picksOf(custom(["Tea", "Milk"]), [NEW_ANSWER], "Juice"), []);
+  assert.deepEqual(picksOf(custom(["Tea", "Milk"]), [NEW_ANSWER], "Tea"), []);
 });
 
 test("people", () => {
@@ -330,6 +386,21 @@ test("a name that is an answer finds its person", () => {
   assert.equal(personByName(" ada", people).id, "ada");
   assert.deepEqual(personByName("Lou", people), { id: "Lou", name: "Lou", label: "Lou" });
   assert.equal(personByName("Lou (deleted)", people).label, "Deleted user");
+});
+
+test("who added an answer", () => {
+  const people = [user("me"), user("ada"), user("left", "Lou"), user("x", "Bo (deleted)")].map(
+    (one) => personOf(one, members, "me")
+  );
+  const line = (id: string) =>
+    addedLine("Juice", { addedOptions: [{ user: id, option: "Juice" }] }, people, "me");
+  assert.equal(line("me"), "Added by you");
+  assert.equal(line("ada"), "Added by ada");
+  assert.equal(line("left"), "Added by Lou");
+  assert.equal(line("x"), "Added by Deleted user");
+  assert.equal(line("nobody knows"), "Added by Deleted user");
+  assert.equal(addedLine("Tea", { addedOptions: [{ user: "ada", option: "Juice" }] }, people, "me"), null);
+  assert.equal(addedLine("Tea", {}, people, "me"), null);
 });
 
 test("who voted and who hasn't, you first", () => {

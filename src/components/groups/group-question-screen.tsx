@@ -40,6 +40,8 @@ export function GroupQuestionScreen() {
   // What is picked but not sent, per question. Lives here so that it survives a
   // reload, a look at the other question and a vote that failed.
   const [drafts, setDrafts] = useState<Record<string, VoteResponseValue>>({});
+  // The missing answer someone types, per question. Stays when another one is picked.
+  const [newAnswers, setNewAnswers] = useState<Record<string, string>>({});
   // Voted, even if the list couldn't be loaded again since.
   const [votedIds, setVotedIds] = useState<string[]>([]);
   // The vote you just sent. Its bars fill up, but not when you come back to it.
@@ -63,7 +65,10 @@ export function GroupQuestionScreen() {
 
   // The text field is the last thing on the page: a long question would leave it
   // behind the keyboard.
-  const isWriting = question?.questionType === "text" && !hasVoted(question);
+  const isWriting =
+    !!question &&
+    (question.questionType === "text" || !!question.canAddOptions) &&
+    !hasVoted(question);
   useEffect(() => {
     if (!isWriting) return;
     const shown = Keyboard.addListener("keyboardDidShow", () =>
@@ -93,12 +98,13 @@ export function GroupQuestionScreen() {
 
   const id = question._id;
   const voted = hasVoted(question);
-  const layout = layoutOf(question, page);
+  const layout = layoutOf(question, page, question.canAddOptions);
   const people = group.data.members.map((member) =>
     personOf({ userId: member.user, username: member.name }, group.data.members, userId)
   );
   const myName = people.find((person) => person.id === userId)?.name ?? "";
-  const { label, response } = voteOf(question, drafts[id], myName);
+  const newAnswer = newAnswers[id] ?? "";
+  const { label, response, newOption } = voteOf(question, drafts[id], myName, newAnswer);
 
   // These are usually longer than the page.
   const scrolls =
@@ -108,7 +114,7 @@ export function GroupQuestionScreen() {
     if (!response) return;
     setSentId(id);
     vote.mutate(
-      { questionId: id, response },
+      { questionId: id, response, newOption },
       {
         onSuccess: () => setVotedIds((ids) => [...ids, id]),
         // It may be yesterday's question by now.
@@ -173,6 +179,12 @@ export function GroupQuestionScreen() {
             layout={layout}
             draft={drafts[id]}
             onChange={(draft) => setDrafts((all) => ({ ...all, [id]: draft }))}
+            newAnswer={newAnswer}
+            onNewAnswer={(text) => {
+              setNewAnswers((all) => ({ ...all, [id]: text }));
+              // The field gets taller with every line.
+              showLatest();
+            }}
             people={people}
             onReload={refresh}
           />

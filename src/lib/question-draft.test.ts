@@ -65,6 +65,17 @@ test("without repeating there has to be a choice for everyone", () => {
   assert.equal(missingChoices(draft({ ...once, repeat: true, choices: ["A"] }), PEOPLE), 0);
 });
 
+test("others can add answers from three on, until the writer decides", () => {
+  const allows = (changes: Partial<QuestionDraft>) =>
+    questionInput(draft(changes), PEOPLE).allowNewOptions;
+  assert.equal(allows({ answers: ["A", "B"] }), false);
+  assert.equal(allows({ answers: ["A", "B", "", " b "] }), false);
+  assert.equal(allows({ answers: ["A", "B", "C"] }), true);
+  assert.equal(allows({ answers: ["A", "B"], othersCanAdd: true }), true);
+  assert.equal(allows({ answers: ["A", "B", "C"], othersCanAdd: false }), false);
+  assert.equal(allows({ kind: "users", othersCanAdd: true }), undefined);
+});
+
 test("only what belongs to the kind is sent", () => {
   const full = { answers: [" A ", "", "B", "b"], several: true, choices: ["C", "D"] };
   assert.deepEqual(questionInput(draft({ ...full, question: " Who? " }), PEOPLE), {
@@ -72,6 +83,7 @@ test("only what belongs to the kind is sent", () => {
     question: "Who?",
     multiSelect: true,
     options: ["A", "B"],
+    allowNewOptions: false,
     pairing: undefined,
   });
   assert.deepEqual(questionInput(draft({ ...full, kind: "text" }), PEOPLE), {
@@ -79,6 +91,7 @@ test("only what belongs to the kind is sent", () => {
     question: "Who?",
     multiSelect: false,
     options: [],
+    allowNewOptions: undefined,
     pairing: undefined,
   });
   assert.equal(questionInput(draft({ ...full, kind: "users" }), PEOPLE).multiSelect, true);

@@ -4,6 +4,7 @@ type Question = {
   questionType: string;
   multiSelect: boolean;
   options?: unknown[];
+  canAddOptions?: boolean;
   pairing?: { mode: string; keySource: string; keys?: string[]; values: string[] };
 };
 type Member = { user: string; name: string; avatarUrl?: string; joinedAt: string };
@@ -54,7 +55,12 @@ const LAYOUTS: Record<string, Layout> = {
   image: "pictures",
 };
 
-export function layoutOf(question: Question, { width, fontScale }: Page): Layout {
+/** `withField`: there is one more place below the answers, to type a missing one. */
+export function layoutOf(
+  question: Question,
+  { width, fontScale }: Page,
+  withField = false
+): Layout {
   const layout = LAYOUTS[question.questionType];
   if (layout) return layout;
   if (question.multiSelect) return "many";
@@ -63,8 +69,12 @@ export function layoutOf(question: Question, { width, fontScale }: Page): Layout
   const fit = (size: number, room: number, lines: number) =>
     labels.every((label) => textLines(label, size, room) <= lines);
 
-  if (labels.length === 2) return fit(40 * Math.min(fontScale, 1.3), width - 48, 3) ? "two" : "long";
-  return labels.length <= 6 && fit(22 * Math.min(fontScale, 2), width - 44, 1) ? "short" : "long";
+  // Two big cards fill the page, there would be no room for the field.
+  if (labels.length === 2 && !withField) {
+    return fit(40 * Math.min(fontScale, 1.3), width - 48, 3) ? "two" : "long";
+  }
+  const places = labels.length + (withField ? 1 : 0);
+  return places <= 6 && fit(22 * Math.min(fontScale, 2), width - 44, 1) ? "short" : "long";
 }
 
 /** The size of the result bars. The big ones need room for the share next to the answer. */
@@ -117,12 +127,35 @@ function charWidth(char: string) {
 /** Who or what gets a match. Two people can have the same name, and share a row then. */
 export const pairingKeys = ({ pairing }: Pick<Question, "pairing">) => [...new Set(pairing?.keys)];
 
-/** What the button says, and what it sends. No response: nothing to send yet. */
+/** Stands for the typed answer in a draft. No real answer is empty. */
+export const NEW_ANSWER = "";
+
+/**
+ * The answers that are picked. The typed one stays `NEW_ANSWER`, unless it is the
+ * same as an existing one: then it is that one.
+ */
+export function picksOf(question: Question, draft: Draft | undefined, typed: string): string[] {
+  const values = choicesOf(question).map(({ value }) => value);
+  const text = question.canAddOptions ? typed.trim() : "";
+  const same = values.find((value) => value.toLowerCase() === text.toLowerCase());
+  const picked = (Array.isArray(draft) ? draft : []).map((value) =>
+    value === NEW_ANSWER ? (same ?? NEW_ANSWER) : value
+  );
+  return [...new Set(picked)].filter((value) =>
+    value === NEW_ANSWER ? text !== "" : values.includes(value)
+  );
+}
+
+/**
+ * What the button says, and what it sends. No response: nothing to send yet.
+ * `typed` is the text in the field for a missing answer.
+ */
 export function voteOf(
   question: Question,
   draft: Draft | undefined,
-  myName: string
-): { label: string; response: Draft | null } {
+  myName: string,
+  typed = ""
+): { label: string; response: Draft | null; newOption?: string } {
   const { questionType, multiSelect, pairing } = question;
 
   if (pairing) {
@@ -137,14 +170,14 @@ export function voteOf(
     return { label: `${left} ${pairing.keySource === "members" ? people : ""}left`, response: null };
   }
 
-  const answers = Array.isArray(draft) ? draft : [];
   if (questionType === "text") {
-    const text = answers[0]?.trim();
+    const text = Array.isArray(draft) ? draft[0]?.trim() : undefined;
     return { label: "Send answer", response: text ? [text] : null };
   }
 
-  const choices = choicesOf(question);
-  const picked = answers.filter((value) => choices.some((choice) => choice.value === value));
+  const picks = picksOf(question, draft, typed);
+  const newOption = picks.includes(NEW_ANSWER) ? typed.trim() : undefined;
+  const picked = picks.map((value) => (value === NEW_ANSWER ? typed.trim() : value));
   const [one, many, none] = WORDS[questionType] ?? ["answer", "answers", "Pick an answer"];
   if (picked.length === 0) return { label: none, response: null };
 
@@ -160,7 +193,7 @@ export function voteOf(
           : value.length <= 24
             ? `Vote for ${value}`
             : "Vote";
-  return { label, response: picked };
+  return { label, response: picked, ...(newOption ? { newOption } : {}) };
 }
 
 const WORDS: Record<string, [one: string, many: string, none: string]> = {
@@ -306,6 +339,20 @@ export function personByName(name: string, people: Voter[]): Voter {
   return (
     people.find((person) => person.name === wanted) ?? { id: wanted, name: wanted, label: wanted }
   );
+}
+
+/** Who added an answer while voting. null: it was there from the start. */
+export function addedLine(
+  value: string,
+  { addedOptions = [] }: { addedOptions?: { user: string; option: string }[] },
+  people: Voter[],
+  userId: string
+): string | null {
+  const added = addedOptions.find(({ option }) => option === value);
+  if (!added) return null;
+  if (added.user === userId) return "Added by you";
+  // Whoever added it voted for it too. Not found by id: the account was deleted.
+  return `Added by ${(people.find(({ id }) => id === added.user) ?? DELETED).label}`;
 }
 
 /** You first, then in the order of the group, then people who left it. */
