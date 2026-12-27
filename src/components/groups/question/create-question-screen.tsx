@@ -17,6 +17,7 @@ import type { PickedImage } from "@/lib/api/upload";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useGroupId } from "@/lib/group-id";
 import {
+  canOthersAdd,
   EMPTY_DRAFT,
   isReady,
   questionInput,
@@ -129,6 +130,15 @@ export function CreateQuestionScreen() {
               onValueChange={(several) => change({ several })}
             />
           </Row>
+          {draft.kind === "custom" ? (
+            <Row label="Others can add answers">
+              <Switch
+                label="Others can add answers"
+                value={canOthersAdd(draft)}
+                onValueChange={(othersCanAdd) => change({ othersCanAdd })}
+              />
+            </Row>
+          ) : null}
         </RowGroup>
       ) : null}
 
