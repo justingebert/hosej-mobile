@@ -1,12 +1,14 @@
 import { Check } from "lucide-react-native";
-import { View } from "react-native";
+import { useRef } from "react";
+import { Keyboard, Pressable, TextInput, View, type TextInputInstance } from "react-native";
 import { Field } from "@/components/ui/field";
+import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { Icon } from "@/components/ui/icon";
 import { Slider } from "@/components/ui/slider";
 import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { haptics } from "@/lib/haptics";
-import { choicesOf, personByName, type Layout } from "@/lib/question-state";
+import { choicesOf, NEW_ANSWER, personByName, picksOf, type Layout } from "@/lib/question-state";
 import { cn } from "@/lib/utils";
 import { Answer, usePicks, type VotingProps } from "./answer";
 import { PairingVoting } from "./question-pairing";
@@ -73,12 +75,13 @@ const ANSWERS = {
 };
 
 function AnswerVoting({ layout, ...props }: VotingProps & { layout: keyof typeof ANSWERS }) {
-  const { isPicked, pick } = usePicks(props);
+  const { question, draft, newAnswer, onNewAnswer } = props;
+  const { isPicked, pick } = usePicks({ ...props, draft: picksOf(question, draft, newAnswer) });
   const styles = ANSWERS[layout];
 
   return (
     <View className={styles.list}>
-      {choicesOf(props.question).map(({ value, label }) => {
+      {choicesOf(question).map(({ value, label }) => {
         const selected = isPicked(value);
         return (
           <Answer
@@ -86,7 +89,11 @@ function AnswerVoting({ layout, ...props }: VotingProps & { layout: keyof typeof
             label={label}
             selected={selected}
             several={layout === "many"}
-            onPress={() => pick(value)}
+            onPress={() => {
+              // Out of the field, so that tapping it again picks it again.
+              Keyboard.dismiss();
+              pick(value);
+            }}
             className={cn("justify-center", styles.row)}
           >
             <Text
@@ -105,7 +112,99 @@ function AnswerVoting({ layout, ...props }: VotingProps & { layout: keyof typeof
           </Answer>
         );
       })}
+      {question.canAddOptions ? (
+        <NewAnswer
+          layout={layout}
+          text={newAnswer}
+          onChangeText={onNewAnswer}
+          selected={isPicked(NEW_ANSWER)}
+          onPick={() => {
+            if (!Array.isArray(draft) || !draft.includes(NEW_ANSWER)) pick(NEW_ANSWER);
+          }}
+          onRemove={() => pick(NEW_ANSWER)}
+        />
+      ) : null}
     </View>
+  );
+}
+
+/** One more answer, to type yourself. Looks like the others, and typing picks it. */
+function NewAnswer({
+  layout,
+  text,
+  onChangeText,
+  selected,
+  onPick,
+  onRemove,
+}: {
+  layout: keyof typeof ANSWERS;
+  text: string;
+  onChangeText: (text: string) => void;
+  selected: boolean;
+  onPick: () => void;
+  onRemove: () => void;
+}) {
+  const field = useRef<TextInputInstance>(null);
+  const styles = ANSWERS[layout];
+
+  return (
+    // Tapping next to the text works too. A screen reader goes to the field itself.
+    <Pressable
+      accessible={false}
+      onPress={() => field.current?.focus()}
+      className={cn(
+        "justify-center rounded-[20px]",
+        styles.row,
+        selected ? "bg-primary" : "bg-card"
+      )}
+      style={{ borderCurve: "continuous" }}
+    >
+      <TextInput
+        ref={field}
+        multiline
+        scrollEnabled={false}
+        submitBehavior="blurAndSubmit"
+        returnKeyType="done"
+        maxLength={150}
+        placeholder="Something missing? Add an answer"
+        // While it is empty, the placeholder is read out by itself.
+        accessibilityLabel={
+          selected ? "Your own answer, picked" : text ? "Your own answer" : undefined
+        }
+        value={text}
+        onFocus={() => {
+          if (text.trim()) onPick();
+        }}
+        onChangeText={(next) => {
+          onChangeText(next);
+          // Leaving the field can still correct the last word. That is no pick.
+          if (next.trim() && field.current?.isFocused()) onPick();
+        }}
+        maxFontSizeMultiplier={2}
+        placeholderTextColorClassName="accent-muted-foreground"
+        selectionColorClassName={selected ? "accent-primary-foreground" : "accent-foreground"}
+        className={cn(
+          "p-0 text-[17px] leading-[22px] text-foreground",
+          styles.text,
+          selected && "text-primary-foreground"
+        )}
+      />
+      {layout === "many" && selected ? (
+        <HapticPressable
+          role="checkbox"
+          accessibilityLabel="Your own answer"
+          accessibilityState={{ checked: true }}
+          hitSlop={12}
+          onPress={() => {
+            Keyboard.dismiss();
+            onRemove();
+          }}
+          className="size-5"
+        >
+          <Icon as={Check} size={20} strokeWidth={2.8} className="text-primary-foreground" />
+        </HapticPressable>
+      ) : null}
+    </Pressable>
   );
 }
 
