@@ -1,8 +1,9 @@
 import { useFocusEffect } from "expo-router";
 import { ArrowUp } from "lucide-react-native";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Platform, Pressable, View } from "react-native";
 import { KeyboardEvents } from "react-native-keyboard-controller";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BottomBar } from "@/components/ui/bottom-bar";
 import { Button } from "@/components/ui/button";
@@ -30,7 +31,7 @@ export function ChatMessages({
 }: {
   groupId: string;
   chatId: string;
-  /** Scroll to the end: your new message is there. */
+  /** Scroll to the end: your new message is there. Leave it out without a `ChatComposer`. */
   onShowLatest?: () => void;
 }) {
   const { user } = useAuth();
@@ -57,6 +58,13 @@ export function ChatMessages({
 
   const messages = data?.messages ?? [];
 
+  // Nothing below it: the card goes on behind the home indicator. iOS has added
+  // that space after the content, so the card reaches into it.
+  const { bottom } = useSafeAreaInsets();
+  const toTheEdge = onShowLatest
+    ? undefined
+    : { paddingBottom: bottom + 20, marginBottom: Platform.OS === "ios" ? -bottom : 0 };
+
   // Once it is laid out, or the page would only scroll to the message before.
   const shown = useRef<number | null>(null);
   const onLayout = () => {
@@ -66,7 +74,12 @@ export function ChatMessages({
   };
 
   return (
-    <Card size="section" className="gap-2.5">
+    // Down to the message field, or to the end of the page where there is none.
+    <Card
+      size="section"
+      className="-mx-5 mt-2.5 grow gap-2.5 rounded-b-none rounded-t-[32px] px-5 py-5"
+      style={toTheEdge}
+    >
       <Text variant="heading">Chat</Text>
 
       {isPending ? (
@@ -198,11 +211,14 @@ export function ChatComposer({
   groupId,
   chatId,
   onShowLatest,
+  above,
 }: {
   groupId: string;
   chatId: string;
   /** Scroll to the end: the keyboard has opened. */
   onShowLatest: () => void;
+  /** Something small above the field. */
+  above?: ReactNode;
 }) {
   const { user } = useAuth();
   const draftKey = `${user?.id}:${chatId}`;
@@ -239,7 +255,8 @@ export function ChatComposer({
   };
 
   return (
-    <BottomBar line className="bg-card">
+    <BottomBar className="bg-card">
+      {above}
       <CardColors>
         <Field
           value={text}
@@ -252,7 +269,7 @@ export function ChatComposer({
           onBlur={() => {
             focused.current = false;
           }}
-          className="rounded-[22px] pr-1"
+          className="rounded-[28px] pr-1"
           inputClassName="max-h-32"
           right={
             trimmed ? (

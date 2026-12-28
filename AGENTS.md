@@ -24,6 +24,9 @@ per screen:
   server refused with a message of its own.
 - `EmptyState` — "no content yet" (distinct from an error). Props: `title`,
   optional `description`.
+- `PageNote` — title and one line in the middle of the page, no card. What
+  `ErrorCard` and `EmptyState` are made of; use it directly when a page with
+  nothing on it has its button at the bottom.
 - `Skeleton` — placeholder-bar primitive. Compose into a content-shaped
   skeleton kept **local** to each screen.
 
@@ -130,9 +133,12 @@ new RNR components by copying the uniwind source manually.
   context automatically. The filled variants are the system's button
   (`button-surface*.tsx`) stretched behind that label, so `className` is for
   layout only: a background or border set there does nothing.
-- The page is light grey and every part of it is a card of its own, so nothing
-  but a title or a short hint sits directly on the page.
-- `Card` — `tone="active"` is the black card that needs you, `size` main, small or
+- The page is light grey. The title, its question and short hints sit directly on it,
+  20 from the edge like the cards; everything you tap or read through is a card.
+- Corners: 32 for main cards and sheets, 28 for the other cards and fields, 20 for rows,
+  answers and bubbles, 14 for small pictures.
+- `Card` — `tone="active"` is the card that needs you, black and in dark mode white;
+  `size` main, small or
   section (one part of a page: results, chat), `onPress` makes all of it tappable.
   Text, buttons and rings inside take the right colors by themselves, and
   `bg-card` inside a card is grey.
@@ -143,11 +149,12 @@ new RNR components by copying the uniwind source manually.
   control as child.
 - `Chip` — filters and small choices: `selected`, `removable`, `size="small"`.
 - `UserAvatar` — a face; without a photo the initial on the color of that `id`.
-  `id={null}` is a deleted user. `AvatarStack` — at most 7 faces, then "+3".
+  `id={null}` is a deleted user. `AvatarStack` — at most 7 faces, then
+  "+3", never "+1".
 - `CountBadge` — how much is new, on a card's corner. Goes after the card, both in one
   View; the card's label has to say the number.
 - `ProgressRing` — how many answered, 0 to 100. Needs a `label` to be read out.
-- `ResultBar` — one answer with its share. `size` depends on the kind of question.
+- `ResultBar` — one answer with its share, the same for every kind of question.
 - `useHeaderOptions`, `HeaderButton`, `HeaderBackButton` (`ui/header`) — the
   system's header in the app's colors. Titles are the navigator's `title`.
 - `ChatMessages` + `ChatComposer` (`components/chat/chat`) — messages go inside

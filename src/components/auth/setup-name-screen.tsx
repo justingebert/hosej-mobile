@@ -54,7 +54,7 @@ export function SetupNameScreen() {
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
       <Screen contentContainerClassName="gap-2.5 px-5 pb-2.5 pt-10">
-        <Text variant="headline" className="mb-6 px-1">
+        <Text variant="headline" className="mb-6">
           What do your friends call you?
         </Text>
         <Field

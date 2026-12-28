@@ -85,7 +85,7 @@ function Place({
         .filter(Boolean)
         .join(", ")}
       className={cn(
-        "min-h-[62px] flex-row items-center gap-3 rounded-[22px] py-2 pl-3 pr-4",
+        "min-h-[62px] flex-row items-center gap-3 rounded-[20px] py-2 pl-3 pr-4",
         mine && "bg-card"
       )}
       style={{ borderCurve: "continuous" }}

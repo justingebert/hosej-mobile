@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { InviteCard } from "@/components/auth/invite-card";
 import { BottomBar } from "@/components/ui/bottom-bar";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { ErrorCard } from "@/components/ui/error-card";
+import { PageNote } from "@/components/ui/page-note";
 import { Screen } from "@/components/ui/screen";
 import { Text } from "@/components/ui/text";
 import { ApiError } from "@/lib/api/errors";
@@ -72,14 +72,10 @@ function Invite({ code }: { code: string }) {
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
       <Screen contentContainerClassName="grow px-5 pb-2 pt-5">
         {isGone ? (
-          <Card className="min-h-[280px] grow">
-            <Text variant="title" className="px-1">
-              This invite link doesn’t work anymore.
-            </Text>
-            <Text className="mt-auto px-1 pt-6 text-muted-foreground">
-              Ask your friends for a new one.
-            </Text>
-          </Card>
+          <PageNote
+            title="This invite link doesn’t work anymore"
+            line="Ask your friends for a new one."
+          />
         ) : preview.isLoadingError ? (
           <ErrorCard
             title="Couldn’t load the invite"
@@ -94,7 +90,7 @@ function Invite({ code }: { code: string }) {
 
       <BottomBar className="gap-2">
         {problem ? (
-          <Text accessibilityLiveRegion="polite" className="px-1 pb-1 text-destructive">
+          <Text accessibilityLiveRegion="polite" className="pb-1 text-destructive">
             {problem}
           </Text>
         ) : null}

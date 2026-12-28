@@ -5,14 +5,13 @@ import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { ChatComposer, ChatMessages } from "@/components/chat/chat";
 import { usePageSize } from "@/components/groups/question/use-page-size";
 import { useRefresh } from "@/components/groups/question/use-refresh";
-import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { ErrorCard } from "@/components/ui/error-card";
+import { PageNote } from "@/components/ui/page-note";
 import { Screen } from "@/components/ui/screen";
 import { Segmented } from "@/components/ui/segmented";
 import type { SheetHandle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Text } from "@/components/ui/text";
 import { useMarkFeatureSeen } from "@/lib/api/activity";
 import { useGroup } from "@/lib/api/groups";
 import { useActiveJukeboxes } from "@/lib/api/jukebox";
@@ -99,7 +98,7 @@ export function GroupJukeboxScreen() {
         ref={scrollRef}
         onRefresh={refresh}
         refreshing={refreshing}
-        contentContainerClassName={chat ? "gap-2.5 px-4 pb-3.5 pt-3.5" : undefined}
+        contentContainerClassName={chat ? "grow gap-2.5 px-5 pt-3.5" : undefined}
       >
         {jukeboxes.length > 1 ? (
           <JukeboxSwitch jukeboxes={jukeboxes} value={id} onChange={setSelectedId} />
@@ -132,9 +131,7 @@ export function GroupJukeboxScreen() {
         )}
 
         {chat ? (
-          <View className="mt-1.5">
-            <ChatMessages key={chat} groupId={groupId} chatId={chat} onShowLatest={showLatest} />
-          </View>
+          <ChatMessages key={chat} groupId={groupId} chatId={chat} onShowLatest={showLatest} />
         ) : null}
       </Screen>
 
@@ -225,16 +222,14 @@ function NoneRunning({ days }: { days: number[] }) {
   const next = nextJukebox(days, now);
 
   return (
-    <Card className="grow">
-      <Text variant="headline" className="px-1">
-        {next ? `Next one ${openingDay(next, now)}` : "No Jukebox right now"}
-      </Text>
-      <Text className="mt-auto px-1 pb-1 pt-6 text-muted-foreground">
-        {next
+    <PageNote
+      title={next ? `Next one ${openingDay(next, now)}` : "No Jukebox right now"}
+      line={
+        next
           ? "A new Jukebox opens by itself. Then everyone adds a song."
-          : "No day is picked in the group settings, so none will open."}
-      </Text>
-    </Card>
+          : "No day is picked in the group settings, so none will open."
+      }
+    />
   );
 }
 

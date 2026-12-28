@@ -62,7 +62,7 @@ export function nextAdmin<P extends { user: string; joinedAt: string }>(
 
 export const packsLabel = (packs: number) => (packs === 0 ? "No packs" : count(packs, "pack"));
 
-/** "1st, 15th and last day" */
+/** "On the 1st, 15th and last day" */
 export function daysLabel(days: number[]): string {
   if (days.length === 0) return "Never";
   if (days.length > 3) return `${days.length} days a month`;
@@ -71,9 +71,9 @@ export function daysLabel(days: number[]): string {
     .filter((day) => day !== LAST_DAY)
     .sort((a, b) => a - b)
     .map(ordinal);
-  if (days.includes(LAST_DAY)) names.push(names.length > 0 ? "last day" : "Last day");
+  if (days.includes(LAST_DAY)) names.push("last day");
   const last = names.pop()!;
-  return names.length > 0 ? `${names.join(", ")} and ${last}` : last;
+  return `On the ${names.length > 0 ? `${names.join(", ")} and ${last}` : last}`;
 }
 
 export function ordinal(n: number): string {

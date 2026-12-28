@@ -4,22 +4,22 @@ import { test } from "node:test";
 import {
   addedLine,
   answersByPerson,
+  averageOf,
   barsOf,
-  barSize,
   choicesOf,
+  highestFirst,
   layoutOf,
   NEW_ANSWER,
   pairingRows,
   personByName,
   personOf,
   picksOf,
-  ratingOf,
   textLines,
   topPick,
-  turnout,
   valuesFor,
-  votedLine,
   voteOf,
+  votersOf,
+  votesLine,
 } from "./question-state.ts";
 
 const PAGE = { width: 350, fontScale: 1 };
@@ -114,41 +114,22 @@ test("lines of text", () => {
   assert.ok(textLines(LONG, 17, 314) >= 2);
 });
 
-test("big bars only when both answers fit next to their share", () => {
-  assert.equal(barSize("two", ["Deal", "No deal"], PAGE), "two");
-  assert.equal(barSize("two", ["Deal", "Rather never eat anything cooked again"], PAGE), "long");
-  assert.equal(barSize("short", ["Deal"], PAGE), "short");
-  assert.equal(barSize("many", ["Deal"], PAGE), "many");
-  assert.equal(barSize("people", ["Ada"], PAGE), "long");
-});
-
 // Voting
 
-const vote = (
-  question: Parameters<typeof voteOf>[0],
-  draft: Parameters<typeof voteOf>[1],
-  myName = "Me"
-) => voteOf(question, draft, myName);
-
-test("one answer: the button says which", () => {
+test("one answer", () => {
   const question = custom(["Deal", LONG]);
-  assert.deepEqual(vote(question, undefined), { label: "Pick an answer", response: null });
-  assert.deepEqual(vote(question, ["Deal"]), { label: "Vote for Deal", response: ["Deal"] });
-  assert.deepEqual(vote(question, [LONG]), { label: "Vote", response: [LONG] });
+  assert.deepEqual(voteOf(question, undefined), { response: null });
+  assert.deepEqual(voteOf(question, ["Deal"]), { response: ["Deal"] });
 });
 
 test("an answer that is no longer there does not count", () => {
-  assert.equal(vote(custom(["Deal", "No deal"]), ["Gone"]).response, null);
+  assert.equal(voteOf(custom(["Deal", "No deal"]), ["Gone"]).response, null);
 });
 
 test("several answers", () => {
   const question = custom(["A", "B", "C"], true);
-  assert.deepEqual(vote(question, []), { label: "Pick an answer", response: null });
-  assert.equal(vote(question, ["A"]).label, "Vote for 1 answer");
-  assert.deepEqual(vote(question, ["C", "A"]), {
-    label: "Vote for 2 answers",
-    response: ["C", "A"],
-  });
+  assert.equal(voteOf(question, []).response, null);
+  assert.deepEqual(voteOf(question, ["C", "A"]).response, ["C", "A"]);
 });
 
 const open = (options: string[], multiSelect = false) => ({
@@ -158,37 +139,26 @@ const open = (options: string[], multiSelect = false) => ({
 
 test("a typed answer is picked and sent like the others", () => {
   const question = open(["Tea", "Milk"]);
-  assert.deepEqual(voteOf(question, [NEW_ANSWER], "Me", " Juice "), {
-    label: "Vote for Juice",
+  assert.deepEqual(voteOf(question, [NEW_ANSWER], " Juice "), {
     response: ["Juice"],
     newOption: "Juice",
   });
-  assert.deepEqual(voteOf(question, ["Tea"], "Me", "Juice"), {
-    label: "Vote for Tea",
-    response: ["Tea"],
-  });
-  assert.deepEqual(voteOf(open(["Tea", "Milk"], true), ["Tea", NEW_ANSWER], "Me", "Juice"), {
-    label: "Vote for 2 answers",
+  assert.deepEqual(voteOf(question, ["Tea"], "Juice"), { response: ["Tea"] });
+  assert.deepEqual(voteOf(open(["Tea", "Milk"], true), ["Tea", NEW_ANSWER], "Juice"), {
     response: ["Tea", "Juice"],
     newOption: "Juice",
   });
 });
 
 test("an empty field picks nothing", () => {
-  assert.deepEqual(voteOf(open(["Tea", "Milk"]), [NEW_ANSWER], "Me", "  "), {
-    label: "Pick an answer",
-    response: null,
-  });
+  assert.equal(voteOf(open(["Tea", "Milk"]), [NEW_ANSWER], "  ").response, null);
   assert.deepEqual(picksOf(open(["Tea", "Milk"], true), ["Tea", NEW_ANSWER], ""), ["Tea"]);
 });
 
 test("typing an answer that is already there picks that one", () => {
   const question = open(["Tea ", "Milk"], true);
   assert.deepEqual(picksOf(question, [NEW_ANSWER], " tEA "), ["Tea"]);
-  assert.deepEqual(voteOf(question, ["Tea", NEW_ANSWER], "Me", "tea"), {
-    label: "Vote for 1 answer",
-    response: ["Tea"],
-  });
+  assert.deepEqual(voteOf(question, ["Tea", NEW_ANSWER], "tea"), { response: ["Tea"] });
 });
 
 test("where nothing can be added the text does not count", () => {
@@ -196,37 +166,17 @@ test("where nothing can be added the text does not count", () => {
   assert.deepEqual(picksOf(custom(["Tea", "Milk"]), [NEW_ANSWER], "Tea"), []);
 });
 
-test("people", () => {
-  const one = { questionType: "users", multiSelect: false, options: ["Me ", "Ada"] };
-  assert.equal(vote(one, undefined).label, "Pick someone");
-  assert.equal(vote(one, ["Ada"]).label, "Vote for Ada");
-  assert.equal(vote(one, ["Me"]).label, "Vote for yourself");
-  assert.equal(vote({ ...one, multiSelect: true }, ["Me"]).label, "Vote for 1 person");
-  assert.equal(vote({ ...one, multiSelect: true }, ["Me", "Ada"]).label, "Vote for 2 people");
-});
-
-test("rating, text and pictures", () => {
+test("people, rating, text and pictures", () => {
   const kind = (questionType: string, options: unknown[] = []) => ({
     questionType,
     multiSelect: false,
     options,
   });
-  const numbers = Array.from({ length: 10 }, (_, index) => String(index + 1));
-  assert.deepEqual(vote(kind("rating", numbers), undefined), {
-    label: "Pick a number",
-    response: null,
-  });
-  assert.deepEqual(vote(kind("rating", numbers), ["3"]), { label: "Vote 3", response: ["3"] });
-
-  assert.deepEqual(vote(kind("text"), ["  \n"]), { label: "Send answer", response: null });
-  assert.deepEqual(vote(kind("text"), [" Hi "]), { label: "Send answer", response: ["Hi"] });
-
-  const pictures = kind("image", [{ key: "g/1", url: "u" }]);
-  assert.equal(vote(pictures, undefined).label, "Pick a picture");
-  assert.deepEqual(vote(pictures, ["g/1"]), {
-    label: "Vote for this picture",
-    response: ["g/1"],
-  });
+  assert.deepEqual(voteOf(kind("users", ["Me ", "Ada"]), ["Me"]).response, ["Me"]);
+  assert.deepEqual(voteOf(kind("rating", ["1", "2", "3"]), ["3"]).response, ["3"]);
+  assert.deepEqual(voteOf(kind("image", [{ key: "g/1", url: "u" }]), ["g/1"]).response, ["g/1"]);
+  assert.equal(voteOf(kind("text"), ["  \n"]).response, null);
+  assert.deepEqual(voteOf(kind("text"), [" Hi "]).response, ["Hi"]);
 });
 
 const pairing = (
@@ -236,22 +186,18 @@ const pairing = (
   keySource = "members"
 ) => ({ questionType: "pairing", multiSelect: false, pairing: { mode, keys, values, keySource } });
 
-test("pairing counts down until everyone has one", () => {
+test("pairing is done when everyone has one", () => {
   const question = pairing("open", ["Ada", "Bo ", "Cy"], ["X", "Y"]);
-  assert.deepEqual(vote(question, undefined), { label: "3 people left", response: null });
-  assert.deepEqual(vote(question, { Ada: "X", "Bo ": "X" }), {
-    label: "1 person left",
-    response: null,
-  });
+  assert.equal(voteOf(question, undefined).response, null);
+  assert.equal(voteOf(question, { Ada: "X", "Bo ": "X" }).response, null);
   const all = { Ada: "X", "Bo ": "X", Cy: "Y" };
-  assert.deepEqual(vote(question, all), { label: "Vote", response: all });
-  assert.equal(vote(pairing("open", ["Tea", "Milk"], ["X", "Y"], "custom"), {}).label, "2 left");
+  assert.deepEqual(voteOf(question, all).response, all);
 });
 
 test("two people with the same name share one row", () => {
   const question = pairing("open", ["Ben", "Mia", "Ben"], ["X", "Y"]);
-  assert.equal(vote(question, { Ben: "X" }).label, "1 person left");
-  assert.deepEqual(vote(question, { Ben: "X", Mia: "Y" }).response, { Ben: "X", Mia: "Y" });
+  assert.equal(voteOf(question, { Ben: "X" }).response, null);
+  assert.deepEqual(voteOf(question, { Ben: "X", Mia: "Y" }).response, { Ben: "X", Mia: "Y" });
   assert.deepEqual(pairingRows([{ key: "Ben" }, { key: "Mia" }, { key: "Ben" }]), [
     { key: "Ben" },
     { key: "Mia" },
@@ -260,8 +206,8 @@ test("two people with the same name share one row", () => {
 
 test("pairing with fewer matches than people is done when they are used up", () => {
   const question = pairing("exclusive", ["Ada", "Bo", "Cy"], ["X", "Y"]);
-  assert.equal(vote(question, { Ada: "X" }).label, "1 person left");
-  assert.deepEqual(vote(question, { Ada: "X", Cy: "Y" }).response, { Ada: "X", Cy: "Y" });
+  assert.equal(voteOf(question, { Ada: "X" }).response, null);
+  assert.deepEqual(voteOf(question, { Ada: "X", Cy: "Y" }).response, { Ada: "X", Cy: "Y" });
 });
 
 test("the sheet shows what is left, or everything when matches can repeat", () => {
@@ -332,16 +278,14 @@ test("a picture's votes come with a signed link", () => {
   assert.deepEqual([list[0].value, list[0].label], ["g/a b", "Picture 1"]);
 });
 
-test("rating: average, your number and one column per number", () => {
-  const rating = ratingOf([result("1", "a", "b"), result("3", "me"), result("10", "c")], "me");
-  assert.equal(rating.average, "3.8");
-  assert.equal(rating.mine, 3);
-  assert.equal(rating.columns.length, 10);
-  assert.deepEqual(rating.columns[0], { number: 1, percent: 50, height: 1, mine: false });
-  assert.deepEqual(rating.columns[2], { number: 3, percent: 25, height: 0.5, mine: true });
-  assert.deepEqual(rating.columns[3], { number: 4, percent: 0, height: 0, mine: false });
-  assert.equal(ratingOf([result("4", "a")], "me").average, "4");
-  assert.equal(ratingOf([result("4", "a")], "me").mine, null);
+test("rating: the average, and the highest number first", () => {
+  const results = [result("1", "a", "b"), result("3", "me"), result("10", "c")];
+  assert.equal(averageOf(results), "3.8");
+  assert.equal(averageOf([result("4", "a")]), "4");
+  assert.deepEqual(
+    highestFirst(bars(["1", "3", "10"], results, 4)).map(({ value }) => value),
+    ["10", "3", "1"]
+  );
 });
 
 test("pairing: top pick, and how many share the first place", () => {
@@ -403,27 +347,17 @@ test("who added an answer", () => {
   assert.equal(addedLine("Tea", {}, people, "me"), null);
 });
 
-test("who voted and who hasn't, you first", () => {
-  const open = turnout([user("bo"), user("left"), user("bo")], members, "me", { active: true });
-  assert.deepEqual(open.voted.map(({ label }) => label), ["bo", "left"]);
-  assert.deepEqual(open.missing.map(({ label }) => label), ["You", "ada"]);
-  assert.equal(open.certain, true);
-  const all = turnout([user("ada"), user("me")], members, "me", { active: true });
-  assert.deepEqual(all.voted.map(({ label }) => label), ["You", "ada"]);
+test("everyone who voted, once, you first", () => {
+  const names = (...ids: string[]) =>
+    votersOf(ids.map((id) => user(id)), members, "me").map(({ label }) => label);
+  assert.deepEqual(names("bo", "left", "bo"), ["bo", "left"]);
+  assert.deepEqual(names("ada", "me"), ["You", "ada"]);
 });
 
-test("old question: people who joined later are not missing", () => {
-  const old = turnout([user("ada")], members, "me", { active: false, usedAt: "2025-06-01" });
-  assert.deepEqual([old.missing.length, old.certain], [0, false]);
-  const recent = turnout([user("ada")], members, "me", { active: false, usedAt: "2026-06-01" });
-  assert.deepEqual([recent.missing.length, recent.certain], [2, true]);
-});
-
-test("how many voted", () => {
-  assert.equal(votedLine(9, 1, true), "9 of 10 voted");
-  assert.equal(votedLine(10, 0, true), "10 of 10 voted");
-  assert.equal(votedLine(9, 0, false), "9 voted");
-  assert.equal(votedLine(0, 3, true), "Nobody voted");
+test("how many votes", () => {
+  assert.equal(votesLine(9), "9 votes");
+  assert.equal(votesLine(1), "1 vote");
+  assert.equal(votesLine(0), "Nobody voted");
 });
 
 test("by person: everyone once, with all their answers", () => {

@@ -7,6 +7,7 @@ import { useState } from "react";
 import { StyleSheet, useColorScheme, View } from "react-native";
 import Animated, { useReducedMotion } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
+import { useUniwind } from "uniwind";
 
 /** The switch: on until the end of 6 January 2027. `false` turns it off now. */
 export const CHRISTMAS = Date.now() < new Date(2027, 0, 7).getTime();
@@ -89,8 +90,11 @@ const CAP_HEIGHT = 44;
 /** Snow lying on the top edge of a card. Goes last inside the card. */
 export function SnowCap({ seed, depth = 1 }: { seed: number; depth?: number }) {
   const [width, setWidth] = useState(0);
-  // White snow can't be seen on a white page.
-  const [snow, shade] = useColorScheme() === "dark" ? ["#ffffff", "#c9d8e8"] : ["#e6eff8", "#b9cee4"];
+  // White snow can't be seen on a white page or, in dark mode, on the white active card.
+  const page = useColorScheme();
+  const { theme: card } = useUniwind();
+  const [snow, shade] =
+    page === "dark" && card === "dark" ? ["#ffffff", "#c9d8e8"] : ["#e6eff8", "#b9cee4"];
 
   return (
     <View

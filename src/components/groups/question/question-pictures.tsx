@@ -1,9 +1,7 @@
 import { Image } from "expo-image";
-import { Check } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 import { PhotoViewer } from "@/components/ui/photo-viewer";
-import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { choicesOf } from "@/lib/question-state";
 import { Answer, usePicks, type VotingProps } from "./answer";
@@ -34,14 +32,9 @@ export function PictureVoting(props: VotingProps) {
               several={props.question.multiSelect}
               onPress={() => pick(id)}
               onLongPress={() => setOpenIndex(index)}
-              className="p-1"
+              className="p-1.5"
             >
-              <Thumbnail uri={uri} cacheKey={id} size={size - 8} />
-              {selected ? (
-                <View className="absolute bottom-3 right-3 size-8 items-center justify-center rounded-full bg-primary">
-                  <Icon as={Check} size={18} strokeWidth={2.8} className="text-primary-foreground" />
-                </View>
-              ) : null}
+              <Thumbnail uri={uri} cacheKey={id} size={size - 12} />
             </Answer>
           );
         })}
@@ -58,7 +51,7 @@ export function Thumbnail({ uri, cacheKey, size }: { uri: string; cacheKey: stri
 
   return (
     <View
-      className="items-center justify-center overflow-hidden rounded-2xl bg-control"
+      className="items-center justify-center overflow-hidden rounded-[14px] bg-control"
       style={{ width: size, height: size, borderCurve: "continuous" }}
     >
       {failedUri === uri ? (

@@ -27,7 +27,7 @@ export function Field({
   return (
     <View
       className={cn(
-        "flex-row items-center gap-2.5 rounded-[24px] bg-card px-[18px]",
+        "flex-row items-center gap-2.5 rounded-[28px] bg-card px-[18px]",
         multiline ? "items-end" : "min-h-12",
         className
       )}

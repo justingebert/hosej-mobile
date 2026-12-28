@@ -9,12 +9,12 @@ import {
 } from "@/components/groups/group-history-filter-sheet";
 import { TabKeyboardSpace } from "@/components/groups/tab-keyboard-space";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { ErrorCard } from "@/components/ui/error-card";
 import { Field } from "@/components/ui/field";
 import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { Icon } from "@/components/ui/icon";
+import { PageNote } from "@/components/ui/page-note";
 import type { SheetHandle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
@@ -276,17 +276,13 @@ function NothingHere({
 }) {
   return (
     <View className="flex-1 px-5 pt-2.5">
-      <Card className="mb-2.5 flex-1">
-        <Text variant="headline" className="px-1" numberOfLines={3}>
-          {title}
-        </Text>
-        <Text className="mt-auto px-1 pb-1 pt-6 text-muted-foreground">{line}</Text>
+      <PageNote title={title} line={line} className="flex-1">
         {action ? (
-          <Button size="lg" className="mt-3.5" onPress={onAction}>
+          <Button variant="secondary" className="mt-3" onPress={onAction}>
             <Text>{action}</Text>
           </Button>
         ) : null}
-      </Card>
+      </PageNote>
       <TabKeyboardSpace />
     </View>
   );

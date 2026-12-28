@@ -80,12 +80,12 @@ test("packs", () => {
 });
 
 test("days of the month", () => {
-  assert.equal(daysLabel([15, 1]), "1st and 15th");
-  assert.equal(daysLabel([2, 3, 0]), "2nd, 3rd and last day");
-  assert.equal(daysLabel([11]), "11th");
-  assert.equal(daysLabel([12, 13]), "12th and 13th");
-  assert.equal(daysLabel([21, 22, 23]), "21st, 22nd and 23rd");
-  assert.equal(daysLabel([0]), "Last day");
+  assert.equal(daysLabel([15, 1]), "On the 1st and 15th");
+  assert.equal(daysLabel([2, 3, 0]), "On the 2nd, 3rd and last day");
+  assert.equal(daysLabel([11]), "On the 11th");
+  assert.equal(daysLabel([12, 13]), "On the 12th and 13th");
+  assert.equal(daysLabel([21, 22, 23]), "On the 21st, 22nd and 23rd");
+  assert.equal(daysLabel([0]), "On the last day");
   assert.equal(daysLabel([0, 1, 2, 3]), "4 days a month");
   assert.equal(daysLabel([]), "Never");
 });

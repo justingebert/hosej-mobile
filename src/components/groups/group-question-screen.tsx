@@ -102,9 +102,8 @@ export function GroupQuestionScreen() {
   const people = group.data.members.map((member) =>
     personOf({ userId: member.user, username: member.name }, group.data.members, userId)
   );
-  const myName = people.find((person) => person.id === userId)?.name ?? "";
   const newAnswer = newAnswers[id] ?? "";
-  const { label, response, newOption } = voteOf(question, drafts[id], myName, newAnswer);
+  const { response, newOption } = voteOf(question, drafts[id], newAnswer);
 
   // These are usually longer than the page.
   const scrolls =
@@ -158,12 +157,11 @@ export function GroupQuestionScreen() {
         ref={scrollRef}
         onRefresh={refresh}
         refreshing={refreshing}
-        contentContainerClassName={voted ? "gap-3 px-4 pb-3.5 pt-3.5" : "grow px-5 pb-2 pt-4"}
+        contentContainerClassName={voted ? "grow gap-3 px-5 pt-4" : "grow px-5 pb-2 pt-4"}
       >
         {voted ? (
           <>
             <QuestionResults question={question} animate={sentId === id} onReload={refresh} />
-            <QuestionRating question={question} />
             {question.chat ? (
               <ChatMessages
                 key={question.chat}
@@ -194,7 +192,7 @@ export function GroupQuestionScreen() {
       {!voted ? (
         <BottomBar line={scrolls}>
           <Button size="lg" disabled={!response || vote.isPending} onPress={send}>
-            <Text>{label}</Text>
+            <Text>Vote</Text>
           </Button>
         </BottomBar>
       ) : question.chat ? (
@@ -203,6 +201,7 @@ export function GroupQuestionScreen() {
           groupId={groupId}
           chatId={question.chat}
           onShowLatest={showLatest}
+          above={sentId === id ? <QuestionRating question={question} /> : null}
         />
       ) : null}
     </View>

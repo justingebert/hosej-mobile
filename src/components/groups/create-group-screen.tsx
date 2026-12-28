@@ -31,7 +31,7 @@ export function CreateGroupScreen() {
   return (
     <View className="flex-1 bg-background">
       <Screen contentContainerClassName="gap-2.5 px-5 pb-2.5 pt-[22px]">
-        <Text variant="headline" className="mb-[22px] px-1">
+        <Text variant="headline" className="mb-[22px]">
           What’s your group called?
         </Text>
         <Field
