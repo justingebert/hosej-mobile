@@ -113,23 +113,28 @@ const ADD_PHOTO = { text: "Add your photo", todo: true };
 const WINNER_NEW = { text: "See who won", todo: true };
 const VOTED = { text: "You’ve voted", todo: false };
 const PHOTO_IN = { text: "Your photo is in", todo: false };
-const WINNER_SEEN = { text: "See who won", todo: false };
 const NO_PHOTOS = { text: "No photos came in", todo: false };
-const RALLY_ORDER = [VOTE, ADD_PHOTO, WINNER_NEW, VOTED, PHOTO_IN, WINNER_SEEN];
+const RALLY_ORDER = [VOTE, ADD_PHOTO, WINNER_NEW, VOTED, PHOTO_IN];
 
-/** `lastSeenAt`: when you last opened the Rally page. */
+/**
+ * `lastSeenAt`: when you last opened the Rally page.
+ * `after`: what to say once there is nothing left to do or to see.
+ */
 export function rallyLine(
   rallies: Rally[],
   userId: string,
-  lastSeenAt: string | null
+  lastSeenAt: string | null,
+  after: string
 ): FeatureLine {
-  if (rallies.length === 0) return { text: "Start a Rally", todo: false };
+  if (rallies.length === 0) return { text: after, todo: false };
 
   const lines = rallies.map(({ status, submissions, updatedAt }) => {
     if (status === "results") {
-      if (submissions.length === 0) return NO_PHOTOS;
       // A finished Rally isn't saved again, so this is when the winner came out.
-      return lastSeenAt && new Date(lastSeenAt) >= new Date(updatedAt) ? WINNER_SEEN : WINNER_NEW;
+      if (lastSeenAt && new Date(lastSeenAt) >= new Date(updatedAt)) {
+        return { text: after, todo: false };
+      }
+      return submissions.length === 0 ? NO_PHOTOS : WINNER_NEW;
     }
     const sent = submissions.some((submission) => submission.userId === userId);
     if (status === "submission") return sent ? PHOTO_IN : ADD_PHOTO;

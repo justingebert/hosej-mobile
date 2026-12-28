@@ -29,8 +29,8 @@ export interface GroupQuestionsFeatureDTO {
 
 export interface GroupRalliesFeatureDTO {
   settings: {
-    rallyCount: number;
-    rallyGapDays: number;
+    /** Days from one start to the next. Null: only by hand. */
+    everyDays: number | null;
   };
 }
 

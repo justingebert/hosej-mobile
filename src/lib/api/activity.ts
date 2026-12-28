@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useFocusEffect } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "./client";
+import { groupKeys } from "./groups";
 
 export type ActivityFeature = "question" | "rally" | "jukebox";
 
@@ -62,6 +63,11 @@ export function useMarkFeatureSeen(groupId: string, feature: ActivityFeature) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: activityKeys.groups });
       queryClient.invalidateQueries({ queryKey: activityKeys.missed(groupId) });
+      // The group's data says when you last looked, and Home goes by it to stop
+      // saying "See who won".
+      if (feature === "rally") {
+        queryClient.invalidateQueries({ queryKey: groupKeys.detail(groupId), exact: true });
+      }
     },
   });
 

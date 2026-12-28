@@ -1,36 +1,51 @@
+import { Minus, Plus } from "lucide-react-native";
 import { useState } from "react";
-import { Keyboard } from "react-native";
+import { Keyboard, View } from "react-native";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Field } from "@/components/ui/field";
-import { Segmented } from "@/components/ui/segmented";
+import { Icon } from "@/components/ui/icon";
+import { Row, RowGroup } from "@/components/ui/row";
+import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
 import { useCreateRally } from "@/lib/api/rally";
 import {
-  DEFAULT_RALLY_LENGTH_DAYS,
+  DEFAULT_RALLY_DAYS,
+  MAX_RALLY_DAYS,
   MAX_RALLY_TASK_LENGTH,
-  RALLY_LENGTH_OPTIONS,
 } from "@/lib/api/types/rally";
 import { useGroupId } from "@/lib/group-id";
+import { dayString, tomorrow } from "@/lib/rally-state";
 import { toastSuccess } from "@/lib/toast";
 
-const DAYS = RALLY_LENGTH_OPTIONS.map((days) => ({ label: String(days), value: String(days) }));
-const EMPTY = { task: "", days: String(DEFAULT_RALLY_LENGTH_DAYS) };
+type Draft = { task: string; days: number; startOn: Date | null };
+
+const EMPTY: Draft = { task: "", days: DEFAULT_RALLY_DAYS, startOn: null };
 
 /** The Rally side of the Create page, which does the scrolling. */
 export function CreateRallyScreen() {
   const createRally = useCreateRally(useGroupId());
   const [draft, setDraft] = useState(EMPTY);
+  const { task, days, startOn } = draft;
 
   const create = () => {
     Keyboard.dismiss();
     createRally.mutate(
-      { task: draft.task.trim(), lengthInDays: Number(draft.days) },
+      {
+        task: task.trim(),
+        lengthInDays: days,
+        ...(startOn ? { startOn: dayString(startOn) } : {}),
+      },
       {
         onSuccess: () => {
           // Unless they are already writing the next one.
           setDraft((now) => (now === draft ? EMPTY : now));
-          toastSuccess("Your Rally is in the pool");
+          toastSuccess(
+            startOn
+              ? `Your Rally starts on ${startOn.toLocaleDateString("en-US", { month: "long", day: "numeric" })}`
+              : "Your Rally is in line"
+          );
         },
       }
     );
@@ -41,8 +56,8 @@ export function CreateRallyScreen() {
       <Card className="py-[7px]">
         <Field
           multiline
-          value={draft.task}
-          onChangeText={(task) => setDraft({ ...draft, task })}
+          value={task}
+          onChangeText={(text) => setDraft({ ...draft, task: text })}
           placeholder="What should everyone take a photo of?"
           maxLength={MAX_RALLY_TASK_LENGTH}
           maxFontSizeMultiplier={1.3}
@@ -50,25 +65,83 @@ export function CreateRallyScreen() {
           inputClassName="min-h-[154px] px-0 text-[28px] font-bold leading-[33px]"
         />
       </Card>
-      <Card size="small" className="gap-3 rounded-[32px] px-4">
-        <Text role="heading" className="px-1 font-semibold">
-          Days to send a photo
-        </Text>
-        <Segmented
-          stretch
-          options={DAYS}
-          value={draft.days}
-          onChange={(days) => setDraft({ ...draft, days })}
-        />
-      </Card>
+      <RowGroup>
+        <Row label="Days for photos" className="pr-1.5">
+          <View className="flex-row items-center">
+            <DayButton
+              label="One day less"
+              icon={Minus}
+              disabled={days <= 1}
+              onPress={() => setDraft({ ...draft, days: days - 1 })}
+            />
+            <Text
+              accessibilityLabel={`${days} ${days === 1 ? "day" : "days"}`}
+              accessibilityLiveRegion="polite"
+              className="min-w-10 text-center font-semibold"
+              style={{ fontVariant: ["tabular-nums"] }}
+            >
+              {days}
+            </Text>
+            <DayButton
+              label="One day more"
+              icon={Plus}
+              disabled={days >= MAX_RALLY_DAYS}
+              onPress={() => setDraft({ ...draft, days: days + 1 })}
+            />
+          </View>
+        </Row>
+        <Row label="Start on a certain day">
+          <Switch
+            label="Start on a certain day"
+            value={startOn !== null}
+            onValueChange={(on) => {
+              Keyboard.dismiss();
+              setDraft({ ...draft, startOn: on ? tomorrow() : null });
+            }}
+          />
+        </Row>
+        {startOn ? (
+          <Row label="Day" className="pr-3.5">
+            <DatePicker
+              value={startOn}
+              minimumDate={tomorrow()}
+              onChange={(date) => setDraft({ ...draft, startOn: date })}
+            />
+          </Row>
+        ) : null}
+      </RowGroup>
       <Button
         size="lg"
         className="mt-auto"
-        disabled={!draft.task.trim() || createRally.isPending}
+        disabled={!task.trim() || createRally.isPending}
         onPress={create}
       >
         <Text>Create Rally</Text>
       </Button>
     </>
+  );
+}
+
+function DayButton({
+  label,
+  icon,
+  disabled,
+  onPress,
+}: {
+  label: string;
+  icon: typeof Plus;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Button
+      variant="secondary"
+      size="icon"
+      accessibilityLabel={label}
+      disabled={disabled}
+      onPress={onPress}
+    >
+      <Icon as={icon} size={18} strokeWidth={2.4} />
+    </Button>
   );
 }

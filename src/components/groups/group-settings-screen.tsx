@@ -22,7 +22,7 @@ import {
 import type { GroupWithAdminDTO } from "@/lib/api/types/group";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useGroupId } from "@/lib/group-id";
-import { daysLabel, monthOf, nextAdmin, packsLabel } from "@/lib/group-settings";
+import { daysLabel, monthOf, nextAdmin, packsLabel, rhythmLabel } from "@/lib/group-settings";
 import { toastSuccess } from "@/lib/toast";
 import { usePullToRefresh } from "@/lib/use-pull-to-refresh";
 
@@ -157,7 +157,7 @@ function Settings({ group }: { group: GroupWithAdminDTO }) {
         />
         <Row
           label="Rally"
-          value={`${rallies.settings.rallyCount} at a time`}
+          value={rhythmLabel(rallies.settings.everyDays)}
           arrow
           onPress={() => rallySheet.current?.present()}
         />
