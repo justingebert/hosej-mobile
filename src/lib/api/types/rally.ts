@@ -39,6 +39,8 @@ export interface RallyDTO {
   // starts. Only ever rendered as "N days left", see nightsLeft in lib/rally-state.ts.
   startTime: string | null;
   submissionEnd: string | null;
+  /** When it ended, once it is finished. */
+  votingEnd: string | null;
   createdBy: string;
   chat?: string;
   createdAt: string;
