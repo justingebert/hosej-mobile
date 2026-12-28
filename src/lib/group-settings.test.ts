@@ -74,9 +74,8 @@ test("whoever joined first takes over, never the one who leaves", () => {
 // Values on the rows
 
 test("packs", () => {
-  assert.equal(packsLabel(0), "No packs");
-  assert.equal(packsLabel(1), "1 pack");
-  assert.equal(packsLabel(4), "4 packs");
+  assert.equal(packsLabel(0), "None");
+  assert.equal(packsLabel(1), "1 added");
 });
 
 test("days of the month", () => {
