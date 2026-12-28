@@ -1,27 +1,33 @@
-import { useImperativeHandle, useRef } from "react";
+import { useImperativeHandle, useRef, useState } from "react";
 import { Alert, ScrollView, View } from "react-native";
 import {
   ReadOnlyNote,
   SheetHeader,
-  SheetSection,
   type SettingsSheetProps,
 } from "@/components/groups/feature-settings-sheet";
 import { Button } from "@/components/ui/button";
 import { Row, RowGroup } from "@/components/ui/row";
+import { Segmented } from "@/components/ui/segmented";
 import { Sheet, type SheetHandle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
-import { useAddQuestionPack, useGroupPacks } from "@/lib/api/groups";
-import type { GroupQuestionPackDTO } from "@/lib/api/types/group";
+import { useAddPack, useGroupPacks } from "@/lib/api/groups";
+import type { GroupPackDTO, PackType } from "@/lib/api/types/group";
 
-export function QuestionSettingsSheet({
+const TYPES: { label: string; value: PackType }[] = [
+  { label: "Questions", value: "question" },
+  { label: "Rally", value: "rally" },
+];
+
+export function PacksSheet({
   ref,
   groupId,
   canEdit,
   adminName,
 }: SettingsSheetProps & { groupId: string }) {
   const sheet = useRef<SheetHandle>(null);
-  const addPack = useAddQuestionPack(groupId);
+  const [type, setType] = useState<PackType>("question");
+  const addPack = useAddPack(groupId);
   useImperativeHandle(ref, () => ({
     present: () => {
       addPack.reset();
@@ -32,11 +38,10 @@ export function QuestionSettingsSheet({
   return (
     <Sheet ref={sheet} fullHeight>
       {/* Adding a pack counts at once, so there is nothing to save or cancel. */}
-      <SheetHeader title="Questions" action="Close" onPress={() => sheet.current?.dismiss()} />
+      <SheetHeader title="Packs" action="Close" onPress={() => sheet.current?.dismiss()} />
+      <Segmented stretch options={TYPES} value={type} onChange={setType} />
       <ScrollView className="flex-1" contentContainerClassName="pb-2">
-        <SheetSection title="Packs">
-          <Packs groupId={groupId} canEdit={canEdit} addPack={addPack} />
-        </SheetSection>
+        <Packs key={type} groupId={groupId} type={type} canEdit={canEdit} addPack={addPack} />
       </ScrollView>
       {/* The usual message at the top of the page would be behind the sheet. */}
       {addPack.isError ? (
@@ -56,19 +61,24 @@ export function QuestionSettingsSheet({
 
 function Packs({
   groupId,
+  type,
   canEdit,
   addPack,
 }: {
   groupId: string;
+  type: PackType;
   canEdit: boolean;
-  addPack: ReturnType<typeof useAddQuestionPack>;
+  addPack: ReturnType<typeof useAddPack>;
 }) {
-  const { data: packs, isPending, isLoadingError, refetch } = useGroupPacks(groupId);
+  const { data: packs, isPending, isLoadingError, refetch } = useGroupPacks(groupId, type);
+  const content = type === "rally" ? "tasks" : "questions";
 
-  const confirmAdd = ({ packId, name, questionCount }: GroupQuestionPackDTO) =>
+  const confirmAdd = ({ packId, name, questionCount }: GroupPackDTO) =>
     Alert.alert(
       `Add “${name}”?`,
-      `Its ${questionCount} questions go into your group’s pool. Once a pack is added, it stays.`,
+      type === "rally"
+        ? `Its ${questionCount} tasks wait in line. Rallies you write yourselves always come first. Once a pack is added, it stays.`
+        : `Its ${questionCount} questions go into your group’s pool. Once a pack is added, it stays.`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -112,7 +122,7 @@ function Packs({
           <Row
             key={pack.packId}
             label={pack.name}
-            description={`${pack.questionCount} questions`}
+            description={`${pack.questionCount} ${content}`}
             value={pack.added ? "Added" : undefined}
             className="min-h-[62px]"
           >
