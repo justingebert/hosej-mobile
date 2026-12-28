@@ -42,18 +42,57 @@ export function firstRally<T extends Rally>(rallies: T[], userId: string): T | u
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Rough on purpose. The server closes a Rally the next time its daily job runs,
- * up to a day after `submissionEnd`, and takes photos until then. A countdown
- * would reach zero while everything is still open.
+ * Rough on purpose. The server moves Rallies once a night, sometime within an hour,
+ * and takes photos until then. A countdown would reach zero while everything is
+ * still open.
  */
+function nightsLeft(submissionEnd: string, now: number): number {
+  return Math.max(1, Math.ceil((new Date(submissionEnd).getTime() - now) / DAY_MS));
+}
+
 export function deriveSubmissionWindow(
   { submissionEnd }: Pick<Rally, "submissionEnd">,
   now = Date.now()
 ): string | null {
   if (!submissionEnd) return null;
-  const days = Math.floor((new Date(submissionEnd).getTime() - now) / DAY_MS);
-  if (days < 1) return "Closing soon";
-  return `${plural(days, "day")} left`;
+  const nights = nightsLeft(submissionEnd, now);
+  return nights === 1 ? "Last day" : `${nights} days left`;
+}
+
+export function votingStarts(
+  { submissionEnd }: Pick<Rally, "submissionEnd">,
+  now = Date.now()
+): string | null {
+  if (!submissionEnd) return null;
+  const nights = nightsLeft(submissionEnd, now);
+  return `Voting starts ${nights === 1 ? "tomorrow" : `in ${nights} days`}.`;
+}
+
+/** "tomorrow" or "in 4 days", by the days on this phone's calendar. */
+export function nextRallyDay(startsAt: string, now = Date.now()): string {
+  const midnight = (time: number) => new Date(time).setHours(0, 0, 0, 0);
+  const days = Math.round((midnight(new Date(startsAt).getTime()) - midnight(now)) / DAY_MS);
+  if (days <= 0) return "today";
+  return days === 1 ? "tomorrow" : `in ${days} days`;
+}
+
+/** On Home, once the finished Rally is old news. `next` as the server sends it. */
+export function nextRallyLine(next: { startsAt: string | null } | null, now = Date.now()): string {
+  if (!next) return "Write a task";
+  return next.startsAt ? `Next one ${nextRallyDay(next.startsAt, now)}` : "Start the next one";
+}
+
+/** The first day a new Rally can be set to start on. */
+export function tomorrow(now = Date.now()): Date {
+  const day = new Date(now);
+  day.setDate(day.getDate() + 1);
+  return day;
+}
+
+/** "2026-12-24", the day on this phone's calendar. `toISOString` would shift it. */
+export function dayString(date: Date): string {
+  const pad = (part: number) => String(part).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 /** How much of the time is left, 0 to 1. Never quite nothing: it can be over and still open. */

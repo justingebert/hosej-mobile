@@ -8,11 +8,12 @@ import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarkFeatureSeen } from "@/lib/api/activity";
 import { useActiveRallies, useSubmitPhoto, useVoteOnSubmission } from "@/lib/api/rally";
+import { RallyStatus } from "@/lib/api/types/rally";
 import type { PickedImage } from "@/lib/api/upload";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useGroupId } from "@/lib/group-id";
 import { firstRally, stageOf } from "@/lib/rally-state";
-import { RallyEmptyGuide } from "./rally-empty-guide";
+import { NextRallyRow, RallyEmptyGuide } from "./next-rally";
 import { RallyResults } from "./rally-results";
 import {
   RallyCheck,
@@ -42,7 +43,7 @@ export function GroupRallyScreen() {
   const [votedId, setVotedId] = useState<string | null>(null);
 
   // The server's order changes with their state, and "Rally 1" has to stay the same.
-  const rallies = [...(active.data ?? [])].sort((a, b) => (a._id < b._id ? -1 : 1));
+  const rallies = [...(active.data?.rallies ?? [])].sort((a, b) => (a._id < b._id ? -1 : 1));
   const rally = rallies.find(({ _id }) => _id === selectedId) ?? firstRally(rallies, userId);
   const id = rally?._id ?? "";
   // Hold on to it, or the page would jump to another Rally after a vote.
@@ -69,13 +70,14 @@ export function GroupRallyScreen() {
             isRetrying={refreshing}
           />
         ) : (
-          <RallyEmptyGuide groupId={groupId} />
+          <RallyEmptyGuide groupId={groupId} next={active.data.next} />
         )}
       </Screen>
     );
   }
 
   const stage = stageOf(rally, userId);
+  const isRunning = rallies.some(({ status }) => status !== RallyStatus.Results);
   const photo = stage === "collecting" ? picked[id] : undefined;
   const chatId = stage === "results" ? rally.chat : undefined;
   const pick = (image?: PickedImage) => setPicked((all) => ({ ...all, [id]: image }));
@@ -129,7 +131,10 @@ export function GroupRallyScreen() {
             }}
           />
         ) : (
-          <RallyResults rally={rally} animate={votedId === id} />
+          <>
+            {isRunning ? null : <NextRallyRow groupId={groupId} next={active.data.next} />}
+            <RallyResults rally={rally} animate={votedId === id} />
+          </>
         )}
         {chatId ? (
           <ChatMessages key={chatId} groupId={groupId} chatId={chatId} onShowLatest={showLatest} />

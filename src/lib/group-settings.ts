@@ -62,6 +62,17 @@ export function nextAdmin<P extends { user: string; joinedAt: string }>(
 
 export const packsLabel = (packs: number) => (packs === 0 ? "No packs" : count(packs, "pack"));
 
+/** `everyDays` from one Rally's start to the next, null for by hand. */
+export const RALLY_RHYTHMS: { everyDays: number | null; short: string; long: string }[] = [
+  { everyDays: 7, short: "Weekly", long: "Weekly" },
+  { everyDays: 14, short: "2 weeks", long: "Every 2 weeks" },
+  { everyDays: 30, short: "Monthly", long: "Monthly" },
+  { everyDays: null, short: "By hand", long: "By hand" },
+];
+
+export const rhythmLabel = (everyDays: number | null) =>
+  RALLY_RHYTHMS.find((rhythm) => rhythm.everyDays === everyDays)?.long ?? `Every ${everyDays} days`;
+
 /** "On the 1st, 15th and last day" */
 export function daysLabel(days: number[]): string {
   if (days.length === 0) return "Never";

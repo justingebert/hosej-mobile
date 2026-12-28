@@ -46,7 +46,7 @@ export function RallyVote({
       <View className="gap-1.5 pb-1.5">
         <RallyTask task={rally.task} />
         <Text className="text-subtle-foreground">
-          {isSending ? "Sending your vote" : "Tap a photo to see it big. You have one vote."}
+          {isSending ? "Sending your vote" : "Tap a photo to see it big. You have one vote, today only."}
         </Text>
       </View>
 

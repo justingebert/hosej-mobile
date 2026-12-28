@@ -118,10 +118,10 @@ const rally = (status: string, ...submissions: ReturnType<typeof photo>[]) => ({
   updatedAt: FINISHED,
 });
 const line = (rallies: ReturnType<typeof rally>[], seen: string | null = null) =>
-  rallyLine(rallies, "me", seen);
+  rallyLine(rallies, "me", seen, "Next one in 4 days");
 
 test("each Rally state", () => {
-  assert.deepEqual(line([]), { text: "Start a Rally", todo: false });
+  assert.deepEqual(line([]), { text: "Next one in 4 days", todo: false });
   assert.deepEqual(line([rally("submission", photo("ada"))]), {
     text: "Add your photo",
     todo: true,
@@ -140,11 +140,13 @@ test("each Rally state", () => {
   });
 });
 
-test("the winner is bold until the Rally was opened", () => {
+test("the winner is bold until the Rally was opened, then it is about the next one", () => {
   const done = [rally("results", photo("ada", "bo"))];
   assert.deepEqual(line(done), { text: "See who won", todo: true });
   assert.equal(line(done, "2026-01-01T00:00:00.000Z").todo, true);
-  assert.deepEqual(line(done, "2026-01-03T00:00:00.000Z"), { text: "See who won", todo: false });
+  const after = { text: "Next one in 4 days", todo: false };
+  assert.deepEqual(line(done, "2026-01-03T00:00:00.000Z"), after);
+  assert.deepEqual(line([rally("results")], "2026-01-03T00:00:00.000Z"), after);
 });
 
 test("a Rally without photos has no winner, finished or not", () => {
