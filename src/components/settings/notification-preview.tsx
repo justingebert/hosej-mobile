@@ -6,7 +6,7 @@ export function NotificationPreview({ title, body }: { title: string; body: stri
   return (
     <View
       accessible
-      className="flex-row items-center gap-3 rounded-[24px] bg-popover px-4 py-3.5 dark:bg-control"
+      className="flex-row items-center gap-3 rounded-[28px] bg-popover px-4 py-3.5 dark:bg-control"
       style={{
         borderCurve: "continuous",
         boxShadow: "0 0 0 1px rgba(0,0,0,0.05), 0 4px 14px rgba(0,0,0,0.08)",
@@ -15,7 +15,7 @@ export function NotificationPreview({ title, body }: { title: string; body: stri
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        className="size-10 items-center justify-center rounded-[10px] bg-primary"
+        className="size-10 items-center justify-center rounded-[14px] bg-primary"
         style={{ borderCurve: "continuous" }}
       >
         <Text className="text-[20px] font-bold text-primary-foreground" maxFontSizeMultiplier={1}>

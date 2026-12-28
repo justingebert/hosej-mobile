@@ -117,11 +117,11 @@ export function WelcomeScreen() {
   };
 
   return (
-    <Frame step={step} onBack={() => setIndex(index - 1)} onSkip={close}>
+    <Frame step={step} onBack={() => setIndex(index - 1)} onSkip={isLast ? undefined : close}>
       <StatusBarStyle style="auto" />
       {/* The key: every page starts at its top. */}
       <Screen key={index} contentContainerClassName="grow px-5 pb-2 pt-[22px]">
-        <View className="px-1 pb-6">
+        <View className="pb-6">
           <Text variant="title" className="text-[40px] leading-[43px] tracking-[-1.4px]">
             {title}
           </Text>
@@ -142,7 +142,7 @@ export function WelcomeScreen() {
         ) : (
           <>
             {push.state === "blocked" ? (
-              <Text className="px-1 pb-2 text-subtle-foreground">
+              <Text className="pb-2 text-subtle-foreground">
                 Your phone is blocking notifications for HoseJ.
               </Text>
             ) : null}
@@ -175,7 +175,7 @@ function Start({ onNext, onSkip }: { onNext: () => void; onSkip: () => void }) {
   return (
     <ScopedTheme theme="dark">
       <Frame step={1} onSkip={onSkip}>
-        <Screen contentContainerClassName="grow justify-end px-6 pb-[22px] pt-6">
+        <Screen contentContainerClassName="grow justify-end px-5 pb-[22px] pt-6">
           <Text
             role="heading"
             className="text-[64px] font-bold leading-[64px] tracking-[-3.2px]"
@@ -205,14 +205,15 @@ function Frame({
 }: {
   step: number;
   onBack?: () => void;
-  onSkip: () => void;
+  /** Missing on the last page, where the buttons below already end it. */
+  onSkip?: () => void;
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
 
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
-      <View className={cn("z-10 min-h-12 flex-row items-center gap-4 pr-5", onBack ? "pl-4" : "pl-6")}>
+      <View className={cn("z-10 min-h-12 flex-row items-center gap-4 pr-5", onBack ? "pl-4" : "pl-5")}>
         {onBack ? (
           <Button size="icon" variant="outline" accessibilityLabel="Back" onPress={onBack}>
             <Icon as={ChevronLeft} size={26} strokeWidth={2.2} />
@@ -231,9 +232,11 @@ function Frame({
             />
           ))}
         </View>
-        <Button variant="ghost" className="px-0" onPress={onSkip}>
-          <Text className="font-normal text-subtle-foreground">Skip</Text>
-        </Button>
+        {onSkip ? (
+          <Button variant="ghost" className="px-0" onPress={onSkip}>
+            <Text className="font-normal text-subtle-foreground">Skip</Text>
+          </Button>
+        ) : null}
       </View>
       {children}
     </View>

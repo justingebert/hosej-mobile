@@ -1,5 +1,4 @@
-import { Card } from "@/components/ui/card";
-import { Text } from "@/components/ui/text";
+import { PageNote } from "@/components/ui/page-note";
 
 type EmptyStateProps = {
   title: string;
@@ -8,14 +7,5 @@ type EmptyStateProps = {
 
 /** The single "no content yet" view. Distinct from an error: nothing failed. */
 export function EmptyState({ title, description }: EmptyStateProps) {
-  return (
-    <Card className="min-h-[280px]">
-      <Text variant="headline" className="px-1">
-        {title}
-      </Text>
-      {description ? (
-        <Text className="mt-auto px-1 pb-1 pt-6 text-muted-foreground">{description}</Text>
-      ) : null}
-    </Card>
-  );
+  return <PageNote title={title} line={description} className="min-h-[280px]" />;
 }

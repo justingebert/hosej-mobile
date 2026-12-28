@@ -45,7 +45,7 @@ export function RallyVote({
     <>
       <View className="gap-1.5 pb-1.5">
         <RallyTask task={rally.task} />
-        <Text className="px-1 text-muted-foreground">
+        <Text className="text-subtle-foreground">
           {isSending ? "Sending your vote" : "Tap a photo to see it big. You have one vote."}
         </Text>
       </View>
@@ -57,7 +57,7 @@ export function RallyVote({
           ))}
         </View>
       ) : isLoadingError ? (
-        <Button variant="link" size="sm" className="self-start px-1" onPress={() => refetch()}>
+        <Button variant="link" size="sm" className="self-start px-0" onPress={() => refetch()}>
           <Text>Couldn’t load the photos · Try again</Text>
         </Button>
       ) : (
@@ -104,7 +104,7 @@ export function RallyVote({
                 onVote(id);
               }}
             >
-              <Text>Vote for this photo</Text>
+              <Text>Vote</Text>
             </Button>
           )
         }

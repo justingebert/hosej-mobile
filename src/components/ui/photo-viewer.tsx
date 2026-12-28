@@ -142,7 +142,7 @@ function Viewer<T extends ViewerPhoto>({ photos, openIndex, onClose, footer }: P
               style={{ width: THUMBNAIL, height: THUMBNAIL, borderCurve: "continuous" }}
             >
               <View
-                className="flex-1 overflow-hidden rounded-[16px] bg-control"
+                className="flex-1 overflow-hidden rounded-[14px] bg-control"
                 style={{ borderCurve: "continuous" }}
               >
                 <Image source={{ uri, cacheKey: id }} style={{ flex: 1 }} contentFit="cover" />

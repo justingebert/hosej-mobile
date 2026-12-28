@@ -121,7 +121,7 @@ export function LoginScreen() {
         {code && !invite.isLoadingError ? (
           <InviteCard group={invite.data} />
         ) : (
-          <View className="mt-auto px-1 pb-2">
+          <View className="mt-auto pb-2">
             <Text
               role="heading"
               className="text-[104px] font-bold leading-[104px] tracking-[-6.2px]"
@@ -140,16 +140,16 @@ export function LoginScreen() {
 
       <BottomBar>
         {isInviteGone ? (
-          <Text className="px-1 pb-4 text-subtle-foreground">
+          <Text className="pb-4 text-subtle-foreground">
             This invite link doesn’t work anymore. Ask your friends for a new one.
           </Text>
         ) : invite.isLoadingError ? (
-          <Text className="px-1 pb-4 text-subtle-foreground">
+          <Text className="pb-4 text-subtle-foreground">
             Your invite couldn’t load. You’ll join the group once you’re signed in.
           </Text>
         ) : null}
         {problem ? (
-          <Text accessibilityLiveRegion="polite" className="px-1 pb-4 text-destructive">
+          <Text accessibilityLiveRegion="polite" className="pb-4 text-destructive">
             {problem}
           </Text>
         ) : null}

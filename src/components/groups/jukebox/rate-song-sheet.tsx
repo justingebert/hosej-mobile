@@ -102,7 +102,7 @@ function RateSong({
       ) : null}
       <Button size="lg" className="mt-2" disabled={!rating || rate.isPending} onPress={submit}>
         <Text>
-          {rate.isPending ? "Sending your rating" : rating ? `Rate it ${rating}` : "Pick a number"}
+          {rate.isPending ? "Sending your rating" : "Rate"}
         </Text>
       </Button>
     </>

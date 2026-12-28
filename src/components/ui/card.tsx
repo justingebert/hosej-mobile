@@ -1,11 +1,11 @@
 import { useMemo, type ReactNode } from "react";
 import { View, type ViewProps } from "react-native";
-import { ScopedTheme, ScopedVariables, useCSSVariable } from "uniwind";
+import { ScopedTheme, ScopedVariables, useCSSVariable, useUniwind } from "uniwind";
 import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { cn } from "@/lib/utils";
 
 type CardProps = ViewProps & {
-  /** Active is the black card: something here needs you. Plain is everything else. */
+  /** Active is the black card, white in dark mode: something here needs you. */
   tone?: "plain" | "active";
   /** Section: one part of a page, such as the results or the chat. */
   size?: "main" | "small" | "section";
@@ -21,8 +21,8 @@ const SIZES = {
 
 /**
  * Text, buttons, rings and faces inside pick up the right colours by
- * themselves: an active card is dark in both themes, so its content is too. On a
- * plain card, what is a card itself (bars, fields, bubbles) turns grey.
+ * themselves: an active card is the opposite of the theme, so its content is too.
+ * On a plain card, what is a card itself (bars, fields, bubbles) turns grey.
  */
 function Card({
   tone = "plain",
@@ -61,7 +61,18 @@ function Card({
 
 /** Only the colours, for something that looks like a card but isn't one. */
 function CardColors({ active = false, children }: { active?: boolean; children: ReactNode }) {
-  const [card, inset, control, activeCard, foreground, activeForeground, muted, activeMuted] = useCSSVariable([
+  const { theme } = useUniwind();
+  const [
+    card,
+    inset,
+    control,
+    activeCard,
+    foreground,
+    activeForeground,
+    muted,
+    activeMuted,
+    activeControl,
+  ] = useCSSVariable([
     "--color-card",
     "--color-inset",
     "--color-control",
@@ -70,6 +81,7 @@ function CardColors({ active = false, children }: { active?: boolean; children: 
     "--color-active-foreground",
     "--color-muted-foreground",
     "--color-active-muted",
+    "--color-active-control",
   ]) as string[];
 
   const variables = useMemo(
@@ -78,13 +90,26 @@ function CardColors({ active = false, children }: { active?: boolean; children: 
       "--color-foreground": active ? activeForeground : foreground,
       "--color-muted-foreground": active ? activeMuted : muted,
       "--color-subtle-foreground": active ? activeMuted : muted,
-      ...(active ? {} : { "--color-card": inset, "--color-secondary": control }),
+      "--color-secondary": active ? activeControl : control,
+      ...(active ? {} : { "--color-card": inset }),
     }),
-    [active, activeCard, activeForeground, activeMuted, card, control, foreground, inset, muted]
+    [
+      active,
+      activeCard,
+      activeControl,
+      activeForeground,
+      activeMuted,
+      card,
+      control,
+      foreground,
+      inset,
+      muted,
+    ]
   );
 
   const content = <ScopedVariables variables={variables}>{children}</ScopedVariables>;
-  return active ? <ScopedTheme theme="dark">{content}</ScopedTheme> : content;
+  if (!active) return content;
+  return <ScopedTheme theme={theme === "dark" ? "light" : "dark"}>{content}</ScopedTheme>;
 }
 
 export { Card, CardColors };

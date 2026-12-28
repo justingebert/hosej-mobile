@@ -1,15 +1,13 @@
 // node --test src/lib/rally-state.test.ts
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { textLines } from "./question-state.ts";
 import {
-  collecting,
   deriveSubmissionWindow,
   firstRally,
+  photosLine,
   resultOf,
-  sentLine,
   stageOf,
-  taskSize,
+  timeLeftShare,
   votingOrder,
 } from "./rally-state.ts";
 
@@ -72,43 +70,24 @@ test("several Rallies: opens the one that needs you", () => {
 
 test("days are rough, and it never counts down", () => {
   const left = (days: number) => deriveSubmissionWindow(rally("submission", {}, days), now);
-  assert.equal(left(6.9), "About 6 days left");
-  assert.equal(left(1.5), "About 1 day left");
+  assert.equal(left(6.9), "6 days left");
+  assert.equal(left(1.5), "1 day left");
   assert.equal(left(0.9), "Closing soon");
   // The server closes it once a day, so it can be over and still open.
   assert.equal(left(-0.5), "Closing soon");
   assert.equal(deriveSubmissionWindow({ submissionEnd: null }, now), null);
 });
 
-test("how many photos are in", () => {
-  const words = (votes: Record<string, string[]>) => collecting(rally("submission", votes), now);
-  assert.deepEqual(words({}), {
-    count: "No photos yet",
-    line: "About 3 days left. You’ll see all photos once voting starts.",
-  });
-  assert.deepEqual(words({ Ada: [] }), {
-    count: "1 photo is in",
-    line: "About 3 days left. You’ll see all photos once voting starts.",
-  });
-  assert.deepEqual(words({ Ada: [], Bo: [] }), {
-    count: "2 photos are in",
-    line: "About 3 days left. You’ll see them once voting starts.",
-  });
+test("the bar gets shorter, and never disappears", () => {
+  const share = (days: number) => timeLeftShare(rally("submission", {}, days), now);
+  assert.equal(share(2), 0.5);
+  assert.equal(share(-0.5), 0.02);
+  assert.equal(timeLeftShare({ startTime: at(1), submissionEnd: at(3) }, now), 1);
+  assert.equal(timeLeftShare({ startTime: null, submissionEnd: null }, now), null);
 });
 
-test("your photo is in", () => {
-  assert.equal(
-    sentLine(rally("submission", { Ada: [], me: [] }), now),
-    "2 photos so far, about 3 days left. Voting starts after that."
-  );
-  assert.equal(
-    sentLine(rally("submission", { me: [] }, 0.5), now),
-    "1 photo so far, closing soon. Voting starts after that."
-  );
-  assert.equal(
-    sentLine(rally("voting", { me: [] }), now),
-    "Nobody else sent one. The others can vote for it now."
-  );
+test("how many photos are in", () => {
+  assert.deepEqual([0, 1, 2].map(photosLine), ["No photos yet", "1 photo in", "2 photos in"]);
 });
 
 // Voting
@@ -123,12 +102,10 @@ test("the order gives nothing away, and yours is last", () => {
 
 // Results
 
-const members = ["me", "Ada", "Bo", "Cy", "Di"].map((user) => ({ user }));
 const result = (votes: Record<string, string[]>, finished = true) => {
   const { headline, line, winners, rows } = resultOf(photos(votes), {
     finished,
     userId: "me",
-    members,
   });
   const short = (list: typeof rows) => list.map(({ label, votes }) => `${label} ${votes}`);
   return { headline, line, winners: short(winners), rows: short(rows) };
@@ -146,7 +123,7 @@ test("a winner", () => {
 test("while others still vote", () => {
   const { headline, line } = result({ Ada: ["me", "Bo"], Bo: ["Ada"], me: [] }, false);
   assert.equal(headline, "Ada is ahead");
-  assert.equal(line, "3 of 5 have voted");
+  assert.equal(line, "3 votes");
 });
 
 test("your own photo wins", () => {
@@ -171,7 +148,7 @@ test("a tie of two, of three, and of all", () => {
   assert.deepEqual(all.winners, ["Ada 2 votes", "Bo 2 votes", "You 2 votes"]);
   assert.deepEqual(all.rows, []);
 
-  assert.equal(result({ Ada: ["me"], Bo: ["Ada"], me: [] }, false).line, "2 of 5 have voted");
+  assert.equal(result({ Ada: ["me"], Bo: ["Ada"], me: [] }, false).line, "2 votes");
 });
 
 test("nobody voted", () => {
@@ -203,39 +180,11 @@ test("no photos came in", () => {
   });
 });
 
-test("who left the group doesn't count as someone who can vote", () => {
-  assert.equal(
-    result({ Ada: ["me", "Gone"], Bo: [], me: [] }, false).line,
-    "1 of 5 has voted"
-  );
-});
-
-test("without the group there is no total", () => {
-  const { line } = resultOf(photos({ Ada: ["me", "Bo"] }), {
-    finished: false,
-    userId: "me",
-  });
-  assert.equal(line, "2 have voted");
-});
-
 test("the share of the votes", () => {
   const { rows } = resultOf(photos({ Ada: ["me", "Bo"], Bo: ["Ada"] }), {
     task: "",
     finished: true,
     userId: "me",
-    members,
   });
   assert.deepEqual(rows.map(({ percent }) => percent), [67, 33]);
-});
-
-// Long tasks
-
-test("the longer the task, the smaller it is", () => {
-  const size = (task: string) => taskSize((px) => textLines(task, px, 302));
-  assert.equal(size("Show your desk"), 60);
-  assert.equal(size("The best thing you saw on your way home"), 48);
-  assert.equal(size("Take a photo of something that you have owned for more than ten years"), 34);
-  assert.equal(size("Something old. ".repeat(20)), 28);
-  // One word that would break in the middle.
-  assert.equal(size("Lieblingsfrühstück"), 34);
 });

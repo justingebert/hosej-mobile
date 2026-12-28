@@ -2,7 +2,6 @@ import { useCallback, useRef, useState } from "react";
 import { View, type ScrollViewInstance } from "react-native";
 import { ChatComposer, ChatMessages } from "@/components/chat/chat";
 import { useRefresh } from "@/components/groups/question/use-refresh";
-import { Card } from "@/components/ui/card";
 import { ErrorCard } from "@/components/ui/error-card";
 import { Screen } from "@/components/ui/screen";
 import { Segmented } from "@/components/ui/segmented";
@@ -15,7 +14,13 @@ import { useGroupId } from "@/lib/group-id";
 import { firstRally, stageOf } from "@/lib/rally-state";
 import { RallyEmptyGuide } from "./rally-empty-guide";
 import { RallyResults } from "./rally-results";
-import { RallyCheck, RallyCheckBar, RallyCollecting, RallySent } from "./rally-submit";
+import {
+  RallyCheck,
+  RallyCheckBar,
+  RallyCollecting,
+  RallyCollectingBar,
+  RallySent,
+} from "./rally-submit";
 import { RallyVote } from "./rally-vote";
 
 /** The running Rally: send a photo, vote, then the results and the chat. */
@@ -97,17 +102,21 @@ export function GroupRallyScreen() {
         // Another Rally, or its results, start at the top.
         key={`${id}-${stage}`}
         ref={scrollRef}
-        fill={!photo && !chatId}
+        fill={stage !== "collecting" && !chatId}
         onRefresh={refresh}
         refreshing={refreshing}
         contentContainerClassName={
-          chatId ? "gap-3 px-4 pb-3.5 pt-3.5" : photo ? "grow gap-2.5 px-5 pt-3.5" : undefined
+          chatId
+            ? "grow gap-3 px-5 pt-3.5"
+            : stage === "collecting"
+              ? "grow gap-2.5 px-5 pt-3.5"
+              : undefined
         }
       >
         {photo ? (
           <RallyCheck rally={rally} photo={photo} />
         ) : stage === "collecting" ? (
-          <RallyCollecting rally={rally} onPick={pick} />
+          <RallyCollecting rally={rally} />
         ) : stage === "sent" ? (
           <RallySent rally={rally} />
         ) : stage === "voting" ? (
@@ -133,6 +142,8 @@ export function GroupRallyScreen() {
           onSend={() => submit.mutate(photo, { onSuccess: () => pick(), onError })}
           onPick={pick}
         />
+      ) : stage === "collecting" ? (
+        <RallyCollectingBar onPick={pick} />
       ) : null}
       {chatId ? (
         <ChatComposer key={chatId} groupId={groupId} chatId={chatId} onShowLatest={showLatest} />
@@ -143,13 +154,10 @@ export function GroupRallyScreen() {
 
 function RallySkeleton() {
   return (
-    <Card accessible accessibilityLabel="Loading" className="grow">
-      <View className="gap-4 px-1 pt-2">
-        <Skeleton className="h-[34px] w-[210px]" />
-        <Skeleton className="h-[34px] w-[150px]" />
-      </View>
-      <Skeleton className="mb-5 ml-1 mt-auto h-4 w-[180px]" />
-      <Skeleton className="h-[52px] rounded-full" />
-    </Card>
+    <View accessible accessibilityLabel="Loading" className="grow gap-2.5">
+      <Skeleton className="h-7 w-5/6" />
+      <Skeleton className="my-1.5 h-2.5 rounded-full" />
+      <Skeleton className="grow rounded-[32px]" />
+    </View>
   );
 }

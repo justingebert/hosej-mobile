@@ -77,17 +77,6 @@ export function layoutOf(
   return places <= 6 && fit(22 * Math.min(fontScale, 2), width - 44, 1) ? "short" : "long";
 }
 
-/** The size of the result bars. The big ones need room for the share next to the answer. */
-export function barSize(layout: Layout, labels: string[], { width, fontScale }: Page) {
-  if (layout === "two") {
-    const size = 28 * Math.min(fontScale, 1.3);
-    return labels.every((label) => textLines(label, size, width - 48 - size * 5) <= 2)
-      ? "two"
-      : "long";
-  }
-  return layout === "short" || layout === "many" ? layout : "long";
-}
-
 /**
  * About how many lines a bold text takes. Infinity when a word is wider than the
  * line and would break in the middle.
@@ -147,16 +136,15 @@ export function picksOf(question: Question, draft: Draft | undefined, typed: str
 }
 
 /**
- * What the button says, and what it sends. No response: nothing to send yet.
- * `typed` is the text in the field for a missing answer.
+ * What the vote sends. No response: nothing to send yet. `typed` is the text in
+ * the field for a missing answer.
  */
 export function voteOf(
   question: Question,
   draft: Draft | undefined,
-  myName: string,
   typed = ""
-): { label: string; response: Draft | null; newOption?: string } {
-  const { questionType, multiSelect, pairing } = question;
+): { response: Draft | null; newOption?: string } {
+  const { questionType, pairing } = question;
 
   if (pairing) {
     const pairs = draft && !Array.isArray(draft) ? draft : {};
@@ -164,43 +152,22 @@ export function voteOf(
     // Where every match can be used once, there may be fewer of them than people.
     const needed =
       pairing.mode === "exclusive" ? Math.min(keys.length, new Set(pairing.values).size) : keys.length;
-    const left = needed - Object.keys(pairs).length;
-    if (left <= 0) return { label: "Vote", response: pairs };
-    const people = left === 1 ? "person " : "people ";
-    return { label: `${left} ${pairing.keySource === "members" ? people : ""}left`, response: null };
+    return { response: Object.keys(pairs).length >= needed ? pairs : null };
   }
 
   if (questionType === "text") {
     const text = Array.isArray(draft) ? draft[0]?.trim() : undefined;
-    return { label: "Send answer", response: text ? [text] : null };
+    return { response: text ? [text] : null };
   }
 
   const picks = picksOf(question, draft, typed);
+  if (picks.length === 0) return { response: null };
   const newOption = picks.includes(NEW_ANSWER) ? typed.trim() : undefined;
-  const picked = picks.map((value) => (value === NEW_ANSWER ? typed.trim() : value));
-  const [one, many, none] = WORDS[questionType] ?? ["answer", "answers", "Pick an answer"];
-  if (picked.length === 0) return { label: none, response: null };
-
-  const [value] = picked;
-  const label = multiSelect
-    ? `Vote for ${picked.length} ${picked.length === 1 ? one : many}`
-    : questionType === "rating"
-      ? `Vote ${value}`
-      : questionType === "image"
-        ? "Vote for this picture"
-        : questionType === "users" && value === myName.trim()
-          ? "Vote for yourself"
-          : value.length <= 24
-            ? `Vote for ${value}`
-            : "Vote";
-  return { label, response: picked, ...(newOption ? { newOption } : {}) };
+  return {
+    response: picks.map((value) => (value === NEW_ANSWER ? typed.trim() : value)),
+    ...(newOption ? { newOption } : {}),
+  };
 }
-
-const WORDS: Record<string, [one: string, many: string, none: string]> = {
-  users: ["person", "people", "Pick someone"],
-  image: ["picture", "pictures", "Pick a picture"],
-  rating: ["number", "numbers", "Pick a number"],
-};
 
 /** The matches someone can still get. */
 export function valuesFor(question: Question, pairs: Record<string, string>, key: string): string[] {
@@ -271,29 +238,16 @@ function isPicture(link: string, key: string) {
   return decodeURIComponent(link.split("?")[0]).endsWith(key);
 }
 
-export function ratingOf(results: Result<{ userId: string }>[], userId: string) {
+/** The average of all numbers, "7.6" or "8". */
+export function averageOf(results: { option: string; count: number }[]): string {
   const total = results.reduce((sum, { count }) => sum + count, 0);
-  const most = Math.max(...results.map(({ count }) => count));
   const sum = results.reduce((all, { option, count }) => all + Number(option) * count, 0);
-
-  const columns = Array.from({ length: 10 }, (_, index) => {
-    const result = results.find(({ option }) => Number(option) === index + 1);
-    const count = result?.count ?? 0;
-    return {
-      number: index + 1,
-      percent: percentOf(count, total),
-      /** Of the tallest column. */
-      height: count === 0 ? 0 : count / most,
-      mine: !!result?.users.some((user) => user.userId === userId),
-    };
-  });
-
-  return {
-    average: (sum / total).toFixed(1).replace(".0", ""),
-    mine: columns.find(({ mine }) => mine)?.number ?? null,
-    columns,
-  };
+  return (sum / total).toFixed(1).replace(".0", "");
 }
+
+/** For ratings: the highest number first, not the one with the most votes. */
+export const highestFirst = (bars: Bar[]) =>
+  [...bars].sort((a, b) => Number(b.value) - Number(a.value));
 
 /** What someone got most often in a pairing. Expects the most frequent first. */
 export function topPick(counts: { value: string; count: number }[], totalVotes: number) {
@@ -366,35 +320,17 @@ function sortPeople<T>(list: T[], members: Member[], userId: string, idOf: (item
   return [...list].sort((a, b) => place(a) - place(b));
 }
 
-/** Everyone who voted, and who could have. */
-export function turnout(
-  users: ResultUser[],
-  members: Member[],
-  userId: string,
-  { active, usedAt }: { active: boolean; usedAt?: string }
-) {
+/** Everyone who voted, once. */
+export function votersOf(users: ResultUser[], members: Member[], userId: string): Voter[] {
   const voters = [...new Map(users.map((user) => [user.userId, user])).values()];
-  const others = members.filter(({ user }) => !voters.some((voter) => voter.userId === user));
-  // Whoever joined after an old question couldn't answer it.
-  const missing = others.filter(
-    ({ joinedAt }) => active || (usedAt && new Date(joinedAt) <= new Date(usedAt))
+  return sortPeople(voters, members, userId, (user) => user.userId).map((user) =>
+    personOf(user, members, userId)
   );
-  const people = (list: ResultUser[]) =>
-    sortPeople(list, members, userId, (user) => user.userId).map((user) =>
-      personOf(user, members, userId)
-    );
-
-  return {
-    voted: people(voters),
-    missing: people(missing.map(({ user, name }) => ({ userId: user, username: name }))),
-    /** False when nobody can say how many people there were. */
-    certain: missing.length === others.length,
-  };
 }
 
-export function votedLine(voted: number, missing: number, certain: boolean): string {
-  if (voted === 0) return "Nobody voted";
-  return certain ? `${voted} of ${voted + missing} voted` : `${voted} voted`;
+export function votesLine(votes: number): string {
+  if (votes === 0) return "Nobody voted";
+  return `${votes} ${votes === 1 ? "vote" : "votes"}`;
 }
 
 /** Everyone who voted, with all they picked. */
