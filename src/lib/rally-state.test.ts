@@ -2,13 +2,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  dayString,
   deriveSubmissionWindow,
   firstRally,
+  nextRallyDay,
+  nextRallyLine,
   photosLine,
   resultOf,
   stageOf,
   timeLeftShare,
+  tomorrow,
   votingOrder,
+  votingStarts,
 } from "./rally-state.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -70,12 +75,39 @@ test("several Rallies: opens the one that needs you", () => {
 
 test("days are rough, and it never counts down", () => {
   const left = (days: number) => deriveSubmissionWindow(rally("submission", {}, days), now);
-  assert.equal(left(6.9), "6 days left");
-  assert.equal(left(1.5), "1 day left");
-  assert.equal(left(0.9), "Closing soon");
-  // The server closes it once a day, so it can be over and still open.
-  assert.equal(left(-0.5), "Closing soon");
+  assert.equal(left(3), "3 days left");
+  assert.equal(left(2.9), "3 days left");
+  assert.equal(left(1.5), "2 days left");
+  assert.equal(left(0.9), "Last day");
+  // The server needs up to an hour, so it can be over and still open.
+  assert.equal(left(-0.03), "Last day");
   assert.equal(deriveSubmissionWindow({ submissionEnd: null }, now), null);
+});
+
+test("when voting starts", () => {
+  const starts = (days: number) => votingStarts(rally("submission", {}, days), now);
+  assert.equal(starts(1.5), "Voting starts in 2 days.");
+  assert.equal(starts(0.5), "Voting starts tomorrow.");
+  assert.equal(votingStarts({ submissionEnd: null }, now), null);
+});
+
+test("when the next one comes, by the calendar", () => {
+  const evening = new Date(2026, 11, 24, 23, 0).getTime();
+  const day = (date: Date) => nextRallyDay(date.toISOString(), evening);
+  assert.equal(day(new Date(2026, 11, 25, 5)), "tomorrow");
+  assert.equal(day(new Date(2026, 11, 28, 5)), "in 4 days");
+  assert.equal(day(new Date(2026, 11, 24, 5)), "today");
+
+  const startsAt = new Date(2026, 11, 28, 5).toISOString();
+  assert.equal(nextRallyLine({ startsAt }, evening), "Next one in 4 days");
+  assert.equal(nextRallyLine({ startsAt: null }, evening), "Start the next one");
+  assert.equal(nextRallyLine(null, evening), "Write a task");
+});
+
+test("a start day is the day on the phone, also late at night", () => {
+  assert.equal(dayString(new Date(2026, 11, 24, 0, 5)), "2026-12-24");
+  assert.equal(dayString(new Date(2026, 11, 24, 23, 55)), "2026-12-24");
+  assert.equal(dayString(tomorrow(new Date(2026, 11, 31, 23, 55).getTime())), "2027-01-01");
 });
 
 test("the bar gets shorter, and never disappears", () => {

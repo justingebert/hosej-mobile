@@ -12,6 +12,7 @@ import { useRallySubmissions } from "@/lib/api/rally";
 import { RallyStatus, type RallyDTO } from "@/lib/api/types/rally";
 import type { PickedImage } from "@/lib/api/upload";
 import { useAuth } from "@/lib/auth/auth-context";
+import { votingStarts } from "@/lib/rally-state";
 import { SinglePhoto } from "./rally-photo";
 import { RallyTask } from "./rally-task";
 import { TimeLeft } from "./time-left";
@@ -129,7 +130,7 @@ export function RallySent({ rally }: { rally: RallyDTO }) {
       ) : null}
       {isCollecting ? (
         <Text className="pb-1 pt-1.5 text-center text-subtle-foreground">
-          Voting starts when the time is up.
+          {votingStarts(rally)}
         </Text>
       ) : null}
     </>

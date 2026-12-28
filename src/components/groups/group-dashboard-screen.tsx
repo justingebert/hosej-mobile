@@ -32,7 +32,7 @@ import {
   type QuestionCard,
 } from "@/lib/home-state";
 import { firstToOpen, nextJukebox } from "@/lib/jukebox-state";
-import { firstRally, votingOrder } from "@/lib/rally-state";
+import { firstRally, nextRallyLine, votingOrder } from "@/lib/rally-state";
 import { cn } from "@/lib/utils";
 import { usePullToRefresh } from "@/lib/use-pull-to-refresh";
 import { useRefetchOnReturn } from "@/lib/use-refetch-on-return";
@@ -96,10 +96,18 @@ export function GroupDashboardScreen() {
             title="Rally"
             href={`/groups/${groupId}/rally` as Href}
             isPending={rallies.isPending || group.isPending}
-            line={rallies.data && rallyLine(rallies.data, userId, lastSeenRally)}
+            line={
+              rallies.data &&
+              rallyLine(
+                rallies.data.rallies,
+                userId,
+                lastSeenRally,
+                nextRallyLine(rallies.data.next)
+              )
+            }
             news={missed?.rally ?? 0}
           >
-            <RallyPreview rally={firstRally(rallies.data ?? [], userId)} userId={userId} />
+            <RallyPreview rally={firstRally(rallies.data?.rallies ?? [], userId)} userId={userId} />
           </FeatureCard>
           <FeatureCard
             title="Jukebox"
