@@ -20,10 +20,7 @@ export const rallyKeys = {
 export function useActiveRallies(groupId: string) {
   return useQuery({
     queryKey: rallyKeys.active(groupId),
-    queryFn: async () => {
-      const data = await apiFetch<RallyListResponseDTO>(`/api/groups/${groupId}/rally`);
-      return data.rallies;
-    },
+    queryFn: () => apiFetch<RallyListResponseDTO>(`/api/groups/${groupId}/rally`),
     enabled: !!groupId,
   });
 }
@@ -56,14 +53,12 @@ export function useCreateRally(groupId: string) {
     meta: {
       errorToastTitle: "Could not create rally",
     },
-    // A new rally lands in the `created` pool, so it doesn't show up in the
-    // active list until an admin (or the cron) activates it — but invalidate
-    // anyway so an activation racing this create isn't missed.
+    // It waits for its turn, but that can change what the page says comes next.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: rallyKeys.active(groupId) }),
   });
 }
 
-/** Admin-only: pulls rallies out of the `created` pool into the submission phase. */
+/** Starts the next one that waits, unless one is running. Returns what runs then. */
 export function useActivateRallies(groupId: string) {
   const queryClient = useQueryClient();
 

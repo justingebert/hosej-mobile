@@ -35,9 +35,8 @@ export interface RallyDTO {
   status: RallyStatus;
   submissions: RallySubmissionDTO[];
   lengthInDays: number;
-  // The *nominal* submission window, not enforced deadlines. Null until the
-  // rally is scheduled. Only ever rendered as coarse "N days left" — see
-  // deriveSubmissionWindow in lib/rally-state.ts for why never a countdown.
+  // Photos close when the server's daily job runs, around 4:00 UTC. Null until it
+  // starts. Only ever rendered as "N days left", see nightsLeft in lib/rally-state.ts.
   startTime: string | null;
   submissionEnd: string | null;
   createdBy: string;
@@ -46,12 +45,16 @@ export interface RallyDTO {
   updatedAt: string;
 }
 
-// `votingEnd` / `resultsEnd` stay omitted: unlike the submission window they're
-// set at transition time, so how long they last depends on when the cron fired.
-// Those phases show a label and nothing else. See docs/migration-decisions.md.
+/**
+ * What comes after the finished one. Null while one is running or when nothing is
+ * waiting, `startsAt: null` when the group starts them by hand.
+ */
+export type NextRallyDTO = { startsAt: string | null } | null;
 
 export interface RallyListResponseDTO {
+  /** The running ones and the latest finished one. */
   rallies: RallyDTO[];
+  next: NextRallyDTO;
   message?: string;
 }
 
@@ -68,15 +71,14 @@ export interface RallySubmissionsResponseDTO {
 }
 
 // POST /api/groups/:groupId/rally — the creator picks how long submissions stay
-// open. Presets only (see RALLY_LENGTH_OPTIONS); the backend accepts 1–365.
+// open and, if they like, the day it starts on.
 export interface CreateRallyInput {
   task: string;
   lengthInDays: number;
+  /** "2026-12-24", from tomorrow on. Without it, it waits for its turn. */
+  startOn?: string;
 }
 
-// The cron advances phases once a day, so a rally overruns its length by up to
-// 24h. Short rallies are worst hit proportionally (a 1-day rally can run twice
-// its length), so the floor is 3 days.
-export const RALLY_LENGTH_OPTIONS = [3, 5, 7, 10, 14] as const;
-export const DEFAULT_RALLY_LENGTH_DAYS = 7;
+export const MAX_RALLY_DAYS = 14;
+export const DEFAULT_RALLY_DAYS = 3;
 export const MAX_RALLY_TASK_LENGTH = 300;

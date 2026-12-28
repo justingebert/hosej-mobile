@@ -93,8 +93,8 @@ test("days of the month", () => {
 // What gets saved
 
 test("only what changed is sent", () => {
-  const saved = { rallyCount: 1, rallyGapDays: 3 };
-  assert.deepEqual(changedSettings(saved, { rallyCount: 1, rallyGapDays: 4 }), { rallyGapDays: 4 });
+  const saved = { names: ["Jukebox"], everyDays: 14 };
+  assert.deepEqual(changedSettings(saved, { ...saved, everyDays: null }), { everyDays: null });
   assert.equal(changedSettings(saved, { ...saved }), null);
 });
 

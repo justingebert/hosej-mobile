@@ -19,6 +19,7 @@ import { Screen } from "@/components/ui/screen";
 import { Segmented } from "@/components/ui/segmented";
 import { Sheet, type SheetHandle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
@@ -50,6 +51,7 @@ const TEXTS = [
  */
 export function KitScreen() {
   const [on, setOn] = useState(true);
+  const [day, setDay] = useState(() => new Date());
   const [language, setLanguage] = useState("de");
   const [count, setCount] = useState("2");
   const [rating, setRating] = useState(65);
@@ -220,6 +222,9 @@ export function KitScreen() {
           </Row>
           <Row label="Switched off by admin">
             <Switch label="Switched off by admin" value={false} onValueChange={setOn} disabled />
+          </Row>
+          <Row label="Day">
+            <DatePicker value={day} onChange={setDay} />
           </Row>
           <Row label="Language">
             <Segmented options={LANGUAGES} value={language} onChange={setLanguage} />
