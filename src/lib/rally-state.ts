@@ -53,31 +53,24 @@ export function deriveSubmissionWindow(
   if (!submissionEnd) return null;
   const days = Math.floor((new Date(submissionEnd).getTime() - now) / DAY_MS);
   if (days < 1) return "Closing soon";
-  return `About ${days} ${days === 1 ? "day" : "days"} left`;
+  return `${plural(days, "day")} left`;
+}
+
+/** How much of the time is left, 0 to 1. Never quite nothing: it can be over and still open. */
+export function timeLeftShare(
+  { startTime, submissionEnd }: { startTime: string | null; submissionEnd: string | null },
+  now = Date.now()
+): number | null {
+  if (!startTime || !submissionEnd) return null;
+  const [start, end] = [startTime, submissionEnd].map((time) => new Date(time).getTime());
+  return Math.min(1, Math.max(0.02, (end - now) / (end - start)));
 }
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 /** Only how many: seeing the others' photos first would spoil your own. */
-export function collecting(rally: Rally, now?: number): { count: string; line: string } {
-  const count = rally.submissions.length;
-  const left = deriveSubmissionWindow(rally, now);
-  return {
-    count: count === 0 ? "No photos yet" : `${plural(count, "photo")} ${count === 1 ? "is" : "are"} in`,
-    line: `${left ? `${left}. ` : ""}You’ll see ${count > 1 ? "them" : "all photos"} once voting starts.`,
-  };
-}
-
-export function sentLine(rally: Rally, now?: number): string {
-  if (rally.status !== "submission") return "Nobody else sent one. The others can vote for it now.";
-  const left = deriveSubmissionWindow(rally, now)?.toLowerCase();
-  const photos = plural(rally.submissions.length, "photo");
-  return `${photos} so far${left ? `, ${left}` : ""}. Voting starts after that.`;
-}
-
-/** As big as fits on about half a page. `lines`: how many it takes at a size. */
-export function taskSize(lines: (size: number) => number): 60 | 48 | 34 | 28 {
-  return ([60, 48, 34] as const).find((size) => size * lines(size) <= 250) ?? 28;
+export function photosLine(photos: number): string {
+  return photos === 0 ? "No photos yet" : `${plural(photos, "photo")} in`;
 }
 
 // Voting
@@ -114,13 +107,10 @@ export function resultOf<T extends Submission & { label: string }>(
   {
     finished,
     userId,
-    members,
   }: {
     /** Voting is over. */
     finished: boolean;
     userId: string;
-    /** Missing while the group isn't loaded. */
-    members?: { user: string }[];
   }
 ): RallyResult<T> {
   const sorted = [...submissions].sort((a, b) => b.votes.length - a.votes.length);
@@ -152,7 +142,7 @@ export function resultOf<T extends Submission & { label: string }>(
   if (!tie && leader === userId) headline = finished ? "You win" : "You’re ahead";
   else if (!tie) headline = `${label} ${finished ? "wins" : "is ahead"}`;
 
-  let line = haveVoted(sorted, members);
+  let line = plural(total, "vote");
   if (finished) {
     line = tie
       ? `${plural(most, "vote")} each`
@@ -168,11 +158,4 @@ export function resultOf<T extends Submission & { label: string }>(
     winners: photos.slice(0, big),
     rows: photos.slice(big),
   };
-}
-
-/** Only people who are in the group today count, as on Home. */
-function haveVoted(submissions: Submission[], members?: { user: string }[]): string {
-  const voters = new Set(submissions.flatMap(({ votes }) => votes.map(({ user }) => user)));
-  const voted = members ? members.filter(({ user }) => voters.has(user)).length : voters.size;
-  return `${voted}${members ? ` of ${members.length}` : ""} ${voted === 1 ? "has" : "have"} voted`;
 }

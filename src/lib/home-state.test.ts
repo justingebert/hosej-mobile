@@ -1,7 +1,7 @@
 // node --test src/lib/home-state.test.ts
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { jukeboxLine, questionCard, rallyLine } from "./home-state.ts";
+import { coversOf, jukeboxLine, questionCard, rallyLine } from "./home-state.ts";
 
 const NAMES = ["Me", "Ada", "Bo", "Cy", "Di", "Ed", "Flo", "Gus", "Hal", "Ivy"];
 const members = NAMES.map((name) => ({ user: name.toLowerCase(), name }));
@@ -21,8 +21,8 @@ const card = (questions: ReturnType<typeof question>[], group = members) =>
 test("no active question", () => {
   assert.deepEqual(card([]), {
     tone: "plain",
-    headline: "No question today",
-    line: "Start the next one or write your own.",
+    headline: "No more questions :(",
+    line: "",
     action: "start",
     answered: [],
     ring: null,
@@ -33,7 +33,7 @@ test("one question, not answered", () => {
   assert.deepEqual(card([question(...others.slice(0, 6))]), {
     tone: "active",
     headline: "Today’s question",
-    line: "6 of 10 have answered",
+    line: "",
     action: "answer",
     answered: ["ada", "bo", "cy", "di", "ed", "flo"],
     ring: { done: 6, total: 10 },
@@ -44,7 +44,7 @@ test("several questions, none answered: people count once they answered all of t
   const state = card([question("ada", "bo", "cy"), question("ada", "bo")]);
   assert.equal(state.tone, "active");
   assert.equal(state.headline, "2 new questions");
-  assert.equal(state.line, "2 of 10 have answered");
+  assert.equal(state.line, "");
   assert.equal(state.action, "answer");
   assert.deepEqual(state.answered, ["ada", "bo"]);
   assert.deepEqual(state.ring, { done: 5, total: 20 });
@@ -74,16 +74,14 @@ test("everyone answered everything", () => {
   const state = card([question(...ids)]);
   assert.equal(state.tone, "plain");
   assert.equal(state.headline, "Everyone answered");
-  assert.equal(state.line, "All 10 answers are in");
+  assert.equal(state.line, "");
   assert.equal(state.action, "results");
   assert.deepEqual(state.ring, { done: 10, total: 10 });
-  assert.equal(card([question(...ids), question(...ids)]).line, "All 20 answers are in");
 });
 
 test("nobody yet", () => {
-  assert.equal(card([question()]).line, "Nobody has answered yet");
+  assert.equal(card([question()]).line, "");
   assert.deepEqual(card([question()]).answered, []);
-  assert.equal(card([question("ada")]).line, "1 of 10 has answered");
 });
 
 test("missing people: one, two, three, more than three", () => {
@@ -98,16 +96,13 @@ test("missing people: one, two, three, more than three", () => {
 
 test("people who left the group don't count", () => {
   const state = card([question("ada", "gone", "gone-too")]);
-  assert.equal(state.line, "1 of 10 has answered");
+  assert.deepEqual(state.answered, ["ada"]);
   assert.deepEqual(state.ring, { done: 1, total: 10 });
-  assert.equal(card([question(...ids, "gone")]).line, "All 10 answers are in");
 });
 
 test("alone in the group", () => {
   const alone = members.slice(0, 1);
-  assert.equal(card([question()], alone).line, "Nobody has answered yet");
   assert.equal(card([question("me")], alone).headline, "Everyone answered");
-  assert.equal(card([question("me")], alone).line, "Your answer is in");
 });
 
 // Rally
@@ -215,4 +210,23 @@ test("several Jukeboxes: the one that needs you decides", () => {
   assert.equal(jukeboxLine([rated, toRate], "me").text, "Rate 1 song");
   assert.equal(jukeboxLine([rated, toRate, toAdd], "me").text, "Add your song");
   assert.equal(jukeboxLine([jukebox(true, song("me", true)), rated], "me").text, "All songs rated");
+});
+
+test("none running: says when the next one opens", () => {
+  const now = new Date(2026, 11, 28, 9);
+  const text = (opening: Date | null) => jukeboxLine([], "me", opening, now).text;
+  assert.equal(text(new Date(2027, 0, 1, 5)), "Next one Jan 1");
+  assert.equal(text(new Date(2026, 11, 28, 11)), "Next one today");
+  assert.equal(text(null), "Nothing running");
+});
+
+test("covers show once your song is in, and don't tell who is ahead", () => {
+  const songs = [
+    { _id: "3", coverImageUrl: "c" },
+    { _id: "1", coverImageUrl: "a" },
+    { _id: "2", coverImageUrl: "" },
+  ];
+  assert.deepEqual(coversOf({ userHasSubmitted: true, songs }), ["a", "c"]);
+  assert.deepEqual(coversOf({ userHasSubmitted: false, songs }), []);
+  assert.deepEqual(coversOf(undefined), []);
 });

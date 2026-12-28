@@ -3,6 +3,7 @@ import { NotificationPreview } from "@/components/settings/notification-preview"
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ErrorCard } from "@/components/ui/error-card";
+import { PageNote } from "@/components/ui/page-note";
 import { Row, RowGroup } from "@/components/ui/row";
 import { Screen } from "@/components/ui/screen";
 import { Segmented } from "@/components/ui/segmented";
@@ -68,15 +69,15 @@ function NotificationsOff({ permission }: { permission: ReturnType<typeof usePus
   const canAsk = permission.state === "ask";
 
   return (
-    <Card className="grow">
-      <Text variant="headline" className="px-1">
-        Notifications are off
-      </Text>
-      <Text className="mt-auto px-1 pb-[18px] pt-6 text-muted-foreground">
-        {canAsk
-          ? "Turn them on to hear when something happens in your groups. Then choose which ones you want."
-          : "Your phone is blocking them for HoseJ. Turn them on there, then choose here which ones you want."}
-      </Text>
+    <>
+      <PageNote
+        title="Notifications are off"
+        line={
+          canAsk
+            ? "Turn them on to hear when something happens in your groups. Then choose which ones you want."
+            : "Your phone is blocking them for HoseJ. Turn them on there, then choose here which ones you want."
+        }
+      />
       <Button
         size="lg"
         disabled={permission.isAsking}
@@ -84,7 +85,7 @@ function NotificationsOff({ permission }: { permission: ReturnType<typeof usePus
       >
         <Text>{canAsk ? "Turn on notifications" : "Open phone settings"}</Text>
       </Button>
-    </Card>
+    </>
   );
 }
 

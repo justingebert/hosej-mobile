@@ -6,7 +6,10 @@ const MAX_FACES = 7;
 const RING = 2.5;
 const OVERLAP = 9;
 
-/** Overlapping faces, at most seven and then "+12". Reads out as names. */
+/**
+ * Overlapping faces, at most seven and then "+12". Never "+1": the eighth face takes
+ * no more room than that. Reads out as names.
+ */
 export function AvatarStack({
   people,
   size = 40,
@@ -18,7 +21,8 @@ export function AvatarStack({
   label?: string;
 }) {
   const names = people.map((person) => person.name).join(", ");
-  const hidden = people.length - MAX_FACES;
+  const shown = people.length > MAX_FACES + 1 ? people.slice(0, MAX_FACES) : people;
+  const hidden = people.length - shown.length;
 
   return (
     <View
@@ -29,7 +33,7 @@ export function AvatarStack({
       // The ring lies around the faces, so the first one still lines up with text.
       style={{ marginLeft: -RING }}
     >
-      {people.slice(0, MAX_FACES).map((person, index) => (
+      {shown.map((person, index) => (
         <View
           key={person.id ?? index}
           className="rounded-full border-surface bg-surface"

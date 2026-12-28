@@ -114,7 +114,7 @@ export function CreateQuestionScreen() {
       ) : draft.kind === "pairing" ? (
         <PairingConfig draft={draft} memberNames={memberNames} onChange={change} />
       ) : (
-        <Text className="px-1 py-1.5 text-subtle-foreground">
+        <Text className="py-1.5 text-subtle-foreground">
           {draft.kind === "rating"
             ? "Everyone gives a number from 1 to 10."
             : "Everyone writes their own answer."}

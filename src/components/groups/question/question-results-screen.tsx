@@ -4,7 +4,6 @@ import { ErrorCard } from "@/components/ui/error-card";
 import { Screen } from "@/components/ui/screen";
 import { useQuestion } from "@/lib/api/questions";
 import { useGroupId } from "@/lib/group-id";
-import { RatingCounts } from "./question-rating";
 import { QuestionResults } from "./question-results";
 import { QuestionSkeleton } from "./question-states";
 import { useRefresh } from "./use-refresh";
@@ -17,7 +16,7 @@ export function QuestionResultsScreen() {
   const { refreshing, refresh } = useRefresh(groupId);
 
   return (
-    <Screen onRefresh={refresh} refreshing={refreshing}>
+    <Screen onRefresh={refresh} refreshing={refreshing} contentContainerClassName="grow gap-3 px-5 pt-3.5">
       {isPending ? (
         <QuestionSkeleton />
       ) : isLoadingError ? (
@@ -30,7 +29,6 @@ export function QuestionResultsScreen() {
       ) : (
         <>
           <QuestionResults question={question} onReload={refresh} />
-          <RatingCounts rating={question.rating} />
           {question.chat ? <ChatMessages groupId={groupId} chatId={question.chat} /> : null}
         </>
       )}

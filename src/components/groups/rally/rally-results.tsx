@@ -2,7 +2,6 @@ import { useState } from "react";
 import { View } from "react-native";
 import { usePageSize } from "@/components/groups/question/use-page-size";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { PhotoViewer } from "@/components/ui/photo-viewer";
 import { ResultFill } from "@/components/ui/result-bar";
@@ -30,7 +29,7 @@ export function RallyResults({
 }) {
   const { user } = useAuth();
   const userId = user?.id ?? "";
-  const { width, fontScale } = usePageSize(60);
+  const { width, fontScale } = usePageSize();
   const { data, isPending, isLoadingError, refetch } = useRallySubmissions(rally.groupId, rally._id);
   const { data: group } = useGroup(rally.groupId);
   const reportPhoto = useReportPhoto(rally);
@@ -40,12 +39,12 @@ export function RallyResults({
 
   if (isLoadingError) {
     return (
-      <Card size="section" className="gap-1.5">
+      <View className="gap-1.5">
         <RallyTask task={rally.task} />
-        <Button variant="link" size="sm" className="self-start px-1" onPress={() => refetch()}>
+        <Button variant="link" size="sm" className="self-start px-0" onPress={() => refetch()}>
           <Text>Couldn’t load the results · Try again</Text>
         </Button>
-      </Card>
+      </View>
     );
   }
 
@@ -57,7 +56,6 @@ export function RallyResults({
     {
       finished: rally.status === RallyStatus.Results,
       userId,
-      members: group?.members,
     }
   );
   const photos = [...winners, ...rows].map((submission) => ({
@@ -67,15 +65,15 @@ export function RallyResults({
     onReport: submission.userId === userId ? undefined : () => reportPhoto(submission),
   }));
   // A name can be one long word, which would break in the middle.
-  const fits = textLines(headline, 50 * Math.min(fontScale, 1.1), width - 8) <= 3;
+  const fits = textLines(headline, 50 * Math.min(fontScale, 1.1), width) <= 3;
 
   return (
     <>
-      <Card size="section" className="gap-2.5 pt-5">
-        <View className="px-1 pb-1">
+      <View className="gap-2.5">
+        <View className="pb-1">
           <Text variant={fits ? "headline" : "title"}>{headline}</Text>
           <Text className="mt-2 font-semibold">{rally.task.trim()}</Text>
-          {line ? <Text className="text-muted-foreground">{line}</Text> : null}
+          {line ? <Text className="text-subtle-foreground">{line}</Text> : null}
         </View>
 
         {winners.length === 1 ? (
@@ -83,7 +81,7 @@ export function RallyResults({
             {...photos[0]}
             onPress={() => setOpenIndex(0)}
             onReload={refetch}
-            className="h-[250px] rounded-[20px]"
+            className="h-[250px] rounded-[28px]"
           />
         ) : winners.length > 1 ? (
           <View className="flex-row flex-wrap gap-2.5">
@@ -102,12 +100,12 @@ export function RallyResults({
             ))}
           </View>
         ) : null}
-      </Card>
+      </View>
 
       {rows.length > 0 ? (
-        <Card size="section" className="gap-2">
+        <View className="gap-2">
           {winners.length > 0 ? (
-            <Text variant="heading" className="mb-0.5">
+            <Text variant="heading" className="mb-0.5 mt-3">
               Everyone else
             </Text>
           ) : null}
@@ -123,7 +121,7 @@ export function RallyResults({
               onPress={() => setOpenIndex(winners.length + index)}
             />
           ))}
-        </Card>
+        </View>
       ) : null}
 
       <PhotoViewer photos={photos} openIndex={openIndex} onClose={() => setOpenIndex(null)} />
@@ -155,11 +153,11 @@ function ResultRow({
       accessibilityLabel={`${label}, ${votes}`}
       accessibilityHint="Shows the photo big"
       onPress={onPress}
-      className="min-h-[72px] flex-row items-center gap-3.5 overflow-hidden rounded-3xl bg-card py-2 pl-2 pr-[18px] active:opacity-80"
+      className="min-h-[72px] flex-row items-center gap-3.5 overflow-hidden rounded-[20px] bg-card py-2 pl-2 pr-[18px] active:opacity-80"
       style={{ borderCurve: "continuous" }}
     >
       <ResultFill percent={percent} animate={animate} />
-      <StyledImage uri={uri} cacheKey={id} className="size-14 rounded-[18px]" />
+      <StyledImage uri={uri} cacheKey={id} className="size-14 rounded-[14px]" />
       <Text className="flex-1 font-semibold" numberOfLines={1}>
         {label}
       </Text>
@@ -170,10 +168,10 @@ function ResultRow({
 
 function ResultsSkeleton() {
   return (
-    <Card size="section" accessible accessibilityLabel="Loading" className="gap-2.5 pt-6">
+    <View accessible accessibilityLabel="Loading" className="gap-2.5 pt-2">
       <Skeleton className="h-[34px] w-[220px]" />
       <Skeleton className="mb-2 h-4 w-[260px]" />
-      <Skeleton className="h-[250px] rounded-[20px]" />
-    </Card>
+      <Skeleton className="h-[250px] rounded-[28px]" />
+    </View>
   );
 }

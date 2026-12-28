@@ -169,12 +169,6 @@ function Settings({ group }: { group: GroupWithAdminDTO }) {
         />
       </RowGroup>
 
-      {userIsAdmin ? null : (
-        <Text variant="secondary" className="px-5 pb-1">
-          You can look at everything. Only {adminName ?? "the admin"} can change it.
-        </Text>
-      )}
-
       <RowGroup>
         {userIsAdmin ? <Row label="New invite link" onPress={askNewLink} /> : null}
         <Row label="Leave group" destructive onPress={askLeave} />

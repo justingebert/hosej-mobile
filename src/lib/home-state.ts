@@ -7,6 +7,7 @@ export type QuestionCard = {
   /** Active (black) while something is waiting for you. */
   tone: "active" | "plain";
   headline: string;
+  /** Empty when the faces and the ring say it all. */
   line: string;
   action: "answer" | "results" | "start";
   /** Ids of the people whose faces show, you first. */
@@ -24,8 +25,8 @@ export function questionCard(
   if (questions.length === 0) {
     return {
       tone: "plain",
-      headline: "No question today",
-      line: "Start the next one or write your own.",
+      headline: "No more questions :(",
+      line: "",
       action: "start",
       answered: [],
       ring: null,
@@ -54,11 +55,7 @@ export function questionCard(
     return {
       tone: "plain",
       headline: everyone ? "Everyone answered" : "You’ve answered",
-      line: !everyone
-        ? `Waiting for ${listNames(missing.map(({ name }) => name.trim()))}`
-        : allAnswers === 1
-          ? "Your answer is in"
-          : `All ${allAnswers} answers are in`,
+      line: everyone ? "" : `Waiting for ${listNames(missing.map(({ name }) => name.trim()))}`,
       action: "results",
       answered,
       ring,
@@ -80,10 +77,7 @@ export function questionCard(
   return {
     tone: "active",
     headline: total === 1 ? "Today’s question" : `${total} new questions`,
-    line:
-      answered.length === 0
-        ? "Nobody has answered yet"
-        : `${answered.length} of ${members.length} ${answered.length === 1 ? "has" : "have"} answered`,
+    line: "",
     action: "answer",
     answered,
     ring,
@@ -153,12 +147,40 @@ type Jukebox = {
   songs: { submittedBy: { _id: string } | null; userHasRated: boolean }[];
 };
 
+/**
+ * What to show on the Jukebox card. Nothing before your own song is in, as on its
+ * page, and not in the server's order, which would tell who is ahead.
+ */
+export function coversOf(
+  jukebox:
+    | { userHasSubmitted: boolean; songs: { _id: string; coverImageUrl?: string }[] }
+    | undefined
+): string[] {
+  if (!jukebox?.userHasSubmitted) return [];
+  return [...jukebox.songs]
+    .sort((a, b) => (a._id < b._id ? -1 : 1))
+    .flatMap(({ coverImageUrl }) => coverImageUrl || []);
+}
+
 const ADD_SONG = { text: "Add your song", todo: true };
 const ALL_RATED = { text: "All songs rated", todo: false };
 const SONG_IN = { text: "Your song is in", todo: false };
 
-export function jukeboxLine(jukeboxes: Jukebox[], userId: string): FeatureLine {
-  if (jukeboxes.length === 0) return { text: "Nothing running", todo: false };
+/** `opening`: when the next one opens, if there is a day for it. */
+export function jukeboxLine(
+  jukeboxes: Jukebox[],
+  userId: string,
+  opening: Date | null = null,
+  now = new Date()
+): FeatureLine {
+  if (jukeboxes.length === 0) {
+    if (!opening) return { text: "Nothing running", todo: false };
+    const day =
+      opening.toDateString() === now.toDateString()
+        ? "today"
+        : opening.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    return { text: `Next one ${day}`, todo: false };
+  }
 
   const lines = jukeboxes.map(({ userHasSubmitted, songs }) => {
     if (!userHasSubmitted) return ADD_SONG;
