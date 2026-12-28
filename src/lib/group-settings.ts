@@ -60,7 +60,7 @@ export function nextAdmin<P extends { user: string; joinedAt: string }>(
     .sort((a, b) => Date.parse(a.joinedAt) - Date.parse(b.joinedAt))[0];
 }
 
-export const packsLabel = (packs: number) => (packs === 0 ? "No packs" : count(packs, "pack"));
+export const packsLabel = (packs: number) => (packs === 0 ? "None" : `${packs} added`);
 
 /** `everyDays` from one Rally's start to the next, null for by hand. */
 export const RALLY_RHYTHMS: { everyDays: number | null; short: string; long: string }[] = [

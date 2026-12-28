@@ -31,6 +31,7 @@ export interface GroupRalliesFeatureDTO {
   settings: {
     /** Days from one start to the next. Null: only by hand. */
     everyDays: number | null;
+    packs?: string[];
   };
 }
 
@@ -102,14 +103,17 @@ export interface UpdateGroupInput {
   features?: GroupFeaturesPatch;
 }
 
-// GET /api/groups/:groupId/question-packs — the packs visible to this group
+export type PackType = "question" | "rally";
+
+// GET /api/groups/:groupId/question-packs?type= — the packs of one kind visible to this group
 // (active ones in the group's language, plus any already added), each flagged
 // with whether it's in use. Readable by any member; only an admin can POST.
-export interface GroupQuestionPackDTO {
+export interface GroupPackDTO {
   packId: string;
   name: string;
   description: string;
   category: string;
+  /** How many questions, or tasks in a Rally pack. */
   questionCount: number;
   added: boolean;
 }

@@ -1,16 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { API_URL } from "@/lib/config";
 import { apiFetch } from "./client";
+import { rallyKeys } from "./rally";
 import type {
   CreateGroupInput,
   GroupDTO,
   GroupFeaturesDTO,
   GroupInviteDTO,
   GroupListResponseDTO,
-  GroupQuestionPackDTO,
+  GroupPackDTO,
   GroupWithAdminDTO,
   InvitePreviewDTO,
   JoinByCodeResponseDTO,
+  PackType,
   UpdateGroupInput,
 } from "./types/group";
 
@@ -20,7 +22,8 @@ export const groupKeys = {
 };
 
 export const packKeys = {
-  list: (groupId: string) => ["groups", groupId, "question-packs"] as const,
+  all: (groupId: string) => ["groups", groupId, "packs"] as const,
+  list: (groupId: string, type: PackType) => ["groups", groupId, "packs", type] as const,
 };
 
 export const inviteKeys = {
@@ -160,22 +163,22 @@ export function useUpdateGroup(groupId: string) {
 
 // Packs visible to the group, each flagged `added`. Any member may read this;
 // the settings sheet shows the list to everyone and gates the Add button.
-export function useGroupPacks(groupId: string) {
+export function useGroupPacks(groupId: string, type: PackType) {
   return useQuery({
-    queryKey: packKeys.list(groupId),
+    queryKey: packKeys.list(groupId, type),
     queryFn: () =>
-      apiFetch<GroupQuestionPackDTO[]>(`/api/groups/${groupId}/question-packs`),
+      apiFetch<GroupPackDTO[]>(`/api/groups/${groupId}/question-packs?type=${type}`),
     enabled: !!groupId,
   });
 }
 
 /**
- * Add a pack's questions to the group's pool. Admin-only server-side, and
- * **irreversible** — there is no remove-pack endpoint — so the caller confirms
- * first. Not optimistic for the same reason: nothing here should look done
+ * Add a pack's questions to the group's pool, or its tasks to the waiting Rallies.
+ * Admin-only server-side, and **irreversible** — there is no remove-pack endpoint —
+ * so the caller confirms first. Not optimistic for the same reason: nothing here should look done
  * before the server says it is.
  */
-export function useAddQuestionPack(groupId: string) {
+export function useAddPack(groupId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -188,10 +191,10 @@ export function useAddQuestionPack(groupId: string) {
       errorToastTitle: "Could not add pack",
     },
     onSuccess: async () => {
-      // The group's `features.questions.settings.packs` changed too, so the
-      // detail query is stale alongside the pack list.
+      // The group's own lists of packs changed too, and there may be a next Rally now.
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: packKeys.list(groupId) }),
+        queryClient.invalidateQueries({ queryKey: packKeys.all(groupId) }),
+        queryClient.invalidateQueries({ queryKey: rallyKeys.active(groupId) }),
         queryClient.invalidateQueries({ queryKey: groupKeys.detail(groupId) }),
       ]);
     },
