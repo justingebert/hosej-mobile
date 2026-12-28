@@ -25,6 +25,7 @@
       --color-active:  #000000;
       --color-active-foreground:  #ffffff;
       --color-active-muted:  #d0d0d4;
+      --color-active-control:  #333336;
       --color-popover:  #ffffff;
       --color-popover-foreground:  #000000;
       /* What sits on a card or a sheet: bars, fields, chat bubbles. */
@@ -41,6 +42,8 @@
       --color-accent-foreground:  #000000;
       /* Result bars and dividers in cards. */
       --color-fill:  #dcdce1;
+      /* Around something still empty. */
+      --color-outline:  #a9a9b0;
       --color-control:  #e2e2e6;
       --color-track:  #d6d6db;
       --color-ring-low:  #ff6467;
@@ -77,9 +80,10 @@
       --color-card:  #171717;
       --color-card-foreground:  #fafafa;
       /* The card that needs you. */
-      --color-active:  #2a2a2c;
-      --color-active-foreground:  #ffffff;
-      --color-active-muted:  #b8b8bd;
+      --color-active:  #fafafa;
+      --color-active-foreground:  #000000;
+      --color-active-muted:  #4a4a4f;
+      --color-active-control:  #e2e2e6;
       --color-popover:  #1c1c1e;
       --color-popover-foreground:  #fafafa;
       /* What sits on a card or a sheet: bars, fields, chat bubbles. */
@@ -96,6 +100,8 @@
       --color-accent-foreground:  #fafafa;
       /* Result bars and dividers in cards. */
       --color-fill:  #434348;
+      /* Around something still empty. */
+      --color-outline:  #5c5c62;
       --color-control:  #333336;
       --color-track:  #3b3b3f;
       --color-ring-low:  #ff6467;

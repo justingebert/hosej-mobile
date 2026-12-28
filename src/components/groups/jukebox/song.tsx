@@ -42,7 +42,7 @@ export function SongRow({
       role="button"
       accessibilityLabel={[song.title, song.artist, label].filter(Boolean).join(", ")}
       onPress={onPress}
-      className="min-h-[76px] flex-row items-center gap-3.5 rounded-[26px] bg-card py-2.5 pl-2.5 pr-3.5 active:bg-control"
+      className="min-h-[76px] flex-row items-center gap-3.5 rounded-[28px] bg-card py-2.5 pl-2.5 pr-3.5 active:bg-control"
       style={{ borderCurve: "continuous" }}
     >
       <Cover uri={song.coverImageUrl} size={56} />

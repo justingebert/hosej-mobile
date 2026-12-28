@@ -12,7 +12,7 @@ function toast(icon: LucideIcon) {
           accessible
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
-          className="min-h-[52px] flex-row items-center gap-3 rounded-[30px] bg-active px-[22px] py-2.5"
+          className="min-h-[52px] flex-row items-center gap-3 rounded-[28px] bg-active px-[22px] py-2.5"
           style={{ borderCurve: "continuous" }}
         >
           <Icon as={icon} size={20} strokeWidth={2.8} className="text-active-foreground" />

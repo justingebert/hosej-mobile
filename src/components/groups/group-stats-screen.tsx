@@ -7,6 +7,7 @@ import { RingChart } from "@/components/groups/ring-chart";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ErrorCard } from "@/components/ui/error-card";
+import { PageNote } from "@/components/ui/page-note";
 import { Screen } from "@/components/ui/screen";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
@@ -167,7 +168,7 @@ function RallyWins({ winners }: { winners: Winner[] }) {
             // Never full, or the longest bar wouldn't look like one.
             percent={(wins / most) * 82}
             label={`${person.name}, ${wins} ${wins === 1 ? "win" : "wins"}`}
-            className="min-h-[52px] rounded-[18px] py-2 pl-2.5 pr-[18px]"
+            className="min-h-[52px] rounded-[20px] py-2 pl-2.5 pr-[18px]"
           >
             <UserAvatar {...person} size={34} />
             <Text className={`flex-1 ${weight}`} numberOfLines={1}>
@@ -187,17 +188,15 @@ function NothingYet({ group }: { group: GroupWithAdminDTO }) {
   const router = useRouter();
 
   return (
-    <Card className="grow">
-      <Text variant="headline" className="px-1">
-        Day {dayNumber(group.createdAt)}
-      </Text>
-      <Text className="mt-auto px-1 pb-[18px] pt-6 text-muted-foreground">
-        There’s nothing to count yet. It starts with your first answer.
-      </Text>
+    <>
+      <PageNote
+        title={`Day ${dayNumber(group.createdAt)}`}
+        line="There’s nothing to count yet. It starts with your first answer."
+      />
       <Button size="lg" onPress={() => router.push(`/groups/${group._id}/question` as Href)}>
         <Text>Answer</Text>
       </Button>
-    </Card>
+    </>
   );
 }
 

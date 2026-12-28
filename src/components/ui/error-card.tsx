@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { PageNote } from "@/components/ui/page-note";
 import { Text } from "@/components/ui/text";
 import { ApiError } from "@/lib/api/errors";
 
@@ -27,18 +27,16 @@ export function ErrorCard({
   const refused = error instanceof ApiError && error.status >= 400 && error.status < 500;
 
   return (
-    <Card className="min-h-[280px]">
-      <Text variant="title" className="px-1 leading-[38px]">
-        {title}
-      </Text>
-      <Text className="mt-auto px-1 pb-[18px] pt-6 text-muted-foreground">
-        {refused ? error.message : "Check your connection and try again."}
-      </Text>
+    <PageNote
+      title={title}
+      line={refused ? error.message : "Check your connection and try again."}
+      className="min-h-[280px]"
+    >
       {onRetry ? (
-        <Button size="lg" disabled={isRetrying} onPress={onRetry}>
+        <Button variant="secondary" className="mt-3" disabled={isRetrying} onPress={onRetry}>
           <Text>{isRetrying ? "Trying again" : "Try again"}</Text>
         </Button>
       ) : null}
-    </Card>
+    </PageNote>
   );
 }

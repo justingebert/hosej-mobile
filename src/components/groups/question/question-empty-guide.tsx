@@ -1,21 +1,19 @@
 import { type Href, useRouter } from "expo-router";
+import { View } from "react-native";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { PageNote } from "@/components/ui/page-note";
 import { Text } from "@/components/ui/text";
 import { useActivateNextQuestion } from "@/lib/api/questions";
 import { toastInfo } from "@/lib/toast";
 
 export function QuestionEmptyGuide({ groupId }: { groupId: string }) {
   return (
-    <Card className="grow">
-      <Text variant="headline" className="px-1">
-        No question today
-      </Text>
-      <Text className="mt-auto px-1 pb-[18px] pt-6 text-muted-foreground">
-        Start the next one or write your own.
-      </Text>
-      <StartButtons groupId={groupId} />
-    </Card>
+    <>
+      <PageNote title="No more questions :(" />
+      <View>
+        <StartButtons groupId={groupId} />
+      </View>
+    </>
   );
 }
 

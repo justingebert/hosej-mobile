@@ -48,9 +48,6 @@ export function JukeboxSongList({
           <Text variant="heading">
             {onlyMine ? "Your song is in" : "Your group’s favourites"}
           </Text>
-          {onlyMine ? (
-            <Text className="text-subtle-foreground">Nobody else has added one yet.</Text>
-          ) : null}
         </View>
       ) : null}
       {rated.map((song) => (

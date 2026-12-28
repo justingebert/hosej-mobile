@@ -1,4 +1,3 @@
-import { Check } from "lucide-react-native";
 import { useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { BREAKFAST, SongCover } from "@/components/onboarding/pictures";
@@ -6,7 +5,6 @@ import { NotificationPreview } from "@/components/settings/notification-preview"
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { HapticPressable } from "@/components/ui/haptic-pressable";
-import { Icon } from "@/components/ui/icon";
 import { ResultBar } from "@/components/ui/result-bar";
 import { Slider } from "@/components/ui/slider";
 import { Text } from "@/components/ui/text";
@@ -29,7 +27,7 @@ export function QuestionExample({
 }) {
   return (
     <View>
-      <Text variant="heading" className="mb-3.5 px-1">
+      <Text variant="heading" className="mb-3.5">
         Best pizza topping?
       </Text>
       <View className="gap-2.5" role="radiogroup">
@@ -77,11 +75,9 @@ export function ResultsExample({ picked }: { picked: string | null }) {
         {RESULTS.map(({ topping, percent }, index) => (
           <ResultBar
             key={topping}
-            size="long"
             label={topping}
             percent={percent}
             leading={index === 0}
-            mine={topping === picked}
             animate
           />
         ))}
@@ -119,7 +115,7 @@ export function RallyExample() {
 
   return (
     <View>
-      <Text variant="heading" className="mb-3.5 px-1">
+      <Text variant="heading" className="mb-3.5">
         Show us your breakfast
       </Text>
       <View className="flex-row flex-wrap gap-2.5" role="radiogroup">
@@ -135,9 +131,10 @@ export function RallyExample() {
           >
             {picture}
             {index === picked ? (
-              <View className="absolute bottom-2.5 right-2.5 size-9 items-center justify-center rounded-full bg-black">
-                <Icon as={Check} size={20} strokeWidth={3} className="text-white" />
-              </View>
+              <View
+                className="absolute inset-0 rounded-[28px] border-[6px] border-primary"
+                style={{ borderCurve: "continuous" }}
+              />
             ) : null}
           </HapticPressable>
         ))}
@@ -152,7 +149,7 @@ export function JukeboxExample() {
   return (
     <Card className="pb-[18px] pt-4">
       <View className="flex-row items-center gap-3.5">
-        <View className="overflow-hidden rounded-[16px]" style={{ borderCurve: "continuous" }}>
+        <View className="overflow-hidden rounded-[14px]" style={{ borderCurve: "continuous" }}>
           <SongCover size={60} />
         </View>
         <View className="flex-1">
@@ -216,12 +213,12 @@ export function CreateExample() {
 
 export function NotificationsExample() {
   return (
-    <Card className="gap-2.5 p-2.5 pt-2.5">
+    <View className="gap-2.5">
       <NotificationPreview {...newQuestionText("en", "default", "HoseJ")} />
       <NotificationPreview
         title="HoseJ Rally results are in 📷"
         body="The winner has been crowned. Go see who took it."
       />
-    </Card>
+    </View>
   );
 }

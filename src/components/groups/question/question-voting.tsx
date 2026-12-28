@@ -1,20 +1,16 @@
-import { Check } from "lucide-react-native";
+import { Plus } from "lucide-react-native";
 import { useRef } from "react";
 import { Keyboard, Pressable, TextInput, View, type TextInputInstance } from "react-native";
 import { Field } from "@/components/ui/field";
-import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { Icon } from "@/components/ui/icon";
-import { Slider } from "@/components/ui/slider";
 import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/ui/user-avatar";
-import { haptics } from "@/lib/haptics";
 import { choicesOf, NEW_ANSWER, personByName, picksOf, type Layout } from "@/lib/question-state";
 import { cn } from "@/lib/utils";
 import { Answer, usePicks, type VotingProps } from "./answer";
 import { PairingVoting } from "./question-pairing";
 import { QuestionPicture } from "./question-picture";
 import { PictureVoting } from "./question-pictures";
-import { usePageSize } from "./use-page-size";
 
 /** The question and what you can answer. The button is in the bar below the page. */
 export function QuestionVoting({
@@ -62,14 +58,14 @@ const ANSWERS = {
     text: "text-center text-[40px] font-bold leading-[46px] tracking-[-1px]",
   },
   short: {
-    list: "mt-auto gap-2.5",
+    list: "gap-2.5",
     row: "min-h-[84px] px-[22px] py-3.5",
     text: "text-[22px] font-semibold leading-[28px] tracking-[-0.2px]",
   },
   long: { list: "gap-2", row: "min-h-11 px-[18px] py-[11px]", text: "font-medium" },
   many: {
     list: "gap-1.5",
-    row: "min-h-12 flex-row items-center gap-2.5 rounded-2xl py-2 pl-[18px] pr-4",
+    row: "min-h-12 flex-row items-center px-[18px] py-2",
     text: "flex-1 font-medium",
   },
 };
@@ -102,13 +98,6 @@ function AnswerVoting({ layout, ...props }: VotingProps & { layout: keyof typeof
             >
               {label}
             </Text>
-            {layout === "many" ? (
-              <View className="size-5">
-                {selected ? (
-                  <Icon as={Check} size={20} strokeWidth={2.8} className="text-primary-foreground" />
-                ) : null}
-              </View>
-            ) : null}
           </Answer>
         );
       })}
@@ -121,31 +110,29 @@ function AnswerVoting({ layout, ...props }: VotingProps & { layout: keyof typeof
           onPick={() => {
             if (!Array.isArray(draft) || !draft.includes(NEW_ANSWER)) pick(NEW_ANSWER);
           }}
-          onRemove={() => pick(NEW_ANSWER)}
         />
       ) : null}
     </View>
   );
 }
 
-/** One more answer, to type yourself. Looks like the others, and typing picks it. */
+/** One more answer, to type yourself. Only an outline until there is one: typing picks it. */
 function NewAnswer({
   layout,
   text,
   onChangeText,
   selected,
   onPick,
-  onRemove,
 }: {
   layout: keyof typeof ANSWERS;
   text: string;
   onChangeText: (text: string) => void;
   selected: boolean;
   onPick: () => void;
-  onRemove: () => void;
 }) {
   const field = useRef<TextInputInstance>(null);
   const styles = ANSWERS[layout];
+  const isEmpty = !text;
 
   return (
     // Tapping next to the text works too. A screen reader goes to the field itself.
@@ -155,10 +142,15 @@ function NewAnswer({
       className={cn(
         "justify-center rounded-[20px]",
         styles.row,
-        selected ? "bg-primary" : "bg-card"
+        isEmpty
+          ? "min-h-[60px] flex-row items-center justify-start gap-2.5 border-[1.5px] border-dashed border-outline"
+          : selected
+            ? "bg-primary"
+            : "bg-card"
       )}
       style={{ borderCurve: "continuous" }}
     >
+      {isEmpty ? <Icon as={Plus} size={20} className="text-subtle-foreground" /> : null}
       <TextInput
         ref={field}
         multiline
@@ -166,7 +158,7 @@ function NewAnswer({
         submitBehavior="blurAndSubmit"
         returnKeyType="done"
         maxLength={150}
-        placeholder="Something missing? Add an answer"
+        placeholder="Add an answer"
         // While it is empty, the placeholder is read out by itself.
         accessibilityLabel={
           selected ? "Your own answer, picked" : text ? "Your own answer" : undefined
@@ -186,39 +178,22 @@ function NewAnswer({
         className={cn(
           "p-0 text-[17px] leading-[22px] text-foreground",
           styles.text,
+          isEmpty && "flex-1 text-[17px] font-medium leading-[22px]",
           selected && "text-primary-foreground"
         )}
       />
-      {layout === "many" && selected ? (
-        <HapticPressable
-          role="checkbox"
-          accessibilityLabel="Your own answer"
-          accessibilityState={{ checked: true }}
-          hitSlop={12}
-          onPress={() => {
-            Keyboard.dismiss();
-            onRemove();
-          }}
-          className="size-5"
-        >
-          <Icon as={Check} size={20} strokeWidth={2.8} className="text-primary-foreground" />
-        </HapticPressable>
-      ) : null}
     </Pressable>
   );
 }
 
 function PeopleVoting(props: VotingProps) {
   const { isPicked, pick } = usePicks(props);
-  const { width, fontScale } = usePageSize();
-  // Two columns leave room for about eight letters. Not with large text.
-  const itemWidth = fontScale > 1.4 ? width : (width - 10) / 2;
   const choices = choicesOf(props.question)
     .map(({ value }) => ({ value, person: personByName(value, props.people) }))
     .sort((a, b) => Number(b.person.label === "You") - Number(a.person.label === "You"));
 
   return (
-    <View className="flex-row flex-wrap gap-2.5">
+    <View className="gap-2">
       {choices.map(({ value, person }) => {
         const selected = isPicked(value);
         return (
@@ -228,8 +203,7 @@ function PeopleVoting(props: VotingProps) {
             selected={selected}
             several={props.question.multiSelect}
             onPress={() => pick(value)}
-            width={itemWidth}
-            className="min-h-20 flex-row items-center gap-2.5 px-3.5"
+            className="min-h-[60px] flex-row items-center gap-3 px-3"
           >
             <View
               className={cn(
@@ -237,7 +211,7 @@ function PeopleVoting(props: VotingProps) {
                 selected ? "border-primary-foreground" : "border-transparent"
               )}
             >
-              <UserAvatar {...person} size={44} />
+              <UserAvatar {...person} size={36} />
             </View>
             <Text
               numberOfLines={1}
@@ -252,45 +226,39 @@ function PeopleVoting(props: VotingProps) {
   );
 }
 
-function RatingVoting({ draft, onChange }: VotingProps) {
-  const rating = Array.isArray(draft) ? draft[0] : undefined;
+const NUMBERS = [
+  ["1", "2", "3", "4", "5"],
+  ["6", "7", "8", "9", "10"],
+];
+
+function RatingVoting(props: VotingProps) {
+  const { isPicked, pick } = usePicks(props);
 
   return (
-    <View className="grow justify-end pb-6">
-      <View className="min-h-[180px] grow items-center justify-center">
-        {rating ? (
-          <Text
-            className="px-3 text-[168px] font-bold leading-[180px] tracking-[-8px]"
-            maxFontSizeMultiplier={1}
-          >
-            {rating}
-          </Text>
-        ) : (
-          <Text className="text-subtle-foreground">Move the slider</Text>
-        )}
-      </View>
-      <Slider
-        label="Rating from 1 to 10"
-        valueLabel={rating || "No number yet"}
-        min={1}
-        max={10}
-        // In the middle until you touch it: every number then takes a move.
-        value={rating ? Number(rating) : 5.5}
-        onValueChange={(value) => {
-          const next = String(Math.round(value));
-          if (next === rating) return;
-          haptics.selection();
-          onChange([next]);
-        }}
-      />
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        className="mt-1 flex-row justify-between px-1"
-      >
-        <Text variant="secondary">1</Text>
-        <Text variant="secondary">10</Text>
-      </View>
+    <View className="gap-2" role="radiogroup">
+      {NUMBERS.map((row) => (
+        <View key={row[0]} className="flex-row gap-2">
+          {row.map((number) => (
+            <Answer
+              key={number}
+              label={number}
+              selected={isPicked(number)}
+              onPress={() => pick(number)}
+              className="h-[72px] flex-1 items-center justify-center"
+            >
+              <Text
+                className={cn(
+                  "text-[22px] font-semibold leading-[28px]",
+                  isPicked(number) && "text-primary-foreground"
+                )}
+                maxFontSizeMultiplier={1.5}
+              >
+                {number}
+              </Text>
+            </Answer>
+          ))}
+        </View>
+      ))}
     </View>
   );
 }

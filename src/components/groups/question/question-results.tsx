@@ -1,9 +1,8 @@
 import { type Href, useRouter } from "expo-router";
-import { Check, ChevronRight } from "lucide-react-native";
+import { ChevronRight } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { Icon } from "@/components/ui/icon";
 import { ResultBar } from "@/components/ui/result-bar";
@@ -19,21 +18,20 @@ import {
 import type { GroupDTO } from "@/lib/api/types/group";
 import { useAuth } from "@/lib/auth/auth-context";
 import {
+  averageOf,
   barsOf,
-  barSize,
   choicesOf,
+  highestFirst,
   layoutOf,
   pairingRows,
   personByName,
   personOf,
   topPick,
-  turnout,
-  votedLine,
+  votesLine,
   type Bar,
 } from "@/lib/question-state";
 import { QuestionPicture } from "./question-picture";
 import { Thumbnail } from "./question-pictures";
-import { RatingChart } from "./rating-chart";
 import { ResultsSkeleton } from "./question-states";
 import { usePageSize } from "./use-page-size";
 
@@ -55,8 +53,11 @@ export function QuestionResults({
   const [short, setShort] = useState(question.question.length > 300);
 
   return (
-    <Card size="section">
-      <Text variant="heading" numberOfLines={short ? 5 : undefined}>
+    <View>
+      <Text
+        variant={question.question.length > 160 ? "heading" : "question"}
+        numberOfLines={short ? 5 : undefined}
+      >
         {question.question}
       </Text>
       {short ? (
@@ -87,7 +88,7 @@ export function QuestionResults({
       ) : (
         <Results question={question} data={results.data} group={group.data} animate={animate} />
       )}
-    </Card>
+    </View>
   );
 }
 
@@ -105,13 +106,11 @@ function Results({
   const router = useRouter();
   const { user } = useAuth();
   const userId = user?.id ?? "";
-  // History has wider edges than today's page.
-  const page = usePageSize(68);
+  const page = usePageSize();
 
   const layout = layoutOf(question, page);
   const choices = choicesOf(question);
   const bars = barsOf(choices, data, userId);
-  const { missing, certain } = turnout(votersOf(data), group.members, userId, question);
   const people = group.members.map((member) =>
     personOf({ userId: member.user, username: member.name }, group.members, userId)
   );
@@ -122,12 +121,11 @@ function Results({
       params: { groupId: question.groupId, questionId: question._id, ...(key ? { key } : {}) },
     } as Href);
 
-  const bar = ({ label, value, imageUrl, percent, mine, leading }: Bar) => {
+  const bar = ({ label, value, imageUrl, percent, leading }: Bar) => {
     const person = layout === "people" ? personByName(value, people) : null;
     return (
       <ResultBar
         key={value}
-        size={barSize(layout, choices.map((choice) => choice.label), page)}
         left={
           person ? (
             <UserAvatar {...person} size={38} />
@@ -137,7 +135,6 @@ function Results({
         }
         label={person?.label ?? label}
         percent={percent}
-        mine={mine}
         leading={leading}
         animate={animate}
         onPress={() => openDetails()}
@@ -148,7 +145,7 @@ function Results({
   return (
     <View>
       <View className="mb-1 min-h-11 flex-row flex-wrap items-center justify-between gap-x-3">
-        <Text variant="secondary">{votedLine(data.totalVotes, missing.length, certain)}</Text>
+        <Text variant="secondary">{votesLine(data.totalVotes)}</Text>
         {data.totalVotes > 0 ? (
           <Button
             variant="link"
@@ -156,7 +153,7 @@ function Results({
             className="gap-1 px-0"
             onPress={() => openDetails()}
           >
-            <Text>Details</Text>
+            <Text>Vote details</Text>
             <Icon as={ChevronRight} size={14} strokeWidth={2.6} />
           </Button>
         ) : null}
@@ -164,7 +161,18 @@ function Results({
 
       {layout === "rating" ? (
         data.totalVotes > 0 ? (
-          <RatingChart results={data.results} userId={userId} animate={animate} />
+          <View className="gap-4">
+            <View accessible className="flex-row flex-wrap items-baseline gap-x-2.5">
+              <Text
+                className="text-[76px] font-bold leading-[80px] tracking-[-3.4px]"
+                maxFontSizeMultiplier={1.3}
+              >
+                {averageOf(data.results)}
+              </Text>
+              <Text className="text-subtle-foreground">on average</Text>
+            </View>
+            <View className="gap-2">{highestFirst(bars).map(bar)}</View>
+          </View>
         ) : null
       ) : layout === "text" ? (
         <TextAnswers bars={bars} onPress={() => openDetails()} />
@@ -180,7 +188,6 @@ function Results({
             return (
               <ResultBar
                 key={key}
-                size="long"
                 left={person ? <UserAvatar {...person} /> : undefined}
                 label={person?.label ?? key}
                 detail={top.detail}
@@ -192,18 +199,11 @@ function Results({
           })}
         </View>
       ) : (
-        <View className={layout === "two" ? "gap-2.5" : layout === "many" ? "gap-1.5" : "gap-2"}>
-          {bars.map(bar)}
-        </View>
+        <View className="gap-2">{bars.map(bar)}</View>
       )}
     </View>
   );
 }
-
-export const votersOf = (data: QuestionResultsResponseDTO) =>
-  [...data.results, ...(data.pairingResults ?? []).flatMap(({ valueCounts }) => valueCounts)].flatMap(
-    ({ users }) => users
-  );
 
 /** What people wrote, yours first. */
 function TextAnswers({ bars, onPress }: { bars: Bar[]; onPress: () => void }) {
@@ -211,19 +211,18 @@ function TextAnswers({ bars, onPress }: { bars: Bar[]; onPress: () => void }) {
     <View className="gap-2">
       {[...bars]
         .sort((a, b) => Number(b.mine) - Number(a.mine))
-        .map(({ label, mine, count }) => (
+        .map(({ label, count }) => (
           <HapticPressable
             key={label}
             role="button"
-            accessibilityLabel={mine ? `${label}, your answer` : label}
+            accessibilityLabel={label}
             onPress={onPress}
-            className="min-h-[52px] flex-row items-center gap-3 rounded-[20px] bg-card px-[18px] py-3.5 active:bg-control"
+            className="min-h-[60px] flex-row items-center gap-3 rounded-[20px] bg-card px-[18px] py-3.5 active:bg-control"
             style={{ borderCurve: "continuous" }}
           >
             <Text className="flex-1 font-medium">{label}</Text>
             {/* Several people can write the same. */}
             {count > 1 ? <Text className="text-muted-foreground">{count} times</Text> : null}
-            {mine ? <Icon as={Check} size={18} strokeWidth={2.8} /> : null}
           </HapticPressable>
         ))}
     </View>

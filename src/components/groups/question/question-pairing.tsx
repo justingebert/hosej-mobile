@@ -95,7 +95,7 @@ export function PairingVoting({ question, draft, onChange, people }: VotingProps
                 label={value}
                 selected={value === current}
                 onPress={() => choose(value)}
-                className="min-h-12 justify-center rounded-2xl px-[18px] py-[11px]"
+                className="min-h-12 justify-center rounded-[20px] px-[18px] py-[11px]"
               >
                 <Text
                   className={cn("font-medium", value === current && "text-primary-foreground")}

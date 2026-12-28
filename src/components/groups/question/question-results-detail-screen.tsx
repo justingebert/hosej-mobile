@@ -25,21 +25,20 @@ import {
   addedLine,
   answersByPerson,
   barsOf,
-  barSize,
   choicesOf,
+  highestFirst,
   layoutOf,
   pairingRows,
   personByName,
   personOf,
   topPick,
-  turnout,
+  votersOf,
   type Bar,
   type Choice,
   type Voter,
 } from "@/lib/question-state";
 import { cn } from "@/lib/utils";
 import { Thumbnail } from "./question-pictures";
-import { votersOf } from "./question-results";
 import { usePageSize } from "./use-page-size";
 import { useRefresh } from "./use-refresh";
 
@@ -63,10 +62,7 @@ export function QuestionResultsDetailScreen() {
   const isLoadingError = question.isLoadingError || results.isLoadingError || group.isLoadingError;
 
   const layout = question.data && layoutOf(question.data, page);
-  const columns =
-    question.data &&
-    barSize(layout!, choicesOf(question.data).map(({ label }) => label), page) === "two";
-  const hasViews = !!layout && layout !== "text" && layout !== "pairing" && !columns;
+  const hasViews = !!layout && layout !== "text" && layout !== "pairing";
 
   return (
     <View className="flex-1 bg-background">
@@ -93,13 +89,18 @@ export function QuestionResultsDetailScreen() {
             question={question.data}
             data={results.data}
             group={group.data}
-            view={layout === "text" ? "person" : columns ? "columns" : view}
+            view={layout === "text" ? "person" : view}
           />
         )}
       </Screen>
     </View>
   );
 }
+
+const everyVote = ({ results, pairingResults = [] }: QuestionResultsResponseDTO) =>
+  [...results, ...pairingResults.flatMap(({ valueCounts }) => valueCounts)].flatMap(
+    ({ users }) => users
+  );
 
 type DetailsProps = {
   question: QuestionDTO;
@@ -112,14 +113,14 @@ function Details({
   data,
   group: { members },
   view,
-}: DetailsProps & { view: "answer" | "person" | "columns" }) {
+}: DetailsProps & { view: "answer" | "person" }) {
   const { user } = useAuth();
   const userId = user?.id ?? "";
   const { questionType } = question;
 
   const choices = choicesOf(question);
   const bars = barsOf(choices, data, userId);
-  const { voted } = turnout(votersOf(data), members, userId, question);
+  const voted = votersOf(everyVote(data), members, userId);
 
   // The names in the answers: people of the group, or who voted and left since.
   const people = [
@@ -158,43 +159,8 @@ function Details({
     );
   }
 
-  if (view === "columns") {
-    return (
-      <>
-        <Text variant="heading" className="mb-2">
-          {question.question}
-        </Text>
-        <View className="flex-row gap-2.5">
-          {choices.map((choice) => {
-            const bar = bars.find(({ value }) => value === choice.value);
-            return (
-              <View
-                key={choice.value}
-                className="flex-1 rounded-[28px] bg-card px-[18px] py-5"
-                style={{ borderCurve: "continuous" }}
-              >
-                <Text variant="heading">{choice.label}</Text>
-                <Text className="mb-4 text-muted-foreground">{bar?.percent ?? 0}%</Text>
-                <View className="gap-2.5">
-                  {turnout(bar?.users ?? [], members, userId, question).voted.map((person, index) => (
-                    <View key={person.id ?? index} className="flex-row items-center gap-2.5">
-                      <UserAvatar {...person} />
-                      <Text numberOfLines={1} className="shrink font-medium">
-                        {person.label}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-            );
-          })}
-        </View>
-      </>
-    );
-  }
-
   const isRating = questionType === "rating";
-  const cards = isRating ? [...bars].sort((a, b) => Number(a.value) - Number(b.value)) : bars;
+  const cards = isRating ? highestFirst(bars) : bars;
   // A rating can be any number, nobody needs a list of those.
   const unpicked = isRating
     ? []
@@ -206,7 +172,7 @@ function Details({
         <AnswerCard
           key={bar.value}
           bar={bar}
-          voters={turnout(bar.users, members, userId, question).voted}
+          voters={votersOf(bar.users, members, userId)}
           title={nameOf(bar)}
           added={addedLine(bar.value, question, people, userId)}
           person={personIn(bar.value)}
@@ -229,7 +195,7 @@ function PairingDetails({ question, data, group, name }: DetailsProps & { name?:
   const router = useRouter();
   const { user } = useAuth();
   const userId = user?.id ?? "";
-  const { voted } = turnout(votersOf(data), group.members, userId, question);
+  const voted = votersOf(everyVote(data), group.members, userId);
   const people = group.members.map((member) =>
     personOf({ userId: member.user, username: member.name }, group.members, userId)
   );
@@ -262,7 +228,7 @@ function PairingDetails({ question, data, group, name }: DetailsProps & { name?:
           <AnswerCard
             key={bar.value}
             bar={bar}
-            voters={turnout(bar.users, group.members, userId, question).voted}
+            voters={votersOf(bar.users, group.members, userId)}
             title={bar.label}
           />
         ))}
@@ -321,7 +287,7 @@ function AnswerCard({
   big?: boolean;
 }) {
   return (
-    <View className="gap-3 rounded-[24px] bg-card p-4" style={{ borderCurve: "continuous" }}>
+    <View className="gap-3 rounded-[28px] bg-card p-4" style={{ borderCurve: "continuous" }}>
       <View className="flex-row items-center gap-3 px-0.5">
         {person ? <UserAvatar {...person} size={34} /> : null}
         {bar.imageUrl ? (
@@ -364,7 +330,7 @@ function NoVotes({ answers }: { answers: (Choice & { person?: Voter | null })[] 
 
   return (
     <View
-      className="rounded-[24px] bg-card px-[18px] pb-1 pt-3.5"
+      className="rounded-[28px] bg-card px-[18px] pb-1 pt-3.5"
       style={{ borderCurve: "continuous" }}
     >
       <Text variant="secondary" className="font-semibold" role="heading">
@@ -421,9 +387,9 @@ function DetailSkeleton() {
   return (
     <View accessible accessibilityLabel="Loading" className="gap-2.5">
       <Skeleton className="mb-2 h-10 rounded-full" />
-      <Skeleton className="h-28 rounded-[24px]" />
-      <Skeleton className="h-28 rounded-[24px]" />
-      <Skeleton className="h-28 rounded-[24px]" />
+      <Skeleton className="h-28 rounded-[28px]" />
+      <Skeleton className="h-28 rounded-[28px]" />
+      <Skeleton className="h-28 rounded-[28px]" />
     </View>
   );
 }

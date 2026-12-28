@@ -43,7 +43,7 @@ export function JoinGroupScreen() {
   return (
     <View className="flex-1 bg-background">
       <Screen contentContainerClassName="gap-2.5 px-5 pb-2.5 pt-[22px]">
-        <Text variant="headline" className="mb-[22px] px-1">
+        <Text variant="headline" className="mb-[22px]">
           Join with a link
         </Text>
         <Field
@@ -65,14 +65,10 @@ export function JoinGroupScreen() {
           className="min-h-[60px] rounded-[28px] px-[22px]"
         />
         {problem ? (
-          <Text accessibilityLiveRegion="polite" className="px-1 pt-1 text-destructive">
+          <Text accessibilityLiveRegion="polite" className="pt-1 text-destructive">
             {problem}
           </Text>
-        ) : (
-          <Text className="px-1 pt-1 text-subtle-foreground">
-            Paste the invite link you got. Just the code at its end works too.
-          </Text>
-        )}
+        ) : null}
       </Screen>
 
       <BottomBar>

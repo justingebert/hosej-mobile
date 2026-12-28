@@ -86,7 +86,7 @@ export function KitScreen() {
           </Card>
           <Card size="section" className="gap-3">
             <Text variant="heading">One part of a page</Text>
-            <View className="rounded-[18px] bg-card px-4 py-3">
+            <View className="rounded-[20px] bg-card px-4 py-3">
               <Text>bg-card is grey in here</Text>
             </View>
           </Card>
@@ -133,19 +133,16 @@ export function KitScreen() {
         </Section>
 
         <Section title="Results">
-          <ResultBar size="two" label="Yes" percent={62} mine leading animate />
-          <ResultBar size="two" label="No" percent={38} />
-          <ResultBar size="short" label="Falls asleep first" percent={55} leading />
+          <ResultBar label="Yes" percent={62} leading animate />
+          <ResultBar label="No" percent={38} />
+          <ResultBar label="Falls asleep first" percent={55} leading />
           <ResultBar
-            size="long"
             label="You’re incredibly good at a job. But not the one you want."
             percent={30}
-            mine
             onPress={() => setPicked("an answer")}
           />
-          <ResultBar size="many" label="Tuesday" percent={0} />
+          <ResultBar label="Tuesday" percent={0} />
           <ResultBar
-            size="long"
             left={<UserAvatar {...PEOPLE[1]} />}
             label="Bo"
             detail="Second line for pairings"

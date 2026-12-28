@@ -31,9 +31,9 @@ export function JukeboxSearch({
 
   return (
     <>
-      <View className="gap-1.5 px-1 pb-1.5">
+      <View className="gap-1.5 pb-1.5">
         <Text variant="question">Add your song</Text>
-        <Text className="text-subtle-foreground">You’ll hear everyone else’s once yours is in.</Text>
+        <Text className="text-subtle-foreground">You’ll see everyone else’s once yours is in.</Text>
       </View>
 
       <Field
@@ -69,11 +69,11 @@ export function JukeboxSearch({
       {query.length === 0 ? null : isPending ? (
         <SongRowsSkeleton />
       ) : isLoadingError ? (
-        <Button variant="link" size="sm" onPress={() => refetch()} className="self-start px-1">
+        <Button variant="link" size="sm" onPress={() => refetch()} className="self-start px-0">
           <Text>Couldn’t search · Try again</Text>
         </Button>
       ) : tracks.length === 0 ? (
-        <Text className="px-1 py-2 text-subtle-foreground">No songs found for “{query}”</Text>
+        <Text className="py-2 text-subtle-foreground">No songs found for “{query}”</Text>
       ) : (
         <View className="gap-2">
           {tracks.map((track) => (
@@ -98,9 +98,9 @@ export function SongRowsSkeleton() {
       {[0, 1, 2, 3].map((index) => (
         <View
           key={index}
-          className="min-h-[76px] flex-row items-center gap-3.5 rounded-[26px] bg-card p-2.5"
+          className="min-h-[76px] flex-row items-center gap-3.5 rounded-[28px] bg-card p-2.5"
         >
-          <Skeleton className="size-14 rounded-[16px]" />
+          <Skeleton className="size-14 rounded-[14px]" />
           <View className="flex-1 gap-2.5">
             <Skeleton className="h-4 w-3/5" />
             <Skeleton className="h-3.5 w-2/5" />

@@ -1,6 +1,8 @@
 import { type Href, useRouter } from "expo-router";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import { StartButtons } from "@/components/groups/question/question-empty-guide";
+import { TimeLeft } from "@/components/groups/rally/time-left";
 import { AvatarStack } from "@/components/ui/avatar-stack";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -9,22 +11,28 @@ import { ErrorCard } from "@/components/ui/error-card";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { Screen } from "@/components/ui/screen";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StyledImage } from "@/components/ui/styled-image";
 import { Text } from "@/components/ui/text";
 import type { Person } from "@/components/ui/user-avatar";
 import { useMissedActivity } from "@/lib/api/activity";
 import { useGroup } from "@/lib/api/groups";
 import { useActiveJukeboxes } from "@/lib/api/jukebox";
 import { useActiveQuestions } from "@/lib/api/questions";
-import { useActiveRallies } from "@/lib/api/rally";
+import { useActiveRallies, useRallySubmissions } from "@/lib/api/rally";
+import { RallyStatus, type RallyDTO } from "@/lib/api/types/rally";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useGroupId } from "@/lib/group-id";
 import {
+  coversOf,
   jukeboxLine,
   questionCard,
   rallyLine,
   type FeatureLine,
   type QuestionCard,
 } from "@/lib/home-state";
+import { firstToOpen, nextJukebox } from "@/lib/jukebox-state";
+import { firstRally, votingOrder } from "@/lib/rally-state";
+import { cn } from "@/lib/utils";
 import { usePullToRefresh } from "@/lib/use-pull-to-refresh";
 import { useRefetchOnReturn } from "@/lib/use-refetch-on-return";
 
@@ -55,41 +63,55 @@ export function GroupDashboardScreen() {
     Promise.all([refetchMain(), refetchMissed(), rallies.refetch(), jukeboxes.refetch()])
   );
 
+  const { activationDays = [] } = group.data?.features.jukebox.settings ?? {};
+  const opening = nextJukebox(activationDays, new Date());
+
   return (
     <Screen fill {...pull}>
-      {isPending ? (
-        <MainCardSkeleton />
-      ) : isLoadingError ? (
-        <ErrorCard
-          title="Couldn’t load today’s question"
-          error={questions.error ?? group.error}
-          onRetry={refetchMain}
-          isRetrying={questions.isRefetching || group.isRefetching}
-        />
-      ) : (
-        <MainCard
-          groupId={groupId}
-          state={questionCard(questions.data?.questions ?? [], members, userId)}
-          people={members.map(({ user: id, name, avatarUrl }) => ({ id, name, avatarUrl }))}
-          news={missed?.question ?? 0}
-        />
-      )}
+      {/* In the middle of the page. Starts at the top once it no longer fits. */}
+      <View className="grow justify-center gap-2.5">
+        {isPending ? (
+          <MainCardSkeleton />
+        ) : isLoadingError ? (
+          <View>
+            <ErrorCard
+              title="Couldn’t load today’s question"
+              error={questions.error ?? group.error}
+              onRetry={refetchMain}
+              isRetrying={questions.isRefetching || group.isRefetching}
+            />
+          </View>
+        ) : (
+          <MainCard
+            groupId={groupId}
+            state={questionCard(questions.data?.questions ?? [], members, userId)}
+            people={members.map(({ user: id, name, avatarUrl }) => ({ id, name, avatarUrl }))}
+            news={missed?.question ?? 0}
+          />
+        )}
 
-      <View className="flex-row gap-2.5">
-        <FeatureCard
-          title="Rally"
-          href={`/groups/${groupId}/rally` as Href}
-          isPending={rallies.isPending || group.isPending}
-          line={rallies.data && rallyLine(rallies.data, userId, lastSeenRally)}
-          news={missed?.rally ?? 0}
-        />
-        <FeatureCard
-          title="Jukebox"
-          href={`/groups/${groupId}/jukebox` as Href}
-          isPending={jukeboxes.isPending}
-          line={jukeboxes.data && jukeboxLine(jukeboxes.data, userId)}
-          news={missed?.jukebox ?? 0}
-        />
+        <View className="flex-row gap-2.5">
+          <FeatureCard
+            title="Rally"
+            href={`/groups/${groupId}/rally` as Href}
+            isPending={rallies.isPending || group.isPending}
+            line={rallies.data && rallyLine(rallies.data, userId, lastSeenRally)}
+            news={missed?.rally ?? 0}
+          >
+            <RallyPreview rally={firstRally(rallies.data ?? [], userId)} userId={userId} />
+          </FeatureCard>
+          <FeatureCard
+            title="Jukebox"
+            href={`/groups/${groupId}/jukebox` as Href}
+            isPending={jukeboxes.isPending || group.isPending}
+            line={jukeboxes.data && jukeboxLine(jukeboxes.data, userId, opening)}
+            news={missed?.jukebox ?? 0}
+          >
+            <Pictures
+              pictures={coversOf(firstToOpen(jukeboxes.data ?? [])).map((uri) => ({ uri }))}
+            />
+          </FeatureCard>
+        </View>
       </View>
     </Screen>
   );
@@ -112,10 +134,9 @@ function MainCard({
   const answered = state.answered.flatMap((id) => people.find((person) => person.id === id) ?? []);
 
   return (
-    <View className="grow">
+    <View>
       <Card
         tone={state.tone}
-        className="grow"
         // The whole card opens the question, and a screen reader still finds the
         // texts and the button one by one.
         onPress={state.action === "start" ? undefined : openQuestion}
@@ -135,22 +156,26 @@ function MainCard({
           ) : null}
         </View>
 
-        <View className="mt-auto gap-2 px-1 pb-[18px] pt-6">
-          {answered.length > 0 ? <AvatarStack people={answered} label="Answered" /> : null}
-          <Text className="text-muted-foreground">{state.line}</Text>
-        </View>
+        {answered.length > 0 || state.line ? (
+          <View className="gap-2 px-1 pt-6">
+            {answered.length > 0 ? <AvatarStack people={answered} label="Answered" /> : null}
+            {state.line ? <Text className="text-muted-foreground">{state.line}</Text> : null}
+          </View>
+        ) : null}
 
-        {state.action === "start" ? (
-          <StartButtons groupId={groupId} />
-        ) : (
-          <Button
-            size="lg"
-            accessibilityLabel={news > 0 ? `${action}, ${news} new` : action}
-            onPress={openQuestion}
-          >
-            <Text>{action}</Text>
-          </Button>
-        )}
+        <View className="mt-5">
+          {state.action === "start" ? (
+            <StartButtons groupId={groupId} />
+          ) : (
+            <Button
+              size="lg"
+              accessibilityLabel={news > 0 ? `${action}, ${news} new` : action}
+              onPress={openQuestion}
+            >
+              <Text>{action}</Text>
+            </Button>
+          )}
+        </View>
       </Card>
       {/* Without a question there is nothing to open, and it would never go away. */}
       {state.action === "start" ? null : <CountBadge count={news} />}
@@ -164,6 +189,7 @@ function FeatureCard({
   isPending,
   line,
   news,
+  children,
 }: {
   title: string;
   href: Href;
@@ -171,12 +197,14 @@ function FeatureCard({
   /** Missing when it failed to load: the card shows its name and still opens. */
   line?: FeatureLine;
   news: number;
+  /** What is in it: photos, covers, the time left. */
+  children: ReactNode;
 }) {
   const router = useRouter();
 
   if (isPending) {
     return (
-      <Card size="small" className="min-h-[150px] flex-1 justify-between">
+      <Card size="small" className="min-h-[164px] flex-1 justify-between">
         <Skeleton className="mt-1 h-5 w-[84px]" />
         <Skeleton className="mb-1 h-4 w-[118px]" />
       </Card>
@@ -187,11 +215,12 @@ function FeatureCard({
     <View className="flex-1">
       <Card
         size="small"
-        className="min-h-[150px] grow justify-between gap-4"
+        className="min-h-[84px] grow justify-between gap-3"
         accessibilityLabel={[title, news > 0 && `${news} new`, line?.text].filter(Boolean).join(", ")}
         onPress={() => router.push(href)}
       >
         <Text variant="heading">{title}</Text>
+        {children}
         {line ? (
           <Text className={line.todo ? "font-semibold" : "text-muted-foreground"}>{line.text}</Text>
         ) : null}
@@ -201,9 +230,45 @@ function FeatureCard({
   );
 }
 
+/** The time while photos come in, then the photos: before that they are a secret. */
+function RallyPreview({ rally, userId }: { rally?: RallyDTO; userId: string }) {
+  const groupId = useGroupId();
+  const isCollecting = rally?.status === RallyStatus.Submission;
+  const { data = [] } = useRallySubmissions(groupId, isCollecting ? undefined : rally?._id);
+
+  if (isCollecting) return <TimeLeft rally={rally} small />;
+  return (
+    <Pictures
+      pictures={votingOrder(data, userId).map(({ _id, imageUrl }) => ({
+        uri: imageUrl,
+        cacheKey: _id,
+      }))}
+    />
+  );
+}
+
+/** Up to three, one behind the other. */
+function Pictures({ pictures }: { pictures: { uri: string; cacheKey?: string }[] }) {
+  if (pictures.length === 0) return null;
+
+  return (
+    <View className="flex-row">
+      {pictures.slice(0, 3).map(({ uri, cacheKey }, index) => (
+        <View
+          key={index}
+          className={cn("rounded-[16px] bg-surface p-[2.5px]", index > 0 && "-ml-5")}
+          style={{ zIndex: 3 - index }}
+        >
+          <StyledImage uri={uri} cacheKey={cacheKey} className="size-[52px] rounded-[14px]" />
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function MainCardSkeleton() {
   return (
-    <Card className="min-h-[280px] grow" accessible accessibilityLabel="Loading">
+    <Card className="min-h-[285px]" accessible accessibilityLabel="Loading">
       <View className="flex-row justify-between px-1 pt-2">
         <View className="gap-4">
           <Skeleton className="h-[34px] w-[130px]" />
