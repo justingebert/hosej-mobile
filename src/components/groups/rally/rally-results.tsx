@@ -10,10 +10,10 @@ import { StyledImage } from "@/components/ui/styled-image";
 import { Text } from "@/components/ui/text";
 import { useGroup } from "@/lib/api/groups";
 import { useRallySubmissions } from "@/lib/api/rally";
-import { RallyStatus, type RallyDTO } from "@/lib/api/types/rally";
+import type { RallyDTO } from "@/lib/api/types/rally";
 import { useAuth } from "@/lib/auth/auth-context";
 import { personOf, textLines } from "@/lib/question-state";
-import { resultOf } from "@/lib/rally-state";
+import { isFinished, resultOf } from "@/lib/rally-state";
 import { RallyPhoto } from "./rally-photo";
 import { RallyTask } from "./rally-task";
 import { useReportPhoto } from "./use-report-photo";
@@ -54,7 +54,7 @@ export function RallyResults({
       label: personOf(submission, group?.members ?? [], userId).label,
     })),
     {
-      finished: rally.status === RallyStatus.Results,
+      finished: isFinished(rally),
       userId,
     }
   );

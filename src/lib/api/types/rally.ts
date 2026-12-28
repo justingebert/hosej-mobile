@@ -5,11 +5,11 @@
 
 export enum RallyStatus {
   Created = "created",
-  Scheduled = "scheduled",
   Submission = "submission",
   Voting = "voting",
-  Results = "results",
   Completed = "completed",
+  /** What the server still says for `completed`, for app versions from before 2027. */
+  Results = "results",
 }
 
 export interface RallyVoteDTO {
