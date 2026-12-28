@@ -21,11 +21,14 @@ import { useReportPhoto } from "./use-report-photo";
 /** Who is ahead or has won, and everybody's votes. From here on photos have names. */
 export function RallyResults({
   rally,
-  animate,
+  animate = false,
+  day,
 }: {
   rally: RallyDTO;
   /** Fill the bars: right after voting, once. */
-  animate: boolean;
+  animate?: boolean;
+  /** When it ended, for an old one. */
+  day?: string;
 }) {
   const { user } = useAuth();
   const userId = user?.id ?? "";
@@ -73,7 +76,9 @@ export function RallyResults({
         <View className="pb-1">
           <Text variant={fits ? "headline" : "title"}>{headline}</Text>
           <Text className="mt-2 font-semibold">{rally.task.trim()}</Text>
-          {line ? <Text className="text-subtle-foreground">{line}</Text> : null}
+          {line || day ? (
+            <Text className="text-subtle-foreground">{[day, line].filter(Boolean).join(", ")}</Text>
+          ) : null}
         </View>
 
         {winners.length === 1 ? (
@@ -166,7 +171,7 @@ function ResultRow({
   );
 }
 
-function ResultsSkeleton() {
+export function ResultsSkeleton() {
   return (
     <View accessible accessibilityLabel="Loading" className="gap-2.5 pt-2">
       <Skeleton className="h-[34px] w-[220px]" />

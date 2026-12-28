@@ -1,12 +1,19 @@
-// The list of old questions. Tests: node --test src/lib/history.test.ts
-type Question = { _id: string; question: string; usedAt?: string; createdAt: string };
+// The list of old questions and Rallies. Tests: node --test src/lib/history.test.ts
+type Entry = {
+  type: "question" | "rally";
+  _id: string;
+  title: string;
+  date: string;
+  photo?: { _id: string; url: string };
+};
 
 export type HistoryRow =
   | { type: "month"; key: string; title: string }
   | {
-      type: "question";
+      type: Entry["type"];
       key: string;
-      question: string;
+      title: string;
+      photo?: Entry["photo"];
       day: number;
       weekday: string;
       /** The ends of the month's card. */
@@ -32,31 +39,39 @@ const MONTHS = [
   "December",
 ];
 
-/** Months and their questions in one flat list, in the order the questions come in. */
-export function historyRows(questions: Question[], now: Date): HistoryRow[] {
-  const dates = questions.map(({ usedAt, createdAt }) => new Date(usedAt ?? createdAt));
+/** "22 December", with the year when it isn't this one. */
+export function dayLine(iso: string, now = new Date()): string {
+  const date = new Date(iso);
+  const day = `${date.getDate()} ${MONTHS[date.getMonth()]}`;
+  return date.getFullYear() === now.getFullYear() ? day : `${day} ${date.getFullYear()}`;
+}
+
+/** Months and what happened in them in one flat list, in the order the entries come in. */
+export function historyRows(entries: Entry[], now: Date): HistoryRow[] {
+  const dates = entries.map(({ date }) => new Date(date));
   const monthOf = (index: number) =>
     dates[index] && `${dates[index].getFullYear()}-${dates[index].getMonth()}`;
 
-  return questions.flatMap(({ _id, question }, index) => {
+  return entries.flatMap(({ type, _id, title, photo }, index) => {
     const date = dates[index];
     const month = MONTHS[date.getMonth()];
     const first = monthOf(index) !== monthOf(index - 1);
     const row: HistoryRow = {
-      type: "question",
+      type,
       key: _id,
-      question,
+      title,
+      photo,
       day: date.getDate(),
       weekday: WEEKDAYS[date.getDay()],
       first,
       last: monthOf(index) !== monthOf(index + 1),
-      label: `${question}, ${date.getDate()} ${month}`,
+      label: `${type === "rally" ? "Rally: " : ""}${title}, ${date.getDate()} ${month}`,
     };
     if (!first) return [row];
 
     const year = date.getFullYear();
-    const title = year === now.getFullYear() ? month : `${month} ${year}`;
-    return [{ type: "month", key: `${year}-${month}`, title }, row];
+    const heading = year === now.getFullYear() ? month : `${month} ${year}`;
+    return [{ type: "month", key: `${year}-${month}`, title: heading }, row];
   });
 }
 
@@ -75,7 +90,7 @@ export function nothingFound(search: string, filters: number) {
   if (filters > 0) {
     return {
       title: "Nothing found",
-      line: "No question fits these filters.",
+      line: "Nothing fits these filters.",
       action: "Clear filters",
     };
   }

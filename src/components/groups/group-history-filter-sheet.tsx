@@ -5,18 +5,20 @@ import { Chip } from "@/components/ui/chip";
 import { Sheet, type SheetHandle } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
 import { UserAvatar, type Person } from "@/components/ui/user-avatar";
-import type { QuestionType } from "@/lib/api/types/question";
+import type { HistoryKind } from "@/lib/api/types/history";
 import { KIND_NAMES } from "@/lib/question-kinds";
 
 export type HistoryFilter = {
-  kinds: `${QuestionType}`[];
-  /** Ids of the people who wrote it. */
+  kinds: HistoryKind[];
+  /** Ids of the people who wrote the question. */
   people: string[];
 };
 
 export const NO_FILTER: HistoryFilter = { kinds: [], people: [] };
 
-const KINDS = Object.keys(KIND_NAMES) as HistoryFilter["kinds"];
+export const HISTORY_KIND_NAMES: Record<HistoryKind, string> = { rally: "Rally", ...KIND_NAMES };
+
+const KINDS = Object.keys(HISTORY_KIND_NAMES) as HistoryKind[];
 
 type Props = {
   filter: HistoryFilter;
@@ -49,6 +51,8 @@ export function GroupHistoryFilterSheet({
 function FilterForm({ filter, people, onApply, onClose }: Props & { onClose: () => void }) {
   const [draft, setDraft] = useState(filter);
   const { height } = useWindowDimensions();
+  // Nobody sees who wrote a Rally.
+  const onlyRallies = draft.kinds.length === 1 && draft.kinds[0] === "rally";
 
   return (
     <>
@@ -67,14 +71,14 @@ function FilterForm({ filter, people, onApply, onClose }: Props & { onClose: () 
           {KINDS.map((kind) => (
             <Chip
               key={kind}
-              label={KIND_NAMES[kind]}
+              label={HISTORY_KIND_NAMES[kind]}
               selected={draft.kinds.includes(kind)}
               onPress={() => setDraft({ ...draft, kinds: toggled(draft.kinds, kind) })}
             />
           ))}
         </View>
 
-        {people.length > 0 ? (
+        {people.length > 0 && !onlyRallies ? (
           <>
             <Text role="heading" className="mb-2 mt-[22px] font-semibold">
               Written by
@@ -104,11 +108,11 @@ function FilterForm({ filter, people, onApply, onClose }: Props & { onClose: () 
           size="lg"
           className="flex-1"
           onPress={() => {
-            onApply(draft);
+            onApply(onlyRallies ? { ...draft, people: [] } : draft);
             onClose();
           }}
         >
-          <Text>Show questions</Text>
+          <Text>Show</Text>
         </Button>
       </View>
     </>
