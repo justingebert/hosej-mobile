@@ -15,12 +15,16 @@ export function deriveUserState({ submissions }: Pick<Rally, "submissions">, use
   };
 }
 
+/** Voting is over. */
+export const isFinished = ({ status }: Pick<Rally, "status">) =>
+  status === "completed" || status === "results";
+
 export type Stage = "collecting" | "sent" | "voting" | "results";
 
 export function stageOf(rally: Pick<Rally, "status" | "submissions">, userId: string): Stage {
   const { hasSubmitted, hasVoted } = deriveUserState(rally, userId);
   if (rally.status === "submission") return hasSubmitted ? "sent" : "collecting";
-  if (rally.status === "results" || hasVoted || rally.submissions.length === 0) return "results";
+  if (isFinished(rally) || hasVoted || rally.submissions.length === 0) return "results";
   // You can't vote for your own, and it may be the only one.
   return rally.submissions.some((submission) => submission.userId !== userId) ? "voting" : "sent";
 }
@@ -32,7 +36,7 @@ export function firstRally<T extends Rally>(rallies: T[], userId: string): T | u
     if (stage === "voting") return 0;
     if (stage === "collecting") return 1;
     if (stage === "sent") return 4;
-    return rally.status === "results" ? 2 : 3;
+    return isFinished(rally) ? 2 : 3;
   };
   return [...rallies].sort((a, b) => rank(a) - rank(b))[0];
 }
