@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiFetch } from "./client";
 
 // Mirrors the server's ReportTargetType.
-export type ReportTargetType = "message" | "rallySubmission" | "user";
+export type ReportTargetType = "message" | "rallySubmission" | "photoboothPhoto" | "user";
 
 export type ReportInput = {
   targetType: ReportTargetType;

@@ -74,6 +74,10 @@ export default function GroupLayout() {
           name="question"
           options={{ title: "Today’s question", animation: "fade_from_bottom" }}
         />
+        <Stack.Screen
+          name="photobooth"
+          options={{ title: "Photobooth", animation: "fade_from_bottom" }}
+        />
         <Stack.Screen name="rally" options={{ title: "Rally", animation: "fade_from_bottom" }} />
         <Stack.Screen
           name="jukebox"

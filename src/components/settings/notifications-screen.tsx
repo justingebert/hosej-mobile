@@ -24,6 +24,7 @@ import { usePullToRefresh } from "@/lib/use-pull-to-refresh";
 
 const KINDS: { key: NotificationPrefKey; label: string }[] = [
   { key: "questionNew", label: "New questions" },
+  { key: "photoboothNew", label: "New Photobooth" },
   { key: "rallyNew", label: "New Rallies" },
   { key: "jukeboxNew", label: "New Jukebox" },
   { key: "chatMessage", label: "Chat messages" },

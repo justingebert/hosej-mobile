@@ -1,6 +1,8 @@
 import { type Href, useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { View } from "react-native";
+import { PhotoboothCard, PhotoboothCardSkeleton } from "@/components/groups/photobooth/photobooth-card";
+import { Pictures } from "@/components/groups/pictures";
 import { StartButtons } from "@/components/groups/question/question-empty-guide";
 import { TimeLeft } from "@/components/groups/rally/time-left";
 import { AvatarStack } from "@/components/ui/avatar-stack";
@@ -11,12 +13,12 @@ import { ErrorCard } from "@/components/ui/error-card";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { Screen } from "@/components/ui/screen";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StyledImage } from "@/components/ui/styled-image";
 import { Text } from "@/components/ui/text";
 import type { Person } from "@/components/ui/user-avatar";
 import { useMissedActivity } from "@/lib/api/activity";
 import { useGroup } from "@/lib/api/groups";
 import { useActiveJukeboxes } from "@/lib/api/jukebox";
+import { useLatestPhotobooth } from "@/lib/api/photobooths";
 import { useActiveQuestions } from "@/lib/api/questions";
 import { useActiveRallies, useRallySubmissions } from "@/lib/api/rally";
 import { RallyStatus, type RallyDTO } from "@/lib/api/types/rally";
@@ -32,7 +34,6 @@ import {
 } from "@/lib/home-state";
 import { firstToOpen, nextJukebox } from "@/lib/jukebox-state";
 import { firstRally, nextRallyLine, votingOrder } from "@/lib/rally-state";
-import { cn } from "@/lib/utils";
 import { usePullToRefresh } from "@/lib/use-pull-to-refresh";
 import { useRefetchOnReturn } from "@/lib/use-refetch-on-return";
 
@@ -45,6 +46,7 @@ export function GroupDashboardScreen() {
   const group = useGroup(groupId);
   const rallies = useActiveRallies(groupId);
   const jukeboxes = useActiveJukeboxes(groupId);
+  const photobooth = useLatestPhotobooth(groupId);
   // Only the numbers on the cards: without them, the cards just show none.
   const { data: missed, refetch: refetchMissed } = useMissedActivity(groupId);
 
@@ -60,9 +62,17 @@ export function GroupDashboardScreen() {
 
   const refetchMain = () => Promise.all([questions.refetch(), refetchGroup()]);
   const pull = usePullToRefresh(() =>
-    Promise.all([refetchMain(), refetchMissed(), rallies.refetch(), jukeboxes.refetch()])
+    Promise.all([
+      refetchMain(),
+      refetchMissed(),
+      photobooth.refetch(),
+      rallies.refetch(),
+      jukeboxes.refetch(),
+    ])
   );
 
+  // A group that turned them off and never had one has nothing to show there.
+  const photoboothOff = group.data?.features.photobooth?.settings.perWeek === 0;
   const { activationDays = [] } = group.data?.features.jukebox.settings ?? {};
   const opening = nextJukebox(activationDays, new Date());
 
@@ -87,6 +97,18 @@ export function GroupDashboardScreen() {
             state={questionCard(questions.data?.questions ?? [], members, userId)}
             people={members.map(({ user: id, name, avatarUrl }) => ({ id, name, avatarUrl }))}
             news={missed?.question ?? 0}
+          />
+        )}
+
+        {photobooth.isPending || group.isPending ? (
+          <PhotoboothCardSkeleton />
+        ) : photoboothOff && !photobooth.data ? null : (
+          <PhotoboothCard
+            groupId={groupId}
+            photobooth={photobooth.data}
+            members={members}
+            userId={userId}
+            news={missed?.photobooth ?? 0}
           />
         )}
 
@@ -252,25 +274,6 @@ function RallyPreview({ rally, userId }: { rally?: RallyDTO; userId: string }) {
         cacheKey: _id,
       }))}
     />
-  );
-}
-
-/** Up to three, one behind the other. */
-function Pictures({ pictures }: { pictures: { uri: string; cacheKey?: string }[] }) {
-  if (pictures.length === 0) return null;
-
-  return (
-    <View className="flex-row">
-      {pictures.slice(0, 3).map(({ uri, cacheKey }, index) => (
-        <View
-          key={index}
-          className={cn("rounded-[16px] bg-surface p-[2.5px]", index > 0 && "-ml-5")}
-          style={{ zIndex: 3 - index }}
-        >
-          <StyledImage uri={uri} cacheKey={cacheKey} className="size-[52px] rounded-[14px]" />
-        </View>
-      ))}
-    </View>
   );
 }
 

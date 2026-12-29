@@ -7,6 +7,7 @@ import {
   jukeboxProblem,
   lastHere,
   lastSeen,
+  photoboothLabel,
   nextAdmin,
   packsLabel,
   peopleInOrder,
@@ -110,4 +111,14 @@ test("what is wrong with the Jukebox settings", () => {
   assert.equal(jukeboxProblem(["A", "  "], [1]), "Every Jukebox needs a name.");
   assert.equal(jukeboxProblem(["A", "a "], [1]), "Two Jukeboxes can’t have the same name.");
   assert.equal(jukeboxProblem(["A"], []), "Pick at least one day.");
+});
+
+test("how often Photobooths come", () => {
+  assert.deepEqual([0, 1, 2, 5, 7].map(photoboothLabel), [
+    "Off",
+    "Once a week",
+    "Twice a week",
+    "5 times a week",
+    "Daily",
+  ]);
 });
