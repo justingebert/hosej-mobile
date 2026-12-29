@@ -12,7 +12,7 @@ export type PickedImage = {
 type UploadTarget = {
   /** Bucket prefix. The literal "user" for avatars, otherwise a real group id. */
   groupId: string;
-  /** What the image belongs to — "avatar", "rally", … */
+  /** What the image belongs to — "avatar", "rally", "photobooth", … */
   entity: string;
   entityId: string;
   userId: string;

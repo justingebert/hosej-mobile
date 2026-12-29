@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 const QUESTIONS = [
   {
     question: "How do I get points?",
-    answer: "You get 1 point for every vote, 2 for a photo in a Rally and 3 for writing a question or starting a Rally. The trophy at the top of a group shows who has the most, and how many days in a row everyone has been there.",
+    answer: "You get 1 point for every vote and every Photobooth photo, 2 for a photo in a Rally and 3 for writing a question or starting a Rally. The trophy at the top of a group shows who has the most, and how many days in a row everyone has been there.",
   },
   {
     question: "Can the others see what I voted?",

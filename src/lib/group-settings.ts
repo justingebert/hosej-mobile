@@ -75,6 +75,17 @@ export const RALLY_RHYTHMS: { everyDays: number | null; short: string; long: str
 export const rhythmLabel = (everyDays: number | null) =>
   RALLY_RHYTHMS.find((rhythm) => rhythm.everyDays === everyDays)?.long ?? `Every ${everyDays} days`;
 
+export const PHOTOBOOTH_RHYTHMS = [
+  { perWeek: 0, short: "Off", long: "Off" },
+  { perWeek: 1, short: "1", long: "Once a week" },
+  { perWeek: 2, short: "2", long: "Twice a week" },
+  { perWeek: 3, short: "3", long: "3 times a week" },
+  { perWeek: 7, short: "Daily", long: "Daily" },
+];
+
+export const photoboothLabel = (perWeek: number) =>
+  PHOTOBOOTH_RHYTHMS.find((rhythm) => rhythm.perWeek === perWeek)?.long ?? `${perWeek} times a week`;
+
 /** "On the 1st, 15th and last day" */
 export function daysLabel(days: number[]): string {
   if (days.length === 0) return "Never";
