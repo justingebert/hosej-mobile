@@ -10,7 +10,7 @@ export type QuestionCard = {
   /** Empty when the faces and the ring say it all. */
   line: string;
   action: "answer" | "results" | "start";
-  /** Ids of the people whose faces show, you first. */
+  /** Ids of everyone with at least one answer, you first: their faces show. */
   answered: string[];
   /** How many answers are in, across all active questions. */
   ring: { done: number; total: number } | null;
@@ -35,8 +35,7 @@ export function questionCard(
 
   const answers = questions.map((question) => new Set(question.answers.map(({ user }) => user)));
   const people = [...members].sort((a, b) => Number(b.user === userId) - Number(a.user === userId));
-  const finished = people.filter(({ user }) => answers.every((users) => users.has(user)));
-  const missing = people.filter((person) => !finished.includes(person));
+  const missing = people.filter(({ user }) => !answers.every((users) => users.has(user)));
 
   const total = questions.length;
   const mine = questions.filter((question) => question.userHasVoted).length;
@@ -48,7 +47,9 @@ export function questionCard(
     ),
     total: allAnswers,
   };
-  const answered = finished.map(({ user }) => user);
+  const answered = people
+    .map(({ user }) => user)
+    .filter((user) => answers.some((users) => users.has(user)));
 
   if (mine === total) {
     const everyone = missing.length === 0;
@@ -67,9 +68,9 @@ export function questionCard(
     return {
       tone: "active",
       headline: `${left} more ${left === 1 ? "question" : "questions"}`,
-      line: `You’ve answered ${mine} of ${total}`,
+      line: "",
       action: "answer",
-      answered: [],
+      answered,
       ring,
     };
   }
