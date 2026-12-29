@@ -1,5 +1,5 @@
-// Christmas and New Year 2026 on a group's Home: snow and a firework in the card, snow
-// on the cards, party hats on the faces.
+// Christmas and New Year 2026 on a group's Home: a firework in the card, snow on the
+// cards, party hats on the faces.
 // It stops by itself. To take it out, delete this file and the lines in
 // group-dashboard-screen.tsx and avatar-stack.tsx that then no longer compile.
 import { useIsFocused } from "expo-router";
@@ -12,16 +12,14 @@ import { useUniwind } from "uniwind";
 /** The switch: on until the end of 6 January 2027. `false` turns it off now. */
 export const CHRISTMAS = Date.now() < new Date(2027, 0, 7).getTime();
 
-const FLAKES = 30;
-
 /** Always the same "random" number from 0 to 1 for the same input. */
 function noise(seed: number) {
   const value = Math.sin(seed * 127.1 + 11.7) * 43758.5453;
   return value - Math.floor(value);
 }
 
-/** Snow and a firework behind the content of a card. Goes first inside the card. */
-export function Snowfall() {
+/** A firework behind the content of a card. Goes first inside the card. */
+export function Firework() {
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
 
   return (
@@ -33,61 +31,10 @@ export function Snowfall() {
       style={StyleSheet.absoluteFill}
       onLayout={({ nativeEvent }) => setSize(nativeEvent.layout)}
     >
-      {size ? (
-        <>
-          {Array.from({ length: FLAKES }, (_, index) => (
-            <Flake key={index} seed={index + 1} {...size} />
-          ))}
-          {BURSTS.map((burst, index) => (
-            <Burst key={index} index={index} {...burst} {...size} />
-          ))}
-        </>
-      ) : null}
+      {size
+        ? BURSTS.map((burst, index) => <Burst key={index} index={index} {...burst} {...size} />)
+        : null}
     </View>
-  );
-}
-
-function Flake({ seed, width, height }: { seed: number; width: number; height: number }) {
-  const still = useReducedMotion();
-  // Tab pages stay alive in the background: don't animate what nobody sees.
-  const focused = useIsFocused();
-  // Near flakes are big, bright and fast, far ones the opposite.
-  const near = noise(seed);
-  const diameter = 2.5 + near * 4;
-  const sway = 6 + noise(seed + 50) * 12;
-  const seconds = 15 - near * 7;
-  const start = noise(seed + 100);
-  const at = (part: number, x: number) => ({
-    transform: [{ translateY: part * (height + 20) - 10 }, { translateX: x }],
-  });
-
-  return (
-    <Animated.View
-      style={[
-        { position: "absolute", left: noise(seed + 200) * width, opacity: 0.35 + near * 0.6 },
-        still
-          ? at(start, 0)
-          : {
-              animationName: {
-                "0%": at(0, 0),
-                "25%": at(0.25, sway),
-                "50%": at(0.5, 0),
-                "75%": at(0.75, -sway),
-                "100%": at(1, 0),
-              },
-              animationDuration: `${seconds}s`,
-              animationDelay: `${-start * seconds}s`,
-              animationIterationCount: "infinite",
-              animationTimingFunction: "linear",
-              animationPlayState: focused ? "running" : "paused",
-            },
-      ]}
-    >
-      <View
-        className="rounded-full bg-[#b4c8de] dark:bg-white"
-        style={{ width: diameter, height: diameter }}
-      />
-    </Animated.View>
   );
 }
 
@@ -114,6 +61,7 @@ function Burst({
   height,
 }: (typeof BURSTS)[number] & { index: number; width: number; height: number }) {
   const still = useReducedMotion();
+  // Tab pages stay alive in the background: don't animate what nobody sees.
   const focused = useIsFocused();
   // Inside a card this is the card's own theme: the active one is white in dark mode.
   const { theme } = useUniwind();
