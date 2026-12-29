@@ -22,7 +22,6 @@ test("no active question", () => {
   assert.deepEqual(card([]), {
     tone: "plain",
     headline: "No more questions :(",
-    line: "",
     action: "start",
     answered: [],
     ring: null,
@@ -33,7 +32,6 @@ test("one question, not answered", () => {
   assert.deepEqual(card([question(...others.slice(0, 6))]), {
     tone: "active",
     headline: "Today’s question",
-    line: "",
     action: "answer",
     answered: ["ada", "bo", "cy", "di", "ed", "flo"],
     ring: { done: 6, total: 10 },
@@ -44,7 +42,6 @@ test("several questions, none answered: a face shows from the first answer on", 
   const state = card([question("ada", "bo", "cy"), question("ada", "bo")]);
   assert.equal(state.tone, "active");
   assert.equal(state.headline, "2 new questions");
-  assert.equal(state.line, "");
   assert.equal(state.action, "answer");
   assert.deepEqual(state.answered, ["ada", "bo", "cy"]);
   assert.deepEqual(state.ring, { done: 5, total: 20 });
@@ -54,7 +51,6 @@ test("several questions, some answered by you", () => {
   const state = card([question("me", "ada"), question("ada")]);
   assert.equal(state.tone, "active");
   assert.equal(state.headline, "1 more question");
-  assert.equal(state.line, "");
   assert.equal(state.action, "answer");
   assert.deepEqual(state.answered, ["me", "ada"]);
   assert.equal(card([question("me"), question(), question()]).headline, "2 more questions");
@@ -64,7 +60,6 @@ test("all answered by you", () => {
   const state = card([question("me", ...others.slice(0, 6))]);
   assert.equal(state.tone, "plain");
   assert.equal(state.headline, "You’ve answered");
-  assert.equal(state.line, "Waiting for Gus, Hal and Ivy");
   assert.equal(state.action, "results");
   assert.equal(state.answered[0], "me");
   assert.equal(state.answered.length, 7);
@@ -72,7 +67,7 @@ test("all answered by you", () => {
 
 test("all answered by you, someone else only some", () => {
   const state = card([question(...ids), question("me", ...others.slice(1))]);
-  assert.equal(state.line, "Waiting for Ada");
+  assert.equal(state.headline, "You’ve answered");
   assert.deepEqual(state.answered, ids);
 });
 
@@ -80,24 +75,12 @@ test("everyone answered everything", () => {
   const state = card([question(...ids)]);
   assert.equal(state.tone, "plain");
   assert.equal(state.headline, "Everyone answered");
-  assert.equal(state.line, "");
   assert.equal(state.action, "results");
   assert.deepEqual(state.ring, { done: 10, total: 10 });
 });
 
 test("nobody yet", () => {
-  assert.equal(card([question()]).line, "");
   assert.deepEqual(card([question()]).answered, []);
-});
-
-test("missing people: one, two, three, more than three", () => {
-  const waiting = (missing: number) =>
-    card([question(...ids.slice(0, ids.length - missing))]).line;
-  assert.equal(waiting(1), "Waiting for Ivy");
-  assert.equal(waiting(2), "Waiting for Hal and Ivy");
-  assert.equal(waiting(3), "Waiting for Gus, Hal and Ivy");
-  assert.equal(waiting(4), "Waiting for Flo, Gus and 2 others");
-  assert.equal(waiting(6), "Waiting for Di, Ed and 4 others");
 });
 
 test("people who left the group don't count", () => {
