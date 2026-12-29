@@ -16,7 +16,11 @@ export type HistoryFilter = {
 
 export const NO_FILTER: HistoryFilter = { kinds: [], people: [] };
 
-export const HISTORY_KIND_NAMES: Record<HistoryKind, string> = { rally: "Rally", ...KIND_NAMES };
+export const HISTORY_KIND_NAMES: Record<HistoryKind, string> = {
+  photobooth: "Photobooth",
+  rally: "Rally",
+  ...KIND_NAMES,
+};
 
 const KINDS = Object.keys(HISTORY_KIND_NAMES) as HistoryKind[];
 
@@ -51,8 +55,10 @@ export function GroupHistoryFilterSheet({
 function FilterForm({ filter, people, onApply, onClose }: Props & { onClose: () => void }) {
   const [draft, setDraft] = useState(filter);
   const { height } = useWindowDimensions();
-  // Nobody sees who wrote a Rally.
-  const onlyRallies = draft.kinds.length === 1 && draft.kinds[0] === "rally";
+  // Nobody sees who wrote a Rally, and nobody writes a Photobooth.
+  const noWriter =
+    draft.kinds.length > 0 &&
+    draft.kinds.every((kind) => kind === "rally" || kind === "photobooth");
 
   return (
     <>
@@ -78,7 +84,7 @@ function FilterForm({ filter, people, onApply, onClose }: Props & { onClose: () 
           ))}
         </View>
 
-        {people.length > 0 && !onlyRallies ? (
+        {people.length > 0 && !noWriter ? (
           <>
             <Text role="heading" className="mb-2 mt-[22px] font-semibold">
               Written by
@@ -108,7 +114,7 @@ function FilterForm({ filter, people, onApply, onClose }: Props & { onClose: () 
           size="lg"
           className="flex-1"
           onPress={() => {
-            onApply(onlyRallies ? { ...draft, people: [] } : draft);
+            onApply(noWriter ? { ...draft, people: [] } : draft);
             onClose();
           }}
         >

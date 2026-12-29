@@ -8,8 +8,10 @@ import {
   HISTORY_KIND_NAMES,
   NO_FILTER,
 } from "@/components/groups/group-history-filter-sheet";
+import { Pictures } from "@/components/groups/pictures";
 import { TabKeyboardSpace } from "@/components/groups/tab-keyboard-space";
 import { Button } from "@/components/ui/button";
+import { CardColors } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { ErrorCard } from "@/components/ui/error-card";
 import { Field } from "@/components/ui/field";
@@ -173,7 +175,7 @@ export function GroupHistoryScreen() {
       ) : rows.length === 0 ? (
         <NothingHere
           title={nothing?.title ?? "Nothing here yet"}
-          line={nothing?.line ?? "Your past questions and Rallies end up here."}
+          line={nothing?.line ?? "Your past questions, Rallies and Photobooths end up here."}
           action={nothing?.action}
           onAction={clearAll}
         />
@@ -223,7 +225,7 @@ function Row({
   onOpen,
 }: {
   row: HistoryRow;
-  onOpen: (type: "question" | "rally", id: string) => void;
+  onOpen: (type: "question" | "rally" | "photobooth", id: string) => void;
 }) {
   if (row.type === "month") {
     return (
@@ -279,6 +281,11 @@ function Row({
             cacheKey={row.photo._id}
             className="size-12 rounded-[14px]"
           />
+        ) : null}
+        {row.photos ? (
+          <CardColors>
+            <Pictures pictures={row.photos.map(({ _id, url }) => ({ uri: url, cacheKey: _id }))} />
+          </CardColors>
         ) : null}
       </View>
     </HapticPressable>
