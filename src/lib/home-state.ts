@@ -1,14 +1,12 @@
 // What Home says, as plain rules. Tests: node --test src/lib/home-state.test.ts
 
 type Question = { userHasVoted: boolean; answers: { user: string }[] };
-type Member = { user: string; name: string };
+type Member = { user: string };
 
 export type QuestionCard = {
   /** Active (black) while something is waiting for you. */
   tone: "active" | "plain";
   headline: string;
-  /** Empty when the faces and the ring say it all. */
-  line: string;
   action: "answer" | "results" | "start";
   /** Ids of everyone with at least one answer, you first: their faces show. */
   answered: string[];
@@ -26,7 +24,6 @@ export function questionCard(
     return {
       tone: "plain",
       headline: "No more questions :(",
-      line: "",
       action: "start",
       answered: [],
       ring: null,
@@ -35,7 +32,6 @@ export function questionCard(
 
   const answers = questions.map((question) => new Set(question.answers.map(({ user }) => user)));
   const people = [...members].sort((a, b) => Number(b.user === userId) - Number(a.user === userId));
-  const missing = people.filter(({ user }) => !answers.every((users) => users.has(user)));
 
   const total = questions.length;
   const mine = questions.filter((question) => question.userHasVoted).length;
@@ -52,11 +48,9 @@ export function questionCard(
     .filter((user) => answers.some((users) => users.has(user)));
 
   if (mine === total) {
-    const everyone = missing.length === 0;
     return {
       tone: "plain",
-      headline: everyone ? "Everyone answered" : "You’ve answered",
-      line: everyone ? "" : `Waiting for ${listNames(missing.map(({ name }) => name.trim()))}`,
+      headline: ring.done === ring.total ? "Everyone answered" : "You’ve answered",
       action: "results",
       answered,
       ring,
@@ -68,7 +62,6 @@ export function questionCard(
     return {
       tone: "active",
       headline: `${left} more ${left === 1 ? "question" : "questions"}`,
-      line: "",
       action: "answer",
       answered,
       ring,
@@ -78,18 +71,10 @@ export function questionCard(
   return {
     tone: "active",
     headline: total === 1 ? "Today’s question" : `${total} new questions`,
-    line: "",
     action: "answer",
     answered,
     ring,
   };
-}
-
-/** "A", "A and B", "A, B and C", "A, B and 4 others". */
-function listNames(names: string[]): string {
-  if (names.length > 3) return `${names[0]}, ${names[1]} and ${names.length - 2} others`;
-  if (names.length === 1) return names[0];
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
 /** One line on a small card. `todo` is bold: something to do. */
