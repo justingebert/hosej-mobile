@@ -80,7 +80,8 @@ export function GroupDashboardScreen() {
   return (
     <Screen fill {...pull}>
       {/* In the middle of the page. Starts at the top once it no longer fits. */}
-      <View className="grow justify-center gap-2.5">
+      {/* The snow lies 7 above each card: with it, the cards need that much more room. */}
+      <View className={CHRISTMAS ? "grow justify-center gap-[18px]" : "grow justify-center gap-2.5"}>
         {isPending ? (
           <MainCardSkeleton />
         ) : isLoadingError ? (
