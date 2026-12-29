@@ -93,6 +93,7 @@ export default function GroupLayout() {
           name="rally/[rallyId]/resultsdetailed"
           options={{ title: "Vote details" }}
         />
+        <Stack.Screen name="photobooth/[photoboothId]/index" options={{ title: "Photobooth" }} />
         <Stack.Screen name="leaderboard" options={{ title: "Leaderboard" }} />
         <Stack.Screen name="remaining" options={{ title: "Questions left" }} />
         <Stack.Screen name="people" options={{ title: "People" }} />

@@ -40,7 +40,13 @@ export function startedLabel(startedAt: string, now = new Date()): string {
         ? "Yesterday"
         : start.toLocaleDateString(
             "en-US",
-            days < 7 ? { weekday: "long" } : { month: "short", day: "numeric" }
+            days < 7
+              ? { weekday: "long" }
+              : {
+                  month: "short",
+                  day: "numeric",
+                  year: days < 365 ? undefined : "numeric",
+                }
           );
   return `${day} ${time}`;
 }
