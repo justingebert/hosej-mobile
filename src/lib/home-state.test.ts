@@ -40,13 +40,13 @@ test("one question, not answered", () => {
   });
 });
 
-test("several questions, none answered: people count once they answered all of them", () => {
+test("several questions, none answered: a face shows from the first answer on", () => {
   const state = card([question("ada", "bo", "cy"), question("ada", "bo")]);
   assert.equal(state.tone, "active");
   assert.equal(state.headline, "2 new questions");
   assert.equal(state.line, "");
   assert.equal(state.action, "answer");
-  assert.deepEqual(state.answered, ["ada", "bo"]);
+  assert.deepEqual(state.answered, ["ada", "bo", "cy"]);
   assert.deepEqual(state.ring, { done: 5, total: 20 });
 });
 
@@ -54,9 +54,9 @@ test("several questions, some answered by you", () => {
   const state = card([question("me", "ada"), question("ada")]);
   assert.equal(state.tone, "active");
   assert.equal(state.headline, "1 more question");
-  assert.equal(state.line, "You’ve answered 1 of 2");
+  assert.equal(state.line, "");
   assert.equal(state.action, "answer");
-  assert.deepEqual(state.answered, []);
+  assert.deepEqual(state.answered, ["me", "ada"]);
   assert.equal(card([question("me"), question(), question()]).headline, "2 more questions");
 });
 
@@ -68,6 +68,12 @@ test("all answered by you", () => {
   assert.equal(state.action, "results");
   assert.equal(state.answered[0], "me");
   assert.equal(state.answered.length, 7);
+});
+
+test("all answered by you, someone else only some", () => {
+  const state = card([question(...ids), question("me", ...others.slice(1))]);
+  assert.equal(state.line, "Waiting for Ada");
+  assert.deepEqual(state.answered, ids);
 });
 
 test("everyone answered everything", () => {
