@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import { SantaHat } from "@/components/groups/christmas";
+import { PartyHat } from "@/components/groups/christmas";
 import { Text } from "@/components/ui/text";
 import { UserAvatar, type Person } from "@/components/ui/user-avatar";
 
@@ -21,7 +21,7 @@ export function AvatarStack({
   size?: number;
   /** What these people have in common, read out before the names: "Answered". */
   label?: string;
-  /** Christmas. */
+  /** New Year. */
   hats?: boolean;
 }) {
   const names = people.map((person) => person.name).join(", ");
@@ -44,7 +44,7 @@ export function AvatarStack({
           style={{ borderWidth: RING, marginLeft: index > 0 ? -OVERLAP - RING * 2 : 0 }}
         >
           <UserAvatar {...person} size={size} />
-          {hats ? <SantaHat size={size} /> : null}
+          {hats ? <PartyHat size={size} index={index} /> : null}
         </View>
       ))}
       {hidden > 0 ? <Text className="ml-1.5 text-muted-foreground">+{hidden}</Text> : null}
