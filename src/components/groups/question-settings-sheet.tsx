@@ -9,7 +9,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { Sheet } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
 import type { GroupQuestionsFeatureDTO } from "@/lib/api/types/group";
-import { changedSettings, packChoices, questionsRule } from "@/lib/group-settings";
+import { changedSettings } from "@/lib/group-settings";
 
 type Settings = GroupQuestionsFeatureDTO["settings"];
 
@@ -34,8 +34,6 @@ export function QuestionSettingsSheet({
       if (changes) onSave(changes);
     },
   });
-  const { questionCount, packQuestions } = draft;
-  const choices = packChoices(questionCount);
 
   return (
     <Sheet {...sheetProps} className="gap-6">
@@ -46,21 +44,11 @@ export function QuestionSettingsSheet({
           stretch
           disabled={!canEdit}
           options={COUNTS}
-          value={String(questionCount)}
+          value={String(draft.questionCount)}
           onChange={(count) => change({ questionCount: Number(count) })}
         />
-      </SheetSection>
-
-      <SheetSection title="From packs">
-        <Segmented
-          stretch
-          disabled={!canEdit}
-          options={choices}
-          value={choices.find(({ value }) => value === packQuestions)?.value ?? "ifNeeded"}
-          onChange={(value) => change({ packQuestions: value })}
-        />
         <Text variant="secondary" className="text-muted-foreground">
-          {questionsRule(questionCount, packQuestions)}
+          Your own questions come first, packs fill the gaps.
         </Text>
       </SheetSection>
 
