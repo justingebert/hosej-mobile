@@ -23,28 +23,24 @@ export function hasNothingToCount(
   );
 }
 
-/**
- * Each day one of the group's own questions and one from a pack go out, so the
- * larger amount says how many days are left.
- */
-export function questionsLeft({
-  questionsLeftCount: total,
-  selfCreatedLeftCount: own,
-}: {
-  questionsLeftCount: number;
-  selfCreatedLeftCount: number;
-}) {
-  const fromPacks = total - own;
-  const days = Math.max(own, fromPacks);
+/** What is waiting, and how long it lasts with this many questions a day. */
+export function questionsLeft(
+  {
+    questionsLeftCount: left,
+    selfCreatedLeftCount: own,
+  }: { questionsLeftCount: number; selfCreatedLeftCount: number },
+  questionCount: number
+) {
+  const days = Math.ceil(left / questionCount);
   const time = days < 14 ? `${days} ${days === 1 ? "day" : "days"}` : `${Math.round(days / 7)} weeks`;
 
   return {
     title:
-      total === 0
+      left === 0
         ? "No questions left"
-        : `${formatCount(total)} ${total === 1 ? "question" : "questions"} left`,
-    enough: total === 0 ? null : `Enough for about ${time}`,
-    fromPacks,
+        : `${formatCount(left)} ${left === 1 ? "question" : "questions"} left`,
+    enough: left === 0 ? null : `Enough for about ${time}`,
+    fromPacks: left - own,
     own,
   };
 }

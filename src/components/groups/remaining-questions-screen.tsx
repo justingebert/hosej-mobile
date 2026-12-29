@@ -54,7 +54,10 @@ export function RemainingQuestionsScreen() {
 }
 
 function Remaining({ stats }: { stats: GroupStatsDTO }) {
-  const { title, enough, fromPacks, own } = questionsLeft(stats);
+  const { title, enough, fromPacks, own } = questionsLeft(
+    stats,
+    stats.group.features.questions.settings.questionCount
+  );
   const packs = [...stats.packs].sort((a, b) => b.left - a.left);
 
   return (

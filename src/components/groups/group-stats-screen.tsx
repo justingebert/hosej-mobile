@@ -125,7 +125,10 @@ function Stats({ group, stats }: { group: GroupWithAdminDTO; stats: GroupStatsDT
 
 function QuestionsLeft({ groupId, stats }: { groupId: string; stats: GroupStatsDTO }) {
   const router = useRouter();
-  const { title, enough } = questionsLeft(stats);
+  const { title, enough } = questionsLeft(
+    stats,
+    stats.group.features.questions.settings.questionCount
+  );
 
   return (
     <Card

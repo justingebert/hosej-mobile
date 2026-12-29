@@ -62,6 +62,8 @@ export function nextAdmin<P extends { user: string; joinedAt: string }>(
 
 export const packsLabel = (packs: number) => (packs === 0 ? "None" : `${packs} added`);
 
+export const questionsLabel = (questionCount: number) => `${questionCount} a day`;
+
 /** `everyDays` from one Rally's start to the next, null for by hand. */
 export const RALLY_RHYTHMS: { everyDays: number | null; short: string; long: string }[] = [
   { everyDays: 7, short: "Weekly", long: "Weekly" },
