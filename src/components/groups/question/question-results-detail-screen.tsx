@@ -268,13 +268,14 @@ function PairingDetails({ question, data, group, name }: DetailsProps & { name?:
 }
 
 /** One answer, and who picked it. */
-function AnswerCard({
+export function AnswerCard({
   bar,
   voters,
   title,
   added,
   person,
   big = false,
+  amount = `${bar.percent}%`,
 }: {
   bar: Bar;
   voters: Voter[];
@@ -285,6 +286,8 @@ function AnswerCard({
   person?: Voter | null;
   /** For numbers. */
   big?: boolean;
+  /** How much it got, when not in percent. */
+  amount?: string;
 }) {
   return (
     <View className="gap-3 rounded-[28px] bg-card p-4" style={{ borderCurve: "continuous" }}>
@@ -304,7 +307,7 @@ function AnswerCard({
           ) : null}
         </View>
         <Text className="font-semibold" style={{ fontVariant: ["tabular-nums"] }}>
-          {bar.percent}%
+          {amount}
         </Text>
       </View>
       <View className="flex-row flex-wrap gap-1.5">
@@ -325,7 +328,7 @@ function AnswerCard({
 }
 
 /** The answers nobody picked. */
-function NoVotes({ answers }: { answers: (Choice & { person?: Voter | null })[] }) {
+export function NoVotes({ answers }: { answers: (Choice & { person?: Voter | null })[] }) {
   if (answers.length === 0) return null;
 
   return (
@@ -353,15 +356,17 @@ function NoVotes({ answers }: { answers: (Choice & { person?: Voter | null })[] 
   );
 }
 
-function PersonRow({
+export function PersonRow({
   person,
   label = person?.label,
   onPress,
+  right,
   children,
 }: {
   person: Voter | null;
   label?: string;
   onPress?: () => void;
+  right?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -376,6 +381,7 @@ function PersonRow({
         <Text className="font-semibold">{label}</Text>
         {children}
       </View>
+      {right}
       {onPress ? (
         <Icon as={ChevronRight} size={16} strokeWidth={2.4} className="text-subtle-foreground" />
       ) : null}
@@ -383,7 +389,7 @@ function PersonRow({
   );
 }
 
-function DetailSkeleton() {
+export function DetailSkeleton() {
   return (
     <View accessible accessibilityLabel="Loading" className="gap-2.5">
       <Skeleton className="mb-2 h-10 rounded-full" />

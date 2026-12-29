@@ -1,8 +1,11 @@
+import { type Href, useRouter } from "expo-router";
+import { ChevronRight } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 import { usePageSize } from "@/components/groups/question/use-page-size";
 import { Button } from "@/components/ui/button";
 import { HapticPressable } from "@/components/ui/haptic-pressable";
+import { Icon } from "@/components/ui/icon";
 import { PhotoViewer } from "@/components/ui/photo-viewer";
 import { ResultFill } from "@/components/ui/result-bar";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -30,6 +33,7 @@ export function RallyResults({
   /** When it ended, for an old one. */
   day?: string;
 }) {
+  const router = useRouter();
   const { user } = useAuth();
   const userId = user?.id ?? "";
   const { width, fontScale } = usePageSize();
@@ -73,31 +77,62 @@ export function RallyResults({
   return (
     <>
       <View className="gap-2.5">
-        <View className="pb-1">
+        <View>
           <Text variant={fits ? "headline" : "title"}>{headline}</Text>
           <Text className="mt-2 font-semibold">{rally.task.trim()}</Text>
           {line || day ? (
-            <Text className="text-subtle-foreground">{[day, line].filter(Boolean).join(", ")}</Text>
+            <View className="min-h-11 flex-row flex-wrap items-center justify-between gap-x-3">
+              <Text variant="secondary" className="text-subtle-foreground">
+                {[day, line].filter(Boolean).join(", ")}
+              </Text>
+              {data.some(({ votes }) => votes.length > 0) ? (
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="gap-1 px-0"
+                  onPress={() =>
+                    router.push(
+                      `/groups/${rally.groupId}/rally/${rally._id}/resultsdetailed` as Href
+                    )
+                  }
+                >
+                  <Text>Vote details</Text>
+                  <Icon as={ChevronRight} size={14} strokeWidth={2.6} />
+                </Button>
+              ) : null}
+            </View>
           ) : null}
         </View>
 
         {winners.length === 1 ? (
           <RallyPhoto
             {...photos[0]}
+            label={`${photos[0].label}, ${winners[0].votes}`}
             onPress={() => setOpenIndex(0)}
             onReload={refetch}
             className="h-[250px] rounded-[28px]"
-          />
+          >
+            <View className="absolute bottom-3 right-3 min-h-11 justify-center rounded-full bg-white px-4">
+              <Text className="text-[22px] font-bold leading-[26px] text-black">
+                {winners[0].votes}
+              </Text>
+            </View>
+          </RallyPhoto>
         ) : winners.length > 1 ? (
           <View className="flex-row flex-wrap gap-2.5">
-            {winners.map(({ _id, label }, index) => (
+            {winners.map(({ _id, label, votes }, index) => (
               <View key={_id} className="gap-1.5" style={{ width: (width - 10) / 2 }}>
                 <RallyPhoto
                   {...photos[index]}
+                  label={`${photos[index].label}, ${votes}`}
                   onPress={() => setOpenIndex(index)}
                   onReload={refetch}
                   className="h-[176px] rounded-[20px]"
-                />
+                >
+                  <View className="absolute bottom-2 right-2 min-h-8 justify-center rounded-full bg-white px-3.5">
+                    <Text className="font-bold text-black">{votes}</Text>
+                  </View>
+                </RallyPhoto>
                 <Text className="px-1 font-semibold" numberOfLines={1}>
                   {label}
                 </Text>
