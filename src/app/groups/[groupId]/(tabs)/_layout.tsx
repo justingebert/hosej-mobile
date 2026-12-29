@@ -12,6 +12,9 @@ export default function GroupTabsLayout() {
   ]) as string[];
 
   const insets = useSafeAreaInsets();
+  // For pages with `Screen fill`: they leave room for the bar themselves. iOS would add
+  // it a second time, and a page that fits would still scroll.
+  const ownInsets = { disableAutomaticContentInsets: Platform.OS === "ios" };
 
   const tabs = (
     <NativeTabs
@@ -27,7 +30,7 @@ export default function GroupTabsLayout() {
         labelStyle: { default: { color: muted }, selected: { color: foreground } },
       })}
     >
-      <NativeTabs.Trigger name="dashboard">
+      <NativeTabs.Trigger name="dashboard" {...ownInsets}>
         <NativeTabs.Trigger.Icon
           sf={{ default: "house", selected: "house.fill" }}
           md="home"
@@ -40,12 +43,12 @@ export default function GroupTabsLayout() {
         <NativeTabs.Trigger.Label>History</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="create">
+      <NativeTabs.Trigger name="create" {...ownInsets}>
         <NativeTabs.Trigger.Icon sf="plus.circle" md="add_circle" />
         <NativeTabs.Trigger.Label>Create</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="stats">
+      <NativeTabs.Trigger name="stats" {...ownInsets}>
         <NativeTabs.Trigger.Icon sf="chart.bar" md="bar_chart" />
         <NativeTabs.Trigger.Label>Stats</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
