@@ -1,10 +1,11 @@
-// The list of old questions and Rallies. Tests: node --test src/lib/history.test.ts
+// The list of old questions, Rallies and Photobooths. Tests: node --test src/lib/history.test.ts
 type Entry = {
-  type: "question" | "rally";
+  type: "question" | "rally" | "photobooth";
   _id: string;
   title: string;
   date: string;
   photo?: { _id: string; url: string };
+  photos?: { _id: string; url: string }[];
 };
 
 export type HistoryRow =
@@ -14,6 +15,7 @@ export type HistoryRow =
       key: string;
       title: string;
       photo?: Entry["photo"];
+      photos?: Entry["photos"];
       day: number;
       weekday: string;
       /** The ends of the month's card. */
@@ -52,7 +54,7 @@ export function historyRows(entries: Entry[], now: Date): HistoryRow[] {
   const monthOf = (index: number) =>
     dates[index] && `${dates[index].getFullYear()}-${dates[index].getMonth()}`;
 
-  return entries.flatMap(({ type, _id, title, photo }, index) => {
+  return entries.flatMap(({ type, _id, title, photo, photos }, index) => {
     const date = dates[index];
     const month = MONTHS[date.getMonth()];
     const first = monthOf(index) !== monthOf(index - 1);
@@ -61,6 +63,7 @@ export function historyRows(entries: Entry[], now: Date): HistoryRow[] {
       key: _id,
       title,
       photo,
+      photos,
       day: date.getDate(),
       weekday: WEEKDAYS[date.getDay()],
       first,

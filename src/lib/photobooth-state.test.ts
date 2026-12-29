@@ -43,6 +43,7 @@ test("says when it was", () => {
   assert.equal(label(at(30, 0, 5)), "Yesterday 14:20");
   assert.equal(label(at(31, 9)), "Tuesday 14:20");
   assert.equal(label(new Date(2027, 0, 5, 9)), "Dec 29 14:20");
+  assert.equal(label(new Date(2028, 0, 5, 9)), "Dec 29, 2026 14:20");
   assert.equal(startedLabel(at(29, 9, 5).toISOString(), at(29, 10)), "Today 09:05");
 });
 
