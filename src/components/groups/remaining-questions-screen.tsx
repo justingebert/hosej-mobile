@@ -54,13 +54,16 @@ export function RemainingQuestionsScreen() {
 }
 
 function Remaining({ stats }: { stats: GroupStatsDTO }) {
-  const { title, enough, fromPacks, own } = questionsLeft(stats);
+  const { left, title, enough, fromPacks, own } = questionsLeft(
+    stats,
+    stats.group.features.questions.settings
+  );
   const packs = [...stats.packs].sort((a, b) => b.left - a.left);
 
   return (
     <>
       {enough ? (
-        <BigNumberCard value={stats.questionsLeftCount} label={enough} />
+        <BigNumberCard value={left} label={enough} />
       ) : (
         <Card className="min-h-[176px]">
           <Text variant="headline" className="px-1">

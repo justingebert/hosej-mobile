@@ -1,6 +1,8 @@
 // What the group's settings say and send, as plain rules.
 // Tests: node --test src/lib/group-settings.test.ts
 
+import type { PackQuestions } from "@/lib/api/types/group";
+
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -61,6 +63,34 @@ export function nextAdmin<P extends { user: string; joinedAt: string }>(
 }
 
 export const packsLabel = (packs: number) => (packs === 0 ? "None" : `${packs} added`);
+
+export const questionsLabel = (questionCount: number) => `${questionCount} a day`;
+
+const PACK_CHOICES: { label: string; value: PackQuestions }[] = [
+  { label: "If needed", value: "ifNeeded" },
+  { label: "Always one", value: "always" },
+  { label: "Never", value: "never" },
+];
+
+/** A single question a day can't always be from a pack, or yours would never come. */
+export const packChoices = (questionCount: number) =>
+  PACK_CHOICES.filter(({ value }) => questionCount > 1 || value !== "always");
+
+/** What the server does with these two settings. */
+export function questionsRule(
+  questionCount: number,
+  packQuestions: PackQuestions = "ifNeeded"
+): string {
+  if (packQuestions === "never") {
+    return "Only your own questions come, oldest first. If there are none, there is no question that day.";
+  }
+  if (questionCount === 1) {
+    return "Your own questions come first, oldest first. If there are none, one comes from a pack.";
+  }
+  return packQuestions === "always"
+    ? "One comes from a pack, the rest are your own, oldest first. If one kind runs out, the other fills in."
+    : "Your own questions come first, oldest first. Packs fill in what’s missing.";
+}
 
 /** `everyDays` from one Rally's start to the next, null for by hand. */
 export const RALLY_RHYTHMS: { everyDays: number | null; short: string; long: string }[] = [

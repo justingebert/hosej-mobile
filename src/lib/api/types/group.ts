@@ -19,9 +19,16 @@ export interface GroupMemberDTO {
   lastOnline?: string;
 }
 
+/** When a pack question comes: for a spot no own question fills, always one a day, or never. */
+export type PackQuestions = "ifNeeded" | "always" | "never";
+
 // Every group runs every feature — these carry settings only, no on/off flag.
 export interface GroupQuestionsFeatureDTO {
   settings: {
+    /** How many open each day, 1 to 3. */
+    questionCount: number;
+    /** Missing in a group saved on the phone before there was a choice. */
+    packQuestions?: PackQuestions;
     lastQuestionDate: string | null;
     packs: string[];
   };
@@ -138,6 +145,7 @@ export interface GroupStatsDTO {
   packQuestionsUsedCount: number;
   packQuestionsLeftCount: number;
   packs: QuestionPackStatDTO[];
+  group: Pick<GroupDTO, "features">;
   /** Clear wins only: no ties, no Rallies without votes. Most wins first. */
   rallyWins: { username: string; wins: number }[];
   messagesCount: number;
