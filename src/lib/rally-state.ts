@@ -1,5 +1,7 @@
 // What the Rally page shows, as plain rules. Tests: node --test src/lib/rally-state.test.ts
 
+import type { Bar, Member } from "./question-state";
+
 type Submission = { _id: string; userId: string; votes: { user: string }[] };
 type Rally = {
   status: string;
@@ -185,20 +187,42 @@ export function resultOf<T extends Submission & { label: string }>(
   if (!tie && leader === userId) headline = finished ? "You win" : "You’re ahead";
   else if (!tie) headline = `${label} ${finished ? "wins" : "is ahead"}`;
 
-  let line = plural(total, "vote");
-  if (finished) {
-    line = tie
-      ? `${plural(most, "vote")} each`
-      : total === 1
-        ? "1 vote"
-        : `${most} of ${total} votes`;
-  }
-
   const big = photos.length < MIN_PHOTOS_FOR_WINNER ? 0 : leading;
   return {
     headline,
-    line,
+    // Not "7 votes": right below "Lea wins" that would read as hers.
+    line: total === 1 ? "1 person voted" : `${total} people voted`,
     winners: photos.slice(0, big),
     rows: photos.slice(big),
   };
+}
+
+type NamedPhoto = Submission & { label: string; username: string; imageUrl: string };
+export type PhotoVotes = Bar & {
+  /** "4 votes" */
+  votes: string;
+};
+
+/** Every photo with who voted for it, like the answers of a question. Most votes first. */
+export function votesByPhoto(photos: NamedPhoto[], members: Member[], userId: string): PhotoVotes[] {
+  // A vote only holds an id, so people who left have a name only if they sent a photo.
+  const nameOf = (id: string) =>
+    members.find(({ user }) => user === id)?.name ??
+    photos.find((photo) => photo.userId === id)?.username ??
+    "Someone who left";
+  const { winners, rows } = resultOf(photos, { finished: true, userId });
+  return [...winners, ...rows].map(({ _id, label, imageUrl, votes, percent }, index) => {
+    const voters = photos.find((photo) => photo._id === _id)?.votes ?? [];
+    return {
+      value: _id,
+      label,
+      imageUrl,
+      votes,
+      percent,
+      count: voters.length,
+      leading: index < winners.length,
+      mine: voters.some(({ user }) => user === userId),
+      users: voters.map(({ user }) => ({ userId: user, username: nameOf(user) })),
+    };
+  });
 }

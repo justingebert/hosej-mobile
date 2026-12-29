@@ -12,6 +12,7 @@ import {
   stageOf,
   timeLeftShare,
   tomorrow,
+  votesByPhoto,
   votingOrder,
   votingStarts,
 } from "./rally-state.ts";
@@ -147,7 +148,7 @@ const result = (votes: Record<string, string[]>, finished = true) => {
 test("a winner", () => {
   assert.deepEqual(result({ Ada: ["me", "Bo", "Cy"], Bo: ["Ada"], me: [] }), {
     headline: "Ada wins",
-    line: "3 of 4 votes",
+    line: "4 people voted",
     winners: ["Ada 3 votes"],
     rows: ["Bo 1 vote", "You 0 votes"],
   });
@@ -156,7 +157,7 @@ test("a winner", () => {
 test("while others still vote", () => {
   const { headline, line } = result({ Ada: ["me", "Bo"], Bo: ["Ada"], me: [] }, false);
   assert.equal(headline, "Ada is ahead");
-  assert.equal(line, "3 votes");
+  assert.equal(line, "3 people voted");
 });
 
 test("your own photo wins", () => {
@@ -172,16 +173,13 @@ test("the most votes come first, whatever the server's order", () => {
 test("a tie of two, of three, and of all", () => {
   const two = result({ Ada: ["me"], Bo: ["Ada"], me: [] });
   assert.equal(two.headline, "It’s a tie");
-  assert.equal(two.line, "1 vote each");
+  assert.equal(two.line, "2 people voted");
   assert.deepEqual(two.winners, ["Ada 1 vote", "Bo 1 vote"]);
   assert.deepEqual(two.rows, ["You 0 votes"]);
 
   const all = result({ Ada: ["me", "Di"], Bo: ["Ada", "Cy"], me: ["Bo", "Eve"] });
-  assert.equal(all.line, "2 votes each");
   assert.deepEqual(all.winners, ["Ada 2 votes", "Bo 2 votes", "You 2 votes"]);
   assert.deepEqual(all.rows, []);
-
-  assert.equal(result({ Ada: ["me"], Bo: ["Ada"], me: [] }, false).line, "2 votes");
 });
 
 test("nobody voted", () => {
@@ -201,7 +199,7 @@ test("fewer than three photos: just the list", () => {
   assert.deepEqual(two.winners, []);
   assert.deepEqual(two.rows, ["Ada 2 votes", "You 1 vote"]);
   assert.equal(result({ Ada: ["me"], me: ["Ada"] }).headline, "It’s a tie");
-  assert.equal(result({ Ada: ["me"] }).line, "1 vote");
+  assert.equal(result({ Ada: ["me"] }).line, "1 person voted");
 });
 
 test("no photos came in", () => {
@@ -220,4 +218,33 @@ test("the share of the votes", () => {
     userId: "me",
   });
   assert.deepEqual(rows.map(({ percent }) => percent), [67, 33]);
+});
+
+test("who voted for what", () => {
+  const joinedAt = at(-100);
+  const members = [
+    { user: "Ada", name: "Ada", joinedAt },
+    { user: "me", name: "Mia", joinedAt },
+    { user: "Bo", name: "Bo", joinedAt },
+  ];
+  // Di left but sent a photo, Eve left without one.
+  const votes = { Ada: ["me", "Eve"], me: ["Bo", "Ada", "Di"], Di: [] };
+  const sent = photos(votes).map((photo) => ({
+    ...photo,
+    username: photo.userId,
+    imageUrl: `https://example.com/${photo._id}`,
+  }));
+
+  assert.deepEqual(
+    votesByPhoto(sent, members, "me").map(({ label, votes, users }) => [
+      label,
+      votes,
+      users.map(({ username }) => username),
+    ]),
+    [
+      ["You", "3 votes", ["Bo", "Ada", "Di"]],
+      ["Ada", "2 votes", ["Mia", "Someone who left"]],
+      ["Di", "0 votes", []],
+    ]
+  );
 });
