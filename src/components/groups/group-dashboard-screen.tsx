@@ -1,7 +1,7 @@
 import { type Href, useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import { CHRISTMAS, SnowCap, Snowfall } from "@/components/groups/christmas";
+import { CHRISTMAS, Firework, SnowCap } from "@/components/groups/christmas";
 import { PhotoboothCard, PhotoboothCardSkeleton } from "@/components/groups/photobooth/photobooth-card";
 import { Pictures } from "@/components/groups/pictures";
 import { StartButtons } from "@/components/groups/question/question-empty-guide";
@@ -174,7 +174,7 @@ function MainCard({
         onPress={state.action === "start" ? undefined : openQuestion}
         accessible={false}
       >
-        {CHRISTMAS ? <Snowfall /> : null}
+        {CHRISTMAS ? <Firework /> : null}
         <View className="flex-row items-center justify-between gap-3 px-1">
           {/* Small enough for one line: the page has to fit without scrolling. */}
           <Text variant="question" className="flex-1">
