@@ -13,6 +13,8 @@ import type {
 export const rallyKeys = {
   all: ["rallies"] as const,
   active: (groupId: string) => ["groups", groupId, "rallies", "active"] as const,
+  detail: (groupId: string, rallyId: string) =>
+    ["groups", groupId, "rallies", rallyId, "detail"] as const,
   submissions: (groupId: string, rallyId: string) =>
     ["groups", groupId, "rallies", rallyId, "submissions"] as const,
 };
@@ -22,6 +24,15 @@ export function useActiveRallies(groupId: string) {
     queryKey: rallyKeys.active(groupId),
     queryFn: () => apiFetch<RallyListResponseDTO>(`/api/groups/${groupId}/rally`),
     enabled: !!groupId,
+  });
+}
+
+/** A finished one, from History. */
+export function useRally(groupId: string, rallyId: string) {
+  return useQuery({
+    queryKey: rallyKeys.detail(groupId, rallyId),
+    queryFn: () => apiFetch<RallyDTO>(`/api/groups/${groupId}/rally/${rallyId}`),
+    enabled: !!groupId && !!rallyId,
   });
 }
 

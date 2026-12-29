@@ -51,6 +51,7 @@ test("while people vote, also for those who sent no photo", () => {
 test("results once you have voted, and for everybody at the end", () => {
   assert.equal(stageOf(rally("voting", { Ada: ["me"], me: [] }), "me"), "results");
   assert.equal(stageOf(rally("results", { Ada: [], me: [] }), "me"), "results");
+  assert.equal(stageOf(rally("completed", { Ada: [], me: [] }), "me"), "results");
 });
 
 test("nothing to vote for", () => {

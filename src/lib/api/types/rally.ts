@@ -5,11 +5,11 @@
 
 export enum RallyStatus {
   Created = "created",
-  Scheduled = "scheduled",
   Submission = "submission",
   Voting = "voting",
-  Results = "results",
   Completed = "completed",
+  /** What the server still says for `completed`, for app versions from before 2027. */
+  Results = "results",
 }
 
 export interface RallyVoteDTO {
@@ -39,6 +39,8 @@ export interface RallyDTO {
   // starts. Only ever rendered as "N days left", see nightsLeft in lib/rally-state.ts.
   startTime: string | null;
   submissionEnd: string | null;
+  /** When it ended, once it is finished. */
+  votingEnd: string | null;
   createdBy: string;
   chat?: string;
   createdAt: string;
