@@ -54,10 +54,9 @@ export function RemainingQuestionsScreen() {
 }
 
 function Remaining({ stats }: { stats: GroupStatsDTO }) {
-  const { left, title, enough, fromPacks, own } = questionsLeft(
-    stats,
-    stats.group.features.questions.settings
-  );
+  const { settings } = stats.group.features.questions;
+  const { left, title, enough, fromPacks, own } = questionsLeft(stats, settings);
+  const usesPacks = settings.packQuestions !== "never";
   const packs = [...stats.packs].sort((a, b) => b.left - a.left);
 
   return (
@@ -71,12 +70,14 @@ function Remaining({ stats }: { stats: GroupStatsDTO }) {
           </Text>
         </Card>
       )}
-      <NumberCards>
-        <NumberCard value={fromPacks} label="from packs" />
-        <NumberCard value={own} label="your own" />
-      </NumberCards>
+      {usesPacks ? (
+        <NumberCards>
+          <NumberCard value={fromPacks} label="from packs" />
+          <NumberCard value={own} label="your own" />
+        </NumberCards>
+      ) : null}
 
-      {packs.length > 0 ? (
+      {usesPacks && packs.length > 0 ? (
         <View className="mt-[18px] gap-2">
           <Text variant="heading" className="mb-0.5">
             Packs

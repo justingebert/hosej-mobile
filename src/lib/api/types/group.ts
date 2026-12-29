@@ -27,7 +27,7 @@ export interface GroupQuestionsFeatureDTO {
   settings: {
     /** How many open each day, 1 to 3. */
     questionCount: number;
-    /** Missing in a group saved on the phone before there was a choice. */
+    /** Missing from a server that doesn't know the choice yet. */
     packQuestions?: PackQuestions;
     lastQuestionDate: string | null;
     packs: string[];
