@@ -54,8 +54,17 @@
         "expo-image-picker",
         {
           "photosPermission": "Allow $(PRODUCT_NAME) to access your photos so you can set a profile picture and enter photo rallies.",
-          "cameraPermission": "Allow $(PRODUCT_NAME) to use the camera so you can take a profile picture and shoot photos for rallies.",
+          "cameraPermission": "Allow $(PRODUCT_NAME) to use the camera so you can take photos for the Photobooth and Rallies, and a profile picture.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow $(PRODUCT_NAME) to use the camera so you can take photos for the Photobooth and Rallies, and a profile picture.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
         }
       ],
       [

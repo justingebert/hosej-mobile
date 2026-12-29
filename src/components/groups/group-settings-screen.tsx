@@ -4,6 +4,7 @@ import { Alert, View } from "react-native";
 import type { SettingsSheetRef } from "@/components/groups/feature-settings-sheet";
 import { InviteButton } from "@/components/groups/invite-button";
 import { JukeboxSettingsSheet } from "@/components/groups/jukebox-settings-sheet";
+import { PhotoboothSettingsSheet } from "@/components/groups/photobooth-settings-sheet";
 import { PacksSheet } from "@/components/groups/packs-sheet";
 import { QuestionSettingsSheet } from "@/components/groups/question-settings-sheet";
 import { RallySettingsSheet } from "@/components/groups/rally-settings-sheet";
@@ -25,6 +26,7 @@ import { useAuth } from "@/lib/auth/auth-context";
 import { useGroupId } from "@/lib/group-id";
 import {
   daysLabel,
+  photoboothLabel,
   monthOf,
   nextAdmin,
   packsLabel,
@@ -63,7 +65,7 @@ function Settings({ group }: { group: GroupWithAdminDTO }) {
   const { user } = useAuth();
   const myId = user?.id ?? "";
   const { _id: groupId, name, members, userIsAdmin } = group;
-  const { questions, rallies, jukebox } = group.features;
+  const { questions, rallies, jukebox, photobooth } = group.features;
   const adminName = members.find((member) => member.user === group.admin)?.name;
 
   const updateGroup = useUpdateGroup(groupId);
@@ -73,6 +75,7 @@ function Settings({ group }: { group: GroupWithAdminDTO }) {
 
   const questionsSheet = useRef<SettingsSheetRef>(null);
   const packsSheet = useRef<SettingsSheetRef>(null);
+  const photoboothSheet = useRef<SettingsSheetRef>(null);
   const rallySheet = useRef<SettingsSheetRef>(null);
   const jukeboxSheet = useRef<SettingsSheetRef>(null);
 
@@ -173,6 +176,14 @@ function Settings({ group }: { group: GroupWithAdminDTO }) {
           arrow
           onPress={() => packsSheet.current?.present()}
         />
+        {photobooth ? (
+          <Row
+            label="Photobooth"
+            value={photoboothLabel(photobooth.settings.perWeek)}
+            arrow
+            onPress={() => photoboothSheet.current?.present()}
+          />
+        ) : null}
         <Row
           label="Rally"
           value={rhythmLabel(rallies.settings.everyDays)}
@@ -207,6 +218,15 @@ function Settings({ group }: { group: GroupWithAdminDTO }) {
         canEdit={userIsAdmin}
         adminName={adminName}
       />
+      {photobooth ? (
+        <PhotoboothSettingsSheet
+          ref={photoboothSheet}
+          settings={photobooth.settings}
+          canEdit={userIsAdmin}
+          adminName={adminName}
+          onSave={(settings) => updateGroup.mutate({ features: { photobooth: { settings } } })}
+        />
+      ) : null}
       <RallySettingsSheet
         ref={rallySheet}
         settings={rallies.settings}

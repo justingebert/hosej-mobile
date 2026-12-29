@@ -5,6 +5,7 @@ export interface FeatureSeenAtDTO {
   question: string | null;
   rally: string | null;
   jukebox: string | null;
+  photobooth?: string | null;
 }
 
 export interface GroupMemberDTO {
@@ -44,10 +45,19 @@ export interface GroupJukeboxFeatureDTO {
   };
 }
 
+export interface GroupPhotoboothFeatureDTO {
+  settings: {
+    /** From 0, off, to 7, daily. */
+    perWeek: number;
+  };
+}
+
 export interface GroupFeaturesDTO {
   questions: GroupQuestionsFeatureDTO;
   rallies: GroupRalliesFeatureDTO;
   jukebox: GroupJukeboxFeatureDTO;
+  /** Missing in a group that was saved on the phone before there were any. */
+  photobooth?: GroupPhotoboothFeatureDTO;
 }
 
 export interface GroupDTO {
@@ -96,7 +106,7 @@ export interface GroupInviteDTO {
 // back stale siblings; see useUpdateGroup.
 export type GroupFeaturesPatch = {
   [K in keyof GroupFeaturesDTO]?: {
-    settings?: Partial<GroupFeaturesDTO[K]["settings"]>;
+    settings?: Partial<NonNullable<GroupFeaturesDTO[K]>["settings"]>;
   };
 };
 

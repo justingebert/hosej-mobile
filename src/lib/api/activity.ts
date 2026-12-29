@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "./client";
 import { groupKeys } from "./groups";
 
-export type ActivityFeature = "question" | "rally" | "jukebox";
+export type ActivityFeature = "question" | "rally" | "jukebox" | "photobooth";
 
 export type MissedActivity = Record<ActivityFeature, number>;
 
@@ -18,7 +18,8 @@ export const activityKeys = {
 export function useGroupsActivity() {
   return useQuery({
     queryKey: activityKeys.groups,
-    queryFn: () => apiFetch<Record<string, number>>("/api/activity/groups"),
+    // Says that this version has Photobooths, or the server leaves them out.
+    queryFn: () => apiFetch<Record<string, number>>("/api/activity/groups?photobooth=1"),
   });
 }
 
@@ -58,7 +59,7 @@ export function useMarkFeatureSeen(groupId: string, feature: ActivityFeature) {
         prev ? { ...prev, [feature]: 0 } : prev,
       );
     },
-    // The group-list flag is derived server-side from all three features, so it
+    // The group-list flag is derived server-side from all features, so it
     // has to be re-read rather than patched locally.
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: activityKeys.groups });

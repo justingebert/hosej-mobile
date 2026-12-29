@@ -6,6 +6,7 @@ import { Platform } from "react-native";
 import { router } from "expo-router";
 import { queryClient } from "@/lib/query";
 import { chatKeys } from "@/lib/api/chat";
+import { photoboothKeys } from "@/lib/api/photobooths";
 import { registerPushToken, unregisterPushToken, type PushPlatform } from "@/lib/api/push";
 import { getAccessToken } from "@/lib/auth/session";
 
@@ -146,6 +147,10 @@ export function setupForegroundHandler() {
           };
         }
       }
+      // It has just started: the card and the camera must not wait for a reload.
+      if (data?.type === "photoboothNew" && data.groupId) {
+        queryClient.invalidateQueries({ queryKey: photoboothKeys.latest(data.groupId) });
+      }
       return {
         shouldShowBanner: true,
         shouldShowList: true,
@@ -158,15 +163,17 @@ export function setupForegroundHandler() {
 
 // Where a tapped push lands. Routing is per-feature, not per-entity: a push
 // opens the feature screen for its group, not a specific question or song.
-export type PushTarget = { groupId: string; feature: "question" | "jukebox" | "rally" };
+export type PushTarget = { groupId: string; feature: "question" | "jukebox" | "rally" | "photobooth" };
 
 // The sender's `type` maps 1:1 onto a feature screen. A chat message belongs to
-// one of the three, which its `entityModel` tells.
+// one of them, which its `entityModel` tells.
 const FEATURE_BY_PUSH_TYPE: Record<string, PushTarget["feature"]> = {
   jukeboxNew: "jukebox",
   rallyNew: "rally",
+  photoboothNew: "photobooth",
   Jukebox: "jukebox",
   Rally: "rally",
+  Photobooth: "photobooth",
 };
 
 // `type` is set by the sender (see the backend's notify() data payload).
@@ -188,6 +195,10 @@ export function routeToPushTarget({ groupId, feature }: PushTarget) {
   }
   if (feature === "rally") {
     router.push({ pathname: "/groups/[groupId]/rally", params: { groupId } });
+    return;
+  }
+  if (feature === "photobooth") {
+    router.push({ pathname: "/groups/[groupId]/photobooth", params: { groupId } });
     return;
   }
   router.push({ pathname: "/groups/[groupId]/question", params: { groupId } });
