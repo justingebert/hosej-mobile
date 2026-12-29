@@ -1,10 +1,11 @@
 import { type Href, useRouter } from "expo-router";
-import { ListFilter, Search, X } from "lucide-react-native";
+import { Camera, ListFilter, Search, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { FlatList, RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   GroupHistoryFilterSheet,
+  HISTORY_KIND_NAMES,
   NO_FILTER,
 } from "@/components/groups/group-history-filter-sheet";
 import { TabKeyboardSpace } from "@/components/groups/tab-keyboard-space";
@@ -17,14 +18,14 @@ import { Icon } from "@/components/ui/icon";
 import { PageNote } from "@/components/ui/page-note";
 import type { SheetHandle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StyledImage } from "@/components/ui/styled-image";
 import { Text } from "@/components/ui/text";
 import { UserAvatar, type Person } from "@/components/ui/user-avatar";
 import { useGroup } from "@/lib/api/groups";
-import { useGroupHistory } from "@/lib/api/questions";
+import { useGroupHistory } from "@/lib/api/history";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useGroupId } from "@/lib/group-id";
 import { historyRows, nothingFound, type HistoryRow } from "@/lib/history";
-import { KIND_NAMES } from "@/lib/question-kinds";
 import { usePullToRefresh } from "@/lib/use-pull-to-refresh";
 import { cn } from "@/lib/utils";
 
@@ -60,11 +61,11 @@ export function GroupHistoryScreen() {
     refetch,
   } = useGroupHistory(groupId, {
     search: search || undefined,
-    questionType: filter.kinds,
-    submittedBy: filter.people,
+    kinds: filter.kinds,
+    writtenBy: filter.people,
   });
   const pull = usePullToRefresh(refetch);
-  const rows = historyRows(data?.pages.flatMap((page) => page.questions) ?? [], new Date());
+  const rows = historyRows(data?.pages.flatMap((page) => page.entries) ?? [], new Date());
 
   const nothing = nothingFound(search, filterCount);
   const isNew = data !== undefined && rows.length === 0 && !nothing && !searchInput;
@@ -83,7 +84,7 @@ export function GroupHistoryScreen() {
             <Field
               value={searchInput}
               onChangeText={setSearchInput}
-              placeholder="Search questions"
+              placeholder="Search"
               maxLength={200}
               returnKeyType="search"
               className="flex-1 px-4"
@@ -130,7 +131,7 @@ export function GroupHistoryScreen() {
                 <Chip
                   key={kind}
                   removable
-                  label={KIND_NAMES[kind]}
+                  label={HISTORY_KIND_NAMES[kind]}
                   onPress={() =>
                     setFilter({ ...filter, kinds: filter.kinds.filter((other) => other !== kind) })
                   }
@@ -171,8 +172,8 @@ export function GroupHistoryScreen() {
         </View>
       ) : rows.length === 0 ? (
         <NothingHere
-          title={nothing?.title ?? "No questions yet"}
-          line={nothing?.line ?? "Your past questions end up here."}
+          title={nothing?.title ?? "Nothing here yet"}
+          line={nothing?.line ?? "Your past questions and Rallies end up here."}
           action={nothing?.action}
           onAction={clearAll}
         />
@@ -183,7 +184,7 @@ export function GroupHistoryScreen() {
           renderItem={({ item }) => (
             <Row
               row={item}
-              onOpen={(id) => router.push(`/groups/${groupId}/question/${id}` as Href)}
+              onOpen={(type, id) => router.push(`/groups/${groupId}/${type}/${id}` as Href)}
             />
           )}
           contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: bottom + 10 }}
@@ -217,7 +218,13 @@ export function GroupHistoryScreen() {
   );
 }
 
-function Row({ row, onOpen }: { row: HistoryRow; onOpen: (questionId: string) => void }) {
+function Row({
+  row,
+  onOpen,
+}: {
+  row: HistoryRow;
+  onOpen: (type: "question" | "rally", id: string) => void;
+}) {
   if (row.type === "month") {
     return (
       <Text variant="heading" className="mb-2 mt-3.5">
@@ -230,7 +237,7 @@ function Row({ row, onOpen }: { row: HistoryRow; onOpen: (questionId: string) =>
     <HapticPressable
       role="button"
       accessibilityLabel={row.label}
-      onPress={() => onOpen(row.key)}
+      onPress={() => onOpen(row.type, row.key)}
       className={cn(
         "bg-card pl-3.5 pr-5 active:bg-control",
         row.first && "rounded-t-[28px] pt-1",
@@ -253,9 +260,26 @@ function Row({ row, onOpen }: { row: HistoryRow; onOpen: (questionId: string) =>
           </Text>
         </View>
         {/* Some questions are whole stories. They open in full. */}
-        <Text className="flex-1 font-medium" numberOfLines={6}>
-          {row.question}
-        </Text>
+        <View className="flex-1 gap-0.5">
+          <Text className="font-medium" numberOfLines={6}>
+            {row.title.trim()}
+          </Text>
+          {row.type === "rally" ? (
+            <View className="flex-row items-center gap-1.5">
+              <Icon as={Camera} size={15} className="text-muted-foreground" />
+              <Text variant="caption" className="text-muted-foreground">
+                Rally
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        {row.photo ? (
+          <StyledImage
+            uri={row.photo.url}
+            cacheKey={row.photo._id}
+            className="size-12 rounded-[14px]"
+          />
+        ) : null}
       </View>
     </HapticPressable>
   );

@@ -10,10 +10,10 @@ import { StyledImage } from "@/components/ui/styled-image";
 import { Text } from "@/components/ui/text";
 import { useGroup } from "@/lib/api/groups";
 import { useRallySubmissions } from "@/lib/api/rally";
-import { RallyStatus, type RallyDTO } from "@/lib/api/types/rally";
+import type { RallyDTO } from "@/lib/api/types/rally";
 import { useAuth } from "@/lib/auth/auth-context";
 import { personOf, textLines } from "@/lib/question-state";
-import { resultOf } from "@/lib/rally-state";
+import { isFinished, resultOf } from "@/lib/rally-state";
 import { RallyPhoto } from "./rally-photo";
 import { RallyTask } from "./rally-task";
 import { useReportPhoto } from "./use-report-photo";
@@ -21,11 +21,14 @@ import { useReportPhoto } from "./use-report-photo";
 /** Who is ahead or has won, and everybody's votes. From here on photos have names. */
 export function RallyResults({
   rally,
-  animate,
+  animate = false,
+  day,
 }: {
   rally: RallyDTO;
   /** Fill the bars: right after voting, once. */
-  animate: boolean;
+  animate?: boolean;
+  /** When it ended, for an old one. */
+  day?: string;
 }) {
   const { user } = useAuth();
   const userId = user?.id ?? "";
@@ -54,7 +57,7 @@ export function RallyResults({
       label: personOf(submission, group?.members ?? [], userId).label,
     })),
     {
-      finished: rally.status === RallyStatus.Results,
+      finished: isFinished(rally),
       userId,
     }
   );
@@ -73,7 +76,9 @@ export function RallyResults({
         <View className="pb-1">
           <Text variant={fits ? "headline" : "title"}>{headline}</Text>
           <Text className="mt-2 font-semibold">{rally.task.trim()}</Text>
-          {line ? <Text className="text-subtle-foreground">{line}</Text> : null}
+          {line || day ? (
+            <Text className="text-subtle-foreground">{[day, line].filter(Boolean).join(", ")}</Text>
+          ) : null}
         </View>
 
         {winners.length === 1 ? (
@@ -166,7 +171,7 @@ function ResultRow({
   );
 }
 
-function ResultsSkeleton() {
+export function ResultsSkeleton() {
   return (
     <View accessible accessibilityLabel="Loading" className="gap-2.5 pt-2">
       <Skeleton className="h-[34px] w-[220px]" />

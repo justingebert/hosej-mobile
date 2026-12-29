@@ -8,11 +8,10 @@ import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarkFeatureSeen } from "@/lib/api/activity";
 import { useActiveRallies, useSubmitPhoto, useVoteOnSubmission } from "@/lib/api/rally";
-import { RallyStatus } from "@/lib/api/types/rally";
 import type { PickedImage } from "@/lib/api/upload";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useGroupId } from "@/lib/group-id";
-import { firstRally, stageOf } from "@/lib/rally-state";
+import { firstRally, isFinished, stageOf } from "@/lib/rally-state";
 import { NextRallyRow, RallyEmptyGuide } from "./next-rally";
 import { RallyResults } from "./rally-results";
 import {
@@ -77,7 +76,7 @@ export function GroupRallyScreen() {
   }
 
   const stage = stageOf(rally, userId);
-  const isRunning = rallies.some(({ status }) => status !== RallyStatus.Results);
+  const isRunning = !rallies.every(isFinished);
   const photo = stage === "collecting" ? picked[id] : undefined;
   const chatId = stage === "results" ? rally.chat : undefined;
   const pick = (image?: PickedImage) => setPicked((all) => ({ ...all, [id]: image }));
