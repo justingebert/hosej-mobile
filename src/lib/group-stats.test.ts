@@ -38,37 +38,18 @@ test("an old group stays old when everyone with points has left", () => {
 
 // Questions left
 
-const left = (
-  questionsLeftCount: number,
-  selfCreatedLeftCount: number,
-  settings: { questionCount: number; packQuestions?: "ifNeeded" | "always" | "never" } = {
-    questionCount: 1,
-  }
-) =>
-  questionsLeft({ questionsLeftCount, selfCreatedLeftCount }, settings);
+const left = (questionsLeftCount: number, selfCreatedLeftCount: number, questionCount = 1) =>
+  questionsLeft({ questionsLeftCount, selfCreatedLeftCount }, questionCount);
 
 test("how long they last depends on the questions a day", () => {
   assert.deepEqual(left(64, 9), {
-    left: 64,
     title: "64 questions left",
     enough: "Enough for about 9 weeks",
     fromPacks: 55,
     own: 9,
   });
-  assert.equal(left(64, 9, { questionCount: 2 }).enough, "Enough for about 5 weeks");
-  assert.equal(left(7, 0, { questionCount: 3 }).enough, "Enough for about 3 days");
-  assert.equal(
-    left(64, 9, { questionCount: 2, packQuestions: "always" }).enough,
-    "Enough for about 5 weeks"
-  );
-});
-
-test("without packs only the group's own questions are left", () => {
-  const settings = { questionCount: 1, packQuestions: "never" } as const;
-  assert.equal(left(64, 9, settings).title, "9 questions left");
-  assert.equal(left(64, 9, settings).enough, "Enough for about 9 days");
-  assert.equal(left(55, 0, settings).title, "No questions left");
-  assert.equal(left(55, 0, settings).enough, null);
+  assert.equal(left(64, 9, 2).enough, "Enough for about 5 weeks");
+  assert.equal(left(7, 0, 3).enough, "Enough for about 3 days");
 });
 
 test("days under two weeks", () => {

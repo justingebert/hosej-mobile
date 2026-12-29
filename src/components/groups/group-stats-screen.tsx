@@ -127,7 +127,7 @@ function QuestionsLeft({ groupId, stats }: { groupId: string; stats: GroupStatsD
   const router = useRouter();
   const { title, enough } = questionsLeft(
     stats,
-    stats.group.features.questions.settings
+    stats.group.features.questions.settings.questionCount
   );
 
   return (

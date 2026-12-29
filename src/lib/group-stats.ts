@@ -1,8 +1,6 @@
 // What Stats, Questions left and the leaderboard say, as plain rules.
 // Tests: node --test src/lib/group-stats.test.ts
 
-import type { GroupQuestionsFeatureDTO } from "@/lib/api/types/group";
-
 const DAY = 24 * 60 * 60 * 1000;
 
 export const formatCount = (count: number) => count.toLocaleString("en-US");
@@ -28,26 +26,21 @@ export function hasNothingToCount(
 /** What is waiting, and how long it lasts with this many questions a day. */
 export function questionsLeft(
   {
-    questionsLeftCount: total,
+    questionsLeftCount: left,
     selfCreatedLeftCount: own,
   }: { questionsLeftCount: number; selfCreatedLeftCount: number },
-  {
-    questionCount,
-    packQuestions,
-  }: Pick<GroupQuestionsFeatureDTO["settings"], "questionCount" | "packQuestions">
+  questionCount: number
 ) {
-  const left = packQuestions === "never" ? own : total;
   const days = Math.ceil(left / questionCount);
   const time = days < 14 ? `${days} ${days === 1 ? "day" : "days"}` : `${Math.round(days / 7)} weeks`;
 
   return {
-    left,
     title:
       left === 0
         ? "No questions left"
         : `${formatCount(left)} ${left === 1 ? "question" : "questions"} left`,
     enough: left === 0 ? null : `Enough for about ${time}`,
-    fromPacks: total - own,
+    fromPacks: left - own,
     own,
   };
 }
