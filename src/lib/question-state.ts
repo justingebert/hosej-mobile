@@ -7,7 +7,7 @@ type Question = {
   canAddOptions?: boolean;
   pairing?: { mode: string; keySource: string; keys?: string[]; values: string[] };
 };
-type Member = { user: string; name: string; avatarUrl?: string; joinedAt: string };
+export type Member = { user: string; name: string; avatarUrl?: string; joinedAt: string };
 type ResultUser = { userId: string; username: string; avatarUrl?: string };
 type Result<U = ResultUser> = { option: string; count: number; users: U[] };
 type Draft = string[] | Record<string, string>;
