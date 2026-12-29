@@ -38,24 +38,44 @@ test("an old group stays old when everyone with points has left", () => {
 
 // Questions left
 
-const left = (questionsLeftCount: number, selfCreatedLeftCount: number) =>
-  questionsLeft({ questionsLeftCount, selfCreatedLeftCount });
+const left = (
+  questionsLeftCount: number,
+  selfCreatedLeftCount: number,
+  settings: { questionCount: number; packQuestions?: "ifNeeded" | "always" | "never" } = {
+    questionCount: 1,
+  }
+) =>
+  questionsLeft({ questionsLeftCount, selfCreatedLeftCount }, settings);
 
-test("one of each kind goes out per day, so the larger amount decides", () => {
+test("how long they last depends on the questions a day", () => {
   assert.deepEqual(left(64, 9), {
+    left: 64,
     title: "64 questions left",
-    enough: "Enough for about 8 weeks",
+    enough: "Enough for about 9 weeks",
     fromPacks: 55,
     own: 9,
   });
-  assert.equal(left(64, 60).enough, "Enough for about 9 weeks");
+  assert.equal(left(64, 9, { questionCount: 2 }).enough, "Enough for about 5 weeks");
+  assert.equal(left(7, 0, { questionCount: 3 }).enough, "Enough for about 3 days");
+  assert.equal(
+    left(64, 9, { questionCount: 2, packQuestions: "always" }).enough,
+    "Enough for about 5 weeks"
+  );
+});
+
+test("without packs only the group's own questions are left", () => {
+  const settings = { questionCount: 1, packQuestions: "never" } as const;
+  assert.equal(left(64, 9, settings).title, "9 questions left");
+  assert.equal(left(64, 9, settings).enough, "Enough for about 9 days");
+  assert.equal(left(55, 0, settings).title, "No questions left");
+  assert.equal(left(55, 0, settings).enough, null);
 });
 
 test("days under two weeks", () => {
   assert.equal(left(5, 0).enough, "Enough for about 5 days");
   assert.equal(left(13, 0).enough, "Enough for about 13 days");
   assert.equal(left(14, 0).enough, "Enough for about 2 weeks");
-  assert.equal(left(2, 1).enough, "Enough for about 1 day");
+  assert.equal(left(1, 1).enough, "Enough for about 1 day");
 });
 
 test("one and none", () => {

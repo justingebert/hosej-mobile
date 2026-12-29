@@ -8,8 +8,10 @@ import {
   lastHere,
   lastSeen,
   nextAdmin,
+  packChoices,
   packsLabel,
   peopleInOrder,
+  questionsRule,
 } from "./group-settings.ts";
 
 // Last seen, with local times: "yesterday" is a question of the calendar
@@ -110,4 +112,18 @@ test("what is wrong with the Jukebox settings", () => {
   assert.equal(jukeboxProblem(["A", "  "], [1]), "Every Jukebox needs a name.");
   assert.equal(jukeboxProblem(["A", "a "], [1]), "Two Jukeboxes can’t have the same name.");
   assert.equal(jukeboxProblem(["A"], []), "Pick at least one day.");
+});
+
+// Questions a day
+
+const values = (questionCount: number) => packChoices(questionCount).map(({ value }) => value);
+
+test("a single question a day can't always come from a pack", () => {
+  assert.deepEqual(values(1), ["ifNeeded", "never"]);
+  assert.deepEqual(values(2), ["ifNeeded", "always", "never"]);
+  assert.equal(questionsRule(1, "always"), questionsRule(1, "ifNeeded"));
+});
+
+test("a group from before there was a choice fills up from packs", () => {
+  assert.equal(questionsRule(2, undefined), questionsRule(2, "ifNeeded"));
 });

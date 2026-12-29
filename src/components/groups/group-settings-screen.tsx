@@ -5,6 +5,7 @@ import type { SettingsSheetRef } from "@/components/groups/feature-settings-shee
 import { InviteButton } from "@/components/groups/invite-button";
 import { JukeboxSettingsSheet } from "@/components/groups/jukebox-settings-sheet";
 import { PacksSheet } from "@/components/groups/packs-sheet";
+import { QuestionSettingsSheet } from "@/components/groups/question-settings-sheet";
 import { RallySettingsSheet } from "@/components/groups/rally-settings-sheet";
 import { Card } from "@/components/ui/card";
 import { ErrorCard } from "@/components/ui/error-card";
@@ -22,7 +23,14 @@ import {
 import type { GroupWithAdminDTO } from "@/lib/api/types/group";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useGroupId } from "@/lib/group-id";
-import { daysLabel, monthOf, nextAdmin, packsLabel, rhythmLabel } from "@/lib/group-settings";
+import {
+  daysLabel,
+  monthOf,
+  nextAdmin,
+  packsLabel,
+  questionsLabel,
+  rhythmLabel,
+} from "@/lib/group-settings";
 import { toastSuccess } from "@/lib/toast";
 import { usePullToRefresh } from "@/lib/use-pull-to-refresh";
 
@@ -63,6 +71,7 @@ function Settings({ group }: { group: GroupWithAdminDTO }) {
   const leaveGroup = useLeaveGroup(groupId);
   const deleteGroup = useDeleteGroup(groupId);
 
+  const questionsSheet = useRef<SettingsSheetRef>(null);
   const packsSheet = useRef<SettingsSheetRef>(null);
   const rallySheet = useRef<SettingsSheetRef>(null);
   const jukeboxSheet = useRef<SettingsSheetRef>(null);
@@ -150,6 +159,12 @@ function Settings({ group }: { group: GroupWithAdminDTO }) {
           onPress={() => router.push(`/groups/${groupId}/people` as Href)}
         />
         <Row
+          label="Questions"
+          value={questionsLabel(questions.settings.questionCount)}
+          arrow
+          onPress={() => questionsSheet.current?.present()}
+        />
+        <Row
           label="Packs"
           // A group saved on the phone before Rally packs has no list of them.
           value={packsLabel(
@@ -179,6 +194,13 @@ function Settings({ group }: { group: GroupWithAdminDTO }) {
       </RowGroup>
 
       {/* Only what changed may be saved, see `changedSettings`. */}
+      <QuestionSettingsSheet
+        ref={questionsSheet}
+        settings={questions.settings}
+        canEdit={userIsAdmin}
+        adminName={adminName}
+        onSave={(settings) => updateGroup.mutate({ features: { questions: { settings } } })}
+      />
       <PacksSheet
         ref={packsSheet}
         groupId={groupId}
@@ -211,7 +233,7 @@ function SettingsSkeleton() {
         <Skeleton className="mb-5 ml-1 mt-5 h-4 w-[210px]" />
         <Skeleton className="h-[52px] rounded-full" />
       </Card>
-      <Skeleton className="h-[219px] rounded-[28px]" />
+      <Skeleton className="h-[274px] rounded-[28px]" />
       <Skeleton className="h-[164px] rounded-[28px]" />
     </View>
   );
