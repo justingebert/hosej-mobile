@@ -1,28 +1,16 @@
-// Christmas and New Year 2026 on a group's Home: snow in the card, on the two days
-// of New Year a little firework instead, snow on the cards, party hats on the faces.
+// Christmas and New Year 2026 on a group's Home: snow and a firework in the card, snow
+// on the cards, party hats on the faces.
 // It stops by itself. To take it out, delete this file and the lines in
 // group-dashboard-screen.tsx and avatar-stack.tsx that then no longer compile.
 import { useIsFocused } from "expo-router";
-import { useState, useSyncExternalStore } from "react";
-import { AppState, StyleSheet, useColorScheme, View } from "react-native";
+import { useState } from "react";
+import { StyleSheet, useColorScheme, View } from "react-native";
 import Animated, { useReducedMotion } from "react-native-reanimated";
 import Svg, { Circle, G, Path } from "react-native-svg";
 import { useUniwind } from "uniwind";
 
 /** The switch: on until the end of 6 January 2027. `false` turns it off now. */
 export const CHRISTMAS = Date.now() < new Date(2027, 0, 7).getTime();
-
-/** 31 December and 1 January, in the phone's time. */
-function isNewYear() {
-  const now = Date.now();
-  return now >= new Date(2026, 11, 31).getTime() && now < new Date(2027, 0, 2).getTime();
-}
-
-/** The app can stay open in the background for days: look again when it comes back. */
-function onAppState(check: () => void) {
-  const subscription = AppState.addEventListener("change", check);
-  return () => subscription.remove();
-}
 
 const FLAKES = 30;
 
@@ -32,10 +20,9 @@ function noise(seed: number) {
   return value - Math.floor(value);
 }
 
-/** Snow, or at New Year a firework, behind the content of a card. Goes first inside the card. */
+/** Snow and a firework behind the content of a card. Goes first inside the card. */
 export function Snowfall() {
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-  const newYear = useSyncExternalStore(onAppState, isNewYear);
 
   return (
     <View
@@ -46,13 +33,16 @@ export function Snowfall() {
       style={StyleSheet.absoluteFill}
       onLayout={({ nativeEvent }) => setSize(nativeEvent.layout)}
     >
-      {!size
-        ? null
-        : newYear
-          ? BURSTS.map((burst, index) => <Burst key={index} index={index} {...burst} {...size} />)
-          : Array.from({ length: FLAKES }, (_, index) => (
-              <Flake key={index} seed={index + 1} {...size} />
-            ))}
+      {size ? (
+        <>
+          {Array.from({ length: FLAKES }, (_, index) => (
+            <Flake key={index} seed={index + 1} {...size} />
+          ))}
+          {BURSTS.map((burst, index) => (
+            <Burst key={index} index={index} {...burst} {...size} />
+          ))}
+        </>
+      ) : null}
     </View>
   );
 }
@@ -101,13 +91,15 @@ function Flake({ seed, width, height }: { seed: number; width: number; height: n
   );
 }
 
-/** They take turns, one every few seconds. `left` and `top` are parts of the card, away from the text. */
+/** They take turns, about one a second: nobody stays on Home for long. `left` and `top` are parts of the card, away from the text. */
 const BURSTS = [
-  { left: 0.8, top: 0.5, radius: 46, onBlack: "#ffd479", onWhite: "#e0a020" },
-  { left: 0.7, top: 0.2, radius: 28, onBlack: "#ff9d9d", onWhite: "#e56a72" },
-  { left: 0.62, top: 0.58, radius: 36, onBlack: "#9cc9ff", onWhite: "#5b96e0" },
+  { left: 0.8, top: 0.46, radius: 50, onBlack: "#ffd479", onWhite: "#e0a020" },
+  { left: 0.75, top: 0.32, radius: 28, onBlack: "#ff9d9d", onWhite: "#e56a72" },
+  { left: 0.93, top: 0.62, radius: 34, onBlack: "#a8e6b8", onWhite: "#3fa566" },
+  { left: 0.72, top: 0.52, radius: 34, onBlack: "#9cc9ff", onWhite: "#5b96e0" },
+  { left: 0.87, top: 0.56, radius: 40, onBlack: "#d9b8ff", onWhite: "#9a68d8" },
 ];
-const SECONDS_BETWEEN = 3.5;
+const SECONDS_BETWEEN = 1.1;
 const RAYS = 12;
 
 /** One small firework: opens, sinks a little and fades, then waits for its next turn. */
@@ -141,14 +133,14 @@ function Burst({
               opacity: 0,
               animationName: {
                 "0%": { opacity: 0, ...at(0.1, 0) },
-                "1.5%": { opacity: 0.85 },
-                "6%": at(0.82, 0),
-                "9%": { opacity: 0.75 },
-                "17%": { opacity: 0, ...at(1, 5) },
+                "3%": { opacity: 0.85 },
+                "11%": at(0.82, 0),
+                "17%": { opacity: 0.75 },
+                "32%": { opacity: 0, ...at(1, 5) },
                 "100%": { opacity: 0, ...at(1, 5) },
               },
               animationDuration: `${SECONDS_BETWEEN * BURSTS.length}s`,
-              animationDelay: `${1 + index * SECONDS_BETWEEN}s`,
+              animationDelay: `${0.4 + index * SECONDS_BETWEEN}s`,
               animationIterationCount: "infinite",
               animationTimingFunction: "ease-out",
               animationPlayState: focused ? "running" : "paused",

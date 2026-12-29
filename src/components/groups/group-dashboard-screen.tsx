@@ -81,7 +81,7 @@ export function GroupDashboardScreen() {
     <Screen fill {...pull}>
       {/* In the middle of the page. Starts at the top once it no longer fits. */}
       {/* The snow lies 7 above each card: with it, the cards need that much more room. */}
-      <View className={CHRISTMAS ? "grow justify-center gap-[18px]" : "grow justify-center gap-2.5"}>
+      <View className={CHRISTMAS ? "grow justify-center gap-[22px]" : "grow justify-center gap-2.5"}>
         {isPending ? (
           <MainCardSkeleton />
         ) : isLoadingError ? (
@@ -175,26 +175,22 @@ function MainCard({
         accessible={false}
       >
         {CHRISTMAS ? <Snowfall /> : null}
-        <View className="flex-row items-start justify-between gap-3 px-1">
-          <Text variant="headline" className="flex-1">
+        <View className="flex-row items-center justify-between gap-3 px-1">
+          {/* Small enough for one line: the page has to fit without scrolling. */}
+          <Text variant="question" className="flex-1">
             {state.headline}
           </Text>
           {state.ring ? (
-            <View className="mt-[3px]">
-              <ProgressRing
-                value={(state.ring.done / state.ring.total) * 100}
-                label={`${state.ring.done} of ${state.ring.total} answers are in`}
-              />
-            </View>
+            <ProgressRing
+              value={(state.ring.done / state.ring.total) * 100}
+              label={`${state.ring.done} of ${state.ring.total} answers are in`}
+            />
           ) : null}
         </View>
 
-        {answered.length > 0 || state.line ? (
-          <View className="gap-2 px-1 pt-6">
-            {answered.length > 0 ? (
-              <AvatarStack people={answered} label="Answered" hats={CHRISTMAS} />
-            ) : null}
-            {state.line ? <Text className="text-muted-foreground">{state.line}</Text> : null}
+        {answered.length > 0 ? (
+          <View className="px-1 pt-5">
+            <AvatarStack people={answered} label="Answered" hats={CHRISTMAS} />
           </View>
         ) : null}
 
@@ -286,16 +282,13 @@ function RallyPreview({ rally, userId }: { rally?: RallyDTO; userId: string }) {
 
 function MainCardSkeleton() {
   return (
-    <Card className="min-h-[285px]" accessible accessibilityLabel="Loading">
-      <View className="flex-row justify-between px-1 pt-2">
-        <View className="gap-4">
-          <Skeleton className="h-[34px] w-[130px]" />
-          <Skeleton className="h-[34px] w-[190px]" />
-        </View>
-        <View className="-mt-[5px] size-11 rounded-full border-[7px] border-control" />
+    <Card accessible accessibilityLabel="Loading">
+      <View className="flex-row items-center justify-between px-1">
+        <Skeleton className="h-[26px] w-[190px]" />
+        <View className="size-11 rounded-full border-[7px] border-control" />
       </View>
-      <Skeleton className="mb-5 ml-1 mt-auto h-4 w-[180px]" />
-      <Skeleton className="h-[52px] rounded-full" />
+      <Skeleton className="ml-1 mt-5 h-10 w-[180px] rounded-full" />
+      <Skeleton className="mt-5 h-[52px] rounded-full" />
     </Card>
   );
 }
