@@ -17,12 +17,17 @@ export const historyKeys = {
     ["groups", groupId, "history", filters] as const,
 };
 
-/** Past questions and finished Rallies, newest first. */
+/** Past questions, finished Rallies and Photobooths, newest first. */
 export function useGroupHistory(groupId: string, filters: HistoryFilters) {
   return useInfiniteQuery({
     queryKey: historyKeys.list(groupId, filters),
     queryFn: ({ pageParam }) => {
-      const params = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(pageParam) });
+      const params = new URLSearchParams({
+        limit: String(PAGE_SIZE),
+        offset: String(pageParam),
+        // Without it the server leaves them out: older apps can't open one.
+        photobooth: "1",
+      });
       if (filters.search) params.set("search", filters.search);
       if (filters.kinds.length > 0) params.set("kinds", filters.kinds.join(","));
       if (filters.writtenBy.length > 0) params.set("writtenBy", filters.writtenBy.join(","));

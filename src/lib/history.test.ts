@@ -62,6 +62,17 @@ test("a Rally has its own day, also next to a question of the same day", () => {
   );
 });
 
+test("a Photobooth, with a few of its photos", () => {
+  const photos = [{ _id: "p", url: "https://example.com/p" }];
+  const [, row] = historyRows(
+    [{ ...question(2026, 11, 22), type: "photobooth", title: "Photobooth", photos }],
+    NOW
+  );
+  assert.ok(row.type === "photobooth");
+  assert.equal(row.label, "Photobooth, 22 December");
+  assert.deepEqual(row.photos, photos);
+});
+
 test("the day of an old Rally", () => {
   assert.equal(dayLine(new Date(2026, 11, 22, 9).toISOString(), NOW), "22 December");
   assert.equal(dayLine(new Date(2024, 2, 1, 9).toISOString(), NOW), "1 March 2024");

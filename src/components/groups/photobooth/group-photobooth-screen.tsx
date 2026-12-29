@@ -96,7 +96,7 @@ export function GroupPhotoboothScreen() {
   );
 }
 
-function PhotoboothSkeleton() {
+export function PhotoboothSkeleton() {
   return (
     <View accessible accessibilityLabel="Loading" className="gap-2.5">
       <Skeleton className="mb-1 h-4 w-[110px]" />
