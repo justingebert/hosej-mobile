@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cleanName, notificationsLabel, oldAccountProblem, savedId } from "./profile.ts";
 
-const all = { questionNew: true, jukeboxNew: true, rallyNew: true, chatMessage: true };
-const none = { questionNew: false, jukeboxNew: false, rallyNew: false, chatMessage: false };
+const all = { questionNew: true, jukeboxNew: true, rallyNew: true, photoboothNew: true, chatMessage: true };
+const none = { questionNew: false, jukeboxNew: false, rallyNew: false, photoboothNew: false, chatMessage: false };
 
 test("the row says how many kinds of notifications are on", () => {
   assert.equal(notificationsLabel(all, true), "All on");
-  assert.equal(notificationsLabel({ ...all, chatMessage: false }, true), "3 of 4 on");
+  assert.equal(notificationsLabel({ ...all, chatMessage: false }, true), "4 of 5 on");
   assert.equal(notificationsLabel(none, true), "Off");
 });
 

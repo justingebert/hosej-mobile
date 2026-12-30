@@ -213,7 +213,6 @@ test("no photos came in", () => {
 
 test("the share of the votes", () => {
   const { rows } = resultOf(photos({ Ada: ["me", "Bo"], Bo: ["Ada"] }), {
-    task: "",
     finished: true,
     userId: "me",
   });

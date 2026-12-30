@@ -6,6 +6,14 @@ The exisitng Webapplication Hosej lives: /Users/justingebert/Projects/Personal/H
 
 when using Icons use lucide-react-native icons
 
+# Changes and Updates
+
+- Work on a branch and open a pull request. `main` only takes green checks.
+- `npm run check` is what GitHub runs: types, lint and tests.
+- Tests run on `node --test`. Native modules come from `src/test/native.ts`; one that is missing
+  there also has to be listed in `src/test/setup.ts`.
+- `npm run update:production` only sends what is on GitHub's `main`.
+
 # Data Fetching & Screen States
 
 Server state flows through React Query hooks in `src/lib/api/*` (one query-key
