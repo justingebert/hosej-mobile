@@ -7,6 +7,13 @@ The server and the web app are a second repo, [hosej](https://github.com/justing
 Expo has changed since your training data. Read the docs of the version in `package.json` before you write
 code: https://docs.expo.dev/versions/v58.0.0/
 
+## Read first
+
+Open the file before you change anything it covers:
+
+- [docs/screens.md](docs/screens.md): a screen, a list or a request. How loading, errors and empty pages look.
+- [docs/ui.md](docs/ui.md): a component or styles. The shared parts, when to use which, and the styling traps.
+
 ## Commands
 
 ```bash
@@ -35,8 +42,6 @@ node --import ./src/test/setup.ts --test src/lib/profile.test.ts   # one test fi
   by hand: change both sides.
 - `src/lib/*.ts` has the rules of a feature as plain functions with tests next to them, such as `rally-state.ts`. Put
   logic there, not in a component.
-- Before you touch a screen or a component, read `.claude/rules/screens.md` (loading, errors, empty, lists)
-  and `.claude/rules/ui.md` (the shared parts and when to use which). Claude Code loads them by itself.
 
 ## Things that surprise
 
@@ -46,7 +51,7 @@ node --import ./src/test/setup.ts --test src/lib/profile.test.ts   # one test fi
   what somebody else just saved.
 - Server and app go out separately, so either can be the older one. A field that is new on the server is
   optional in the types.
-- Server errors: loading fails → a card, an action fails → a toast, a refresh fails → nothing. See `screens.md`.
+- Server errors: loading fails → a card, an action fails → a toast, a refresh fails → nothing. See `docs/screens.md`.
 - Tests run on Node without React Native. Native modules come from `src/test/native.ts`; one that is missing there
   also goes into `src/test/setup.ts`. Files that pull in Expo itself can't be loaded, so test the plain function.
 - Icons are `lucide-react-native`.

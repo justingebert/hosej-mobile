@@ -1,10 +1,3 @@
----
-paths:
-  - "src/app/**/*.tsx"
-  - "src/components/**/*.tsx"
-  - "src/lib/api/**/*.ts"
----
-
 # Data Fetching & Screen States
 
 Server state flows through React Query hooks in `src/lib/api/*` (one query-key
@@ -81,7 +74,7 @@ extract a primitive the day a second region needs it.
 - Loading → a small **local skeleton** (no spinner — skeletons everywhere).
 - Error → a subtle **`Button`** (`variant="link"`, `size="sm"`) that calls
   `refetch` ("Couldn't load … · Try again"). A retry is an action, so it's a real
-  `Button`, not a bare `Pressable` (see UI Components) — but never `ErrorCard`
+  `Button`, not a bare `Pressable` (see `ui.md`) — but never `ErrorCard`
   (too heavy, steals focus from the valid content above it). Never a silent
   dead-end.
 - Empty → one-line muted `Text`.
