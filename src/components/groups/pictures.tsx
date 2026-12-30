@@ -13,7 +13,8 @@ export function Pictures({
   if (pictures.length === 0) return null;
 
   return (
-    <View className="flex-row">
+    // The edge around the pictures doesn't count: they line up with text.
+    <View className="-m-[2.5px] flex-row">
       {pictures.slice(0, max).map(({ uri, cacheKey }, index) => (
         <View
           key={index}

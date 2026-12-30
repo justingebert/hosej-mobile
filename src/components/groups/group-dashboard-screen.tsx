@@ -1,16 +1,19 @@
 import { type Href, useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { View } from "react-native";
+import {
+  HOME_ROWS,
+  HomeCard,
+  HomeCardSkeleton,
+  HomeRing,
+} from "@/components/groups/home-card";
 import { PhotoboothCard, PhotoboothCardSkeleton } from "@/components/groups/photobooth/photobooth-card";
 import { Pictures } from "@/components/groups/pictures";
 import { StartButtons } from "@/components/groups/question/question-empty-guide";
 import { TimeLeft } from "@/components/groups/rally/time-left";
 import { AvatarStack } from "@/components/ui/avatar-stack";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { CountBadge } from "@/components/ui/count-badge";
-import { ErrorCard } from "@/components/ui/error-card";
-import { ProgressRing } from "@/components/ui/progress-ring";
+import { errorLine } from "@/components/ui/error-card";
 import { Screen } from "@/components/ui/screen";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
@@ -83,14 +86,11 @@ export function GroupDashboardScreen() {
         {isPending ? (
           <MainCardSkeleton />
         ) : isLoadingError ? (
-          <View>
-            <ErrorCard
-              title="Couldn’t load today’s question"
-              error={questions.error ?? group.error}
-              onRetry={refetchMain}
-              isRetrying={questions.isRefetching || group.isRefetching}
-            />
-          </View>
+          <MainCardError
+            error={questions.error ?? group.error}
+            onRetry={refetchMain}
+            isRetrying={questions.isRefetching || group.isRefetching}
+          />
         ) : (
           <MainCard
             groupId={groupId}
@@ -164,37 +164,36 @@ function MainCard({
   const answered = state.answered.flatMap((id) => people.find((person) => person.id === id) ?? []);
 
   return (
-    <View>
-      <Card
-        tone={state.tone}
-        // The whole card opens the question, and a screen reader still finds the
-        // texts and the button one by one.
-        onPress={state.action === "start" ? undefined : openQuestion}
-        accessible={false}
-      >
-        <View className="flex-row items-center justify-between gap-3 px-1">
-          {/* Small enough for one line: the page has to fit without scrolling. */}
-          <Text variant="question" className="flex-1">
-            {state.headline}
-          </Text>
-          {state.ring ? (
-            <ProgressRing
-              value={(state.ring.done / state.ring.total) * 100}
-              label={`${state.ring.done} of ${state.ring.total} answers are in`}
-            />
-          ) : null}
-        </View>
-
-        {answered.length > 0 ? (
-          <View className="px-1 pt-5">
-            <AvatarStack people={answered} label="Answered" />
-          </View>
-        ) : null}
-
-        <View className="mt-5">
-          {state.action === "start" ? (
-            <StartButtons groupId={groupId} />
-          ) : (
+    <HomeCard
+      title={state.headline}
+      tone={state.tone}
+      corner={
+        state.ring ? (
+          <HomeRing
+            {...state.ring}
+            label={`${state.ring.done} of ${state.ring.total} answers are in`}
+          />
+        ) : null
+      }
+      // Without a question there is nothing to open, and it would never go away.
+      news={state.action === "start" ? 0 : news}
+      // The whole card opens the question, and a screen reader still finds the
+      // texts and the button one by one.
+      onPress={state.action === "start" ? undefined : openQuestion}
+      accessible={false}
+    >
+      <View className={HOME_ROWS.question}>
+        {state.action === "start" ? (
+          <StartButtons groupId={groupId} />
+        ) : (
+          <>
+            <View className="mb-3 min-h-[45px] justify-center">
+              {answered.length > 0 ? (
+                <AvatarStack people={answered} label="Answered" />
+              ) : (
+                <Text variant="secondary">Be the first</Text>
+              )}
+            </View>
             <Button
               size="lg"
               accessibilityLabel={news > 0 ? `${action}, ${news} new` : action}
@@ -202,12 +201,32 @@ function MainCard({
             >
               <Text>{action}</Text>
             </Button>
-          )}
-        </View>
-      </Card>
-      {/* Without a question there is nothing to open, and it would never go away. */}
-      {state.action === "start" ? null : <CountBadge count={news} />}
-    </View>
+          </>
+        )}
+      </View>
+    </HomeCard>
+  );
+}
+
+/** Not an `ErrorCard`: it is taller, and the cards below would move. */
+function MainCardError({
+  error,
+  onRetry,
+  isRetrying,
+}: {
+  error: unknown;
+  onRetry: () => void;
+  isRetrying: boolean;
+}) {
+  return (
+    <HomeCard title="Couldn’t load this" accessible={false}>
+      <View className={HOME_ROWS.question}>
+        <Text variant="secondary">{errorLine(error)}</Text>
+        <Button size="lg" variant="secondary" disabled={isRetrying} onPress={onRetry}>
+          <Text>{isRetrying ? "Trying again" : "Try again"}</Text>
+        </Button>
+      </View>
+    </HomeCard>
   );
 }
 
@@ -232,29 +251,29 @@ function FeatureCard({
 
   if (isPending) {
     return (
-      <Card size="small" className="min-h-[164px] flex-1 justify-between">
-        <Skeleton className="mt-1 h-5 w-[84px]" />
-        <Skeleton className="mb-1 h-4 w-[118px]" />
-      </Card>
+      <HomeCardSkeleton className="flex-1">
+        <View className={HOME_ROWS.preview} />
+        <Skeleton className="my-0.5 h-4 w-[100px]" />
+      </HomeCardSkeleton>
     );
   }
 
   return (
-    <View className="flex-1">
-      <Card
-        size="small"
-        className="min-h-[84px] grow justify-between gap-3"
-        accessibilityLabel={[title, news > 0 && `${news} new`, line?.text].filter(Boolean).join(", ")}
-        onPress={() => router.push(href)}
+    <HomeCard
+      title={title}
+      news={news}
+      className="flex-1"
+      accessibilityLabel={[title, news > 0 && `${news} new`, line?.text].filter(Boolean).join(", ")}
+      onPress={() => router.push(href)}
+    >
+      <View className={HOME_ROWS.preview}>{children}</View>
+      <Text
+        variant="secondary"
+        className={line?.todo ? "font-semibold text-foreground" : "text-muted-foreground"}
       >
-        <Text variant="heading">{title}</Text>
-        {children}
-        {line ? (
-          <Text className={line.todo ? "font-semibold" : "text-muted-foreground"}>{line.text}</Text>
-        ) : null}
-      </Card>
-      <CountBadge count={news} />
-    </View>
+        {line?.text}
+      </Text>
+    </HomeCard>
   );
 }
 
@@ -277,13 +296,11 @@ function RallyPreview({ rally, userId }: { rally?: RallyDTO; userId: string }) {
 
 function MainCardSkeleton() {
   return (
-    <Card accessible accessibilityLabel="Loading">
-      <View className="flex-row items-center justify-between px-1">
-        <Skeleton className="h-[26px] w-[190px]" />
-        <View className="size-11 rounded-full border-[7px] border-control" />
+    <HomeCardSkeleton ring>
+      <View className={HOME_ROWS.question}>
+        <Skeleton className="h-[45px] w-[180px] rounded-full" />
+        <Skeleton className="h-[52px] rounded-full" />
       </View>
-      <Skeleton className="ml-1 mt-5 h-10 w-[180px] rounded-full" />
-      <Skeleton className="mt-5 h-[52px] rounded-full" />
-    </Card>
+    </HomeCardSkeleton>
   );
 }
