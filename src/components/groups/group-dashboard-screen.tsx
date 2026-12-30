@@ -9,7 +9,7 @@ import {
   HomeRing,
 } from "@/components/groups/home-card";
 import { PhotoboothCard, PhotoboothCardSkeleton } from "@/components/groups/photobooth/photobooth-card";
-import { Pictures } from "@/components/groups/pictures";
+import { EmptyPlaces, Pictures } from "@/components/groups/pictures";
 import { StartButtons } from "@/components/groups/question/question-empty-guide";
 import { TimeLeft } from "@/components/groups/rally/time-left";
 import { AvatarStack } from "@/components/ui/avatar-stack";
@@ -80,6 +80,16 @@ export function GroupDashboardScreen() {
   const { activationDays = [] } = group.data?.features.jukebox.settings ?? {};
   const opening = nextJukebox(activationDays, new Date());
 
+  // Both stay undefined when they failed to load.
+  const rallyText =
+    rallies.data &&
+    rallyLine(rallies.data.rallies, userId, lastSeenRally, {
+      text: nextRallyLine(rallies.data.next),
+      todo: !rallies.data.next?.startsAt,
+    });
+  const jukeboxText = jukeboxes.data && jukeboxLine(jukeboxes.data, userId, opening);
+  const covers = coversOf(firstToOpen(jukeboxes.data ?? []));
+
   return (
     <Screen fill {...pull}>
       {/* In the middle of the page. Starts at the top once it no longer fits. */}
@@ -118,29 +128,29 @@ export function GroupDashboardScreen() {
             title="Rally"
             href={`/groups/${groupId}/rally` as Href}
             isPending={rallies.isPending || group.isPending}
-            line={
-              rallies.data &&
-              rallyLine(
-                rallies.data.rallies,
-                userId,
-                lastSeenRally,
-                nextRallyLine(rallies.data.next)
-              )
-            }
+            line={rallyText}
             news={missed?.rally ?? 0}
           >
-            <RallyPreview rally={firstRally(rallies.data?.rallies ?? [], userId)} userId={userId} />
+            {rallyText ? (
+              <RallyPreview
+                rally={firstRally(rallies.data?.rallies ?? [], userId)}
+                userId={userId}
+                canAdd={rallyText.todo}
+              />
+            ) : null}
           </FeatureCard>
           <FeatureCard
             title="Jukebox"
             href={`/groups/${groupId}/jukebox` as Href}
             isPending={jukeboxes.isPending || group.isPending}
-            line={jukeboxes.data && jukeboxLine(jukeboxes.data, userId, opening)}
+            line={jukeboxText}
             news={missed?.jukebox ?? 0}
           >
-            <Pictures
-              pictures={coversOf(firstToOpen(jukeboxes.data ?? [])).map((uri) => ({ uri }))}
-            />
+            {covers.length > 0 ? (
+              <Pictures pictures={covers.map((uri) => ({ uri }))} />
+            ) : jukeboxText ? (
+              <EmptyPlaces plus={jukeboxText.todo} />
+            ) : null}
           </FeatureCard>
         </View>
       </View>
@@ -280,12 +290,22 @@ function FeatureCard({
 }
 
 /** The time while photos come in, then the photos: before that they are a secret. */
-function RallyPreview({ rally, userId }: { rally?: RallyDTO; userId: string }) {
+function RallyPreview({
+  rally,
+  userId,
+  canAdd,
+}: {
+  rally?: RallyDTO;
+  userId: string;
+  canAdd: boolean;
+}) {
   const groupId = useGroupId();
   const isCollecting = rally?.status === RallyStatus.Submission;
-  const { data = [] } = useRallySubmissions(groupId, isCollecting ? undefined : rally?._id);
+  const { data } = useRallySubmissions(groupId, isCollecting ? undefined : rally?._id);
 
   if (isCollecting) return <TimeLeft rally={rally} small />;
+  if (rally && !data) return null;
+  if (!data?.length) return <EmptyPlaces plus={canAdd} />;
   return (
     <Pictures
       pictures={votingOrder(data, userId).map(({ _id, imageUrl }) => ({

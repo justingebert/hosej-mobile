@@ -110,15 +110,15 @@ export function rallyLine(
   rallies: Rally[],
   userId: string,
   lastSeenAt: string | null,
-  after: string
+  after: FeatureLine
 ): FeatureLine {
-  if (rallies.length === 0) return { text: after, todo: false };
+  if (rallies.length === 0) return after;
 
   const lines = rallies.map(({ status, submissions, updatedAt }) => {
     if (status === "results") {
       // A finished Rally isn't saved again, so this is when the winner came out.
       if (lastSeenAt && new Date(lastSeenAt) >= new Date(updatedAt)) {
-        return { text: after, todo: false };
+        return after;
       }
       return submissions.length === 0 ? NO_PHOTOS : WINNER_NEW;
     }
