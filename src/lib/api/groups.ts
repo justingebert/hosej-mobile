@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { API_URL } from "@/lib/config";
+import { applyGroupPatch } from "@/lib/group-settings";
 import { apiFetch } from "./client";
 import { rallyKeys } from "./rally";
 import type {
   CreateGroupInput,
   GroupDTO,
-  GroupFeaturesDTO,
   GroupInviteDTO,
   GroupListResponseDTO,
   GroupPackDTO,
@@ -199,32 +199,6 @@ export function useAddPack(groupId: string) {
       ]);
     },
   });
-}
-
-/** Mirrors the server's per-settings-key merge onto the cached group. */
-function applyGroupPatch(group: GroupWithAdminDTO, input: UpdateGroupInput): GroupWithAdminDTO {
-  const patch = input.features;
-  const features: GroupFeaturesDTO = patch
-    ? {
-        questions: mergeSettings(group.features.questions, patch.questions),
-        rallies: mergeSettings(group.features.rallies, patch.rallies),
-        jukebox: mergeSettings(group.features.jukebox, patch.jukebox),
-      }
-    : group.features;
-
-  return {
-    ...group,
-    ...(input.name === undefined ? {} : { name: input.name }),
-    features,
-  };
-}
-
-function mergeSettings<T extends { settings: object }>(
-  feature: T,
-  patch?: { settings?: Partial<T["settings"]> }
-): T {
-  if (!patch?.settings) return feature;
-  return { ...feature, settings: { ...feature.settings, ...patch.settings } };
 }
 
 export function useRemoveMember(groupId: string) {

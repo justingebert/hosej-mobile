@@ -1,7 +1,9 @@
 // node --test src/lib/group-settings.test.ts
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { GroupWithAdminDTO } from "./api/types/group.ts";
 import {
+  applyGroupPatch,
   changedSettings,
   daysLabel,
   jukeboxProblem,
@@ -121,4 +123,38 @@ test("how often Photobooths come", () => {
     "5 times a week",
     "Daily",
   ]);
+});
+
+// What the screen shows until the server has answered
+
+const group = {
+  name: "Friends",
+  features: {
+    questions: { settings: { questionsPerDay: 1, packs: ["starter"] } },
+    rallies: { settings: { everyDays: 14 } },
+    jukebox: { settings: { concurrent: ["Jukebox"], activationDays: [1] } },
+    photobooth: { settings: { perWeek: 2 } },
+  },
+} as unknown as GroupWithAdminDTO;
+
+test("saving one setting changes only that one on the screen", () => {
+  const { features } = applyGroupPatch(group, { features: { rallies: { settings: { everyDays: 7 } } } });
+  assert.deepEqual(features, { ...group.features, rallies: { settings: { everyDays: 7 } } });
+});
+
+test("the Photobooth setting shows right away too", () => {
+  const { features } = applyGroupPatch(group, { features: { photobooth: { settings: { perWeek: 0 } } } });
+  assert.deepEqual(features, { ...group.features, photobooth: { settings: { perWeek: 0 } } });
+});
+
+test("a group from before the Photobooth stays without one", () => {
+  const { photobooth: _, ...features } = group.features;
+  const patched = applyGroupPatch({ ...group, features }, { features: { rallies: { settings: { everyDays: 7 } } } });
+  assert.equal("photobooth" in patched.features, false);
+});
+
+test("a new name leaves the settings alone", () => {
+  const patched = applyGroupPatch(group, { name: "Best friends" });
+  assert.equal(patched.name, "Best friends");
+  assert.equal(patched.features, group.features);
 });

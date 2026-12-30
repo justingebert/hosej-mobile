@@ -22,8 +22,8 @@ type UploadTarget = {
 //   1. apiFetch    → presigned S3 POST (Bearer + JSON)
 //   2. expo/fetch  → the file straight to S3 (no Bearer; auth is in the fields)
 //   3. caller      → persists the returned key wherever it belongs
-// The S3 step uses expo/fetch + an expo-file-system File (the SDK 55 way), not
-// the legacy { uri, name, type } FormData shape.
+// The S3 step uses expo/fetch + an expo-file-system File, not the legacy
+// { uri, name, type } FormData shape.
 export async function uploadImage(
   asset: PickedImage,
   { groupId, entity, entityId, userId }: UploadTarget
