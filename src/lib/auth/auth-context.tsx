@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import * as Crypto from "expo-crypto";
 import { useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api/client";
-import { ApiError } from "@/lib/api/errors";
+import { ApiError, isSignInOver } from "@/lib/api/errors";
 import { disablePush } from "@/lib/push/push";
 import {
   loginWithDeviceId as apiLoginWithDeviceId,
@@ -45,10 +45,6 @@ type AuthContextValue = {
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-
-function isTerminalRefreshError(error: unknown): boolean {
-  return error instanceof ApiError && [400, 401, 403].includes(error.status);
-}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
@@ -138,7 +134,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await applyAuth(res);
       } catch (error) {
         if (!isActive()) return;
-        if (isTerminalRefreshError(error)) {
+        if (isSignInOver(error)) {
           const recovered = await recoverDeviceSession();
           if (!isActive()) return;
           if (!recovered) await reset(true);
