@@ -1,11 +1,13 @@
 import { type Href, useRouter } from "expo-router";
 import { View } from "react-native";
-import { CHRISTMAS, SnowCap } from "@/components/groups/christmas";
+import {
+  HOME_ROWS,
+  HomeCard,
+  HomeCardSkeleton,
+  HomeRing,
+} from "@/components/groups/home-card";
 import { Pictures } from "@/components/groups/pictures";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { CountBadge } from "@/components/ui/count-badge";
-import { ProgressRing } from "@/components/ui/progress-ring";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
 import type { GroupMemberDTO } from "@/lib/api/types/group";
@@ -38,45 +40,38 @@ export function PhotoboothCard({
   const open = () => router.push(`/groups/${groupId}/photobooth` as Href);
 
   const todo = !!photobooth && needsYou(photobooth, userId);
-  const showsRing = !!photobooth && isOpenNow(photobooth);
-  const done = photobooth ? countIn(photobooth, members) : 0;
-  const line = photobooth
-    ? !todo && startedLabel(photobooth.startedAt)
-    : photobooth === null && "The first one comes at a surprise time.";
+  const when = photobooth ? startedLabel(photobooth.startedAt) : null;
+  const pictures = photosInOrder(photobooth?.photos ?? [], userId).map(({ _id, backUrl }) => ({
+    uri: backUrl,
+    cacheKey: _id,
+  }));
+  const line = photobooth === null ? "The first one comes at a surprise time." : null;
 
   return (
-    <View>
-      <Card
-        tone={todo ? "active" : "plain"}
-        size="small"
-        className="gap-3"
-        // While the button is there, a screen reader finds the texts and the button one by one.
-        accessible={!todo}
-        accessibilityLabel={["Photobooth", news > 0 && `${news} new`, line]
-          .filter(Boolean)
-          .join(", ")}
-        onPress={open}
-      >
-        <View className="flex-row items-center justify-between gap-3">
-          <View className="shrink gap-1">
-            <View className="flex-row flex-wrap items-center gap-2">
-              <Text variant="heading">Photobooth</Text>
-              {isNewFeature() ? <NewTag /> : null}
-            </View>
-            {line ? <Text className="text-muted-foreground">{line}</Text> : null}
-          </View>
-          {showsRing && members.length > 0 ? (
-            // Clear of the count on the corner.
-            <View className="mr-2 mt-2">
-              <ProgressRing
-                size={36}
-                value={(done / members.length) * 100}
-                label={`${done} of ${members.length} photos are in`}
-              />
-            </View>
-          ) : null}
-        </View>
-
+    <HomeCard
+      title="Photobooth"
+      tag={isNewFeature() ? <NewTag /> : null}
+      tone={todo ? "active" : "plain"}
+      news={news}
+      corner={
+        photobooth && isOpenNow(photobooth) && members.length > 0 ? (
+          <HomeRing
+            done={countIn(photobooth, members)}
+            total={members.length}
+            label={`${countIn(photobooth, members)} of ${members.length} photos are in`}
+          />
+        ) : when ? (
+          <Text variant="secondary">{when}</Text>
+        ) : null
+      }
+      // While the button is there, a screen reader finds the texts and the button one by one.
+      accessible={!todo}
+      accessibilityLabel={["Photobooth", news > 0 && `${news} new`, when, line]
+        .filter(Boolean)
+        .join(", ")}
+      onPress={open}
+    >
+      <View className={HOME_ROWS.photobooth}>
         {todo ? (
           <Button
             size="lg"
@@ -85,19 +80,13 @@ export function PhotoboothCard({
           >
             <Text>Take your photo</Text>
           </Button>
-        ) : photobooth?.photos ? (
-          <Pictures
-            max={7}
-            pictures={photosInOrder(photobooth.photos, userId).map(({ _id, backUrl }) => ({
-              uri: backUrl,
-              cacheKey: _id,
-            }))}
-          />
-        ) : null}
-        {CHRISTMAS ? <SnowCap seed={9} depth={0.7} /> : null}
-      </Card>
-      <CountBadge count={news} />
-    </View>
+        ) : line ? (
+          <Text variant="secondary">{line}</Text>
+        ) : (
+          <Pictures max={7} pictures={pictures} />
+        )}
+      </View>
+    </HomeCard>
   );
 }
 
@@ -111,9 +100,10 @@ function NewTag() {
 
 export function PhotoboothCardSkeleton() {
   return (
-    <Card size="small" className="min-h-[84px] gap-3" accessible accessibilityLabel="Loading">
-      <Skeleton className="mt-1 h-5 w-[130px]" />
-      <Skeleton className="h-4 w-[100px]" />
-    </Card>
+    <HomeCardSkeleton ring>
+      <View className={HOME_ROWS.photobooth}>
+        <Skeleton className="h-4 w-[180px]" />
+      </View>
+    </HomeCardSkeleton>
   );
 }

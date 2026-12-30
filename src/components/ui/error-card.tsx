@@ -14,6 +14,12 @@ type ErrorCardProps = {
   isRetrying?: boolean;
 };
 
+/** What to say below the title. A refusal by the server is shown as it is. */
+export function errorLine(error: unknown): string {
+  const refused = error instanceof ApiError && error.status >= 400 && error.status < 500;
+  return refused ? error.message : "Check your connection and try again.";
+}
+
 /**
  * The single error view for failed queries, where the missing content would
  * have been. For mutation/action errors, prefer a toast over this card.
@@ -24,12 +30,10 @@ export function ErrorCard({
   onRetry,
   isRetrying = false,
 }: ErrorCardProps) {
-  const refused = error instanceof ApiError && error.status >= 400 && error.status < 500;
-
   return (
     <PageNote
       title={title}
-      line={refused ? error.message : "Check your connection and try again."}
+      line={errorLine(error)}
       className="min-h-[280px]"
     >
       {onRetry ? (
