@@ -142,6 +142,9 @@ new RNR components by copying the uniwind source manually.
   section (one part of a page: results, chat), `onPress` makes all of it tappable.
   Text, buttons and rings inside take the right colors by themselves, and
   `bg-card` inside a card is grey.
+- `HomeCard` (`components/groups/home-card`) — every card on a group's Home, with
+  `HOME_ROWS` for what is in it. No card there changes its size or place when its state
+  changes: rows stay when they are empty, and loading and errors use the same card.
 - `BottomBar` — the button or field that stays at the bottom, above the keyboard.
   Goes after `Screen`, both in one `flex-1` View. Not on tab pages.
 - `Field` — the text field; `left`/`right` for icons, `multiline`.
