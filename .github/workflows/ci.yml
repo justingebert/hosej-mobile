@@ -21,11 +21,4 @@ jobs:
 
       - run: npm ci
 
-      # Creates expo-env.d.ts and the types of the routes, which are not in git.
-      - run: npx expo customize tsconfig.json
-
-      - run: npx tsc --noEmit
-
-      - run: npm run lint
-
-      - run: npm test
+      - run: npm run check

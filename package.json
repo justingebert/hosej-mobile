@@ -10,8 +10,9 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --test \"src/**/*.test.ts\"",
-    "update:production": "npx eas-cli@latest update --channel production --environment production"
+    "test": "node --import ./src/test/setup.ts --test \"src/**/*.test.ts\"",
+    "check": "expo customize tsconfig.json && tsc --noEmit && tsc --noEmit -p tsconfig.test.json && npm run lint && npm test",
+    "update:production": "node scripts/check-release.mjs && npm run check && npx eas-cli@latest update --channel production --environment production"
   },
   "dependencies": {
     "@expo/ui": "~58.2.1",
@@ -70,6 +71,7 @@
     "victory-native": "^42.0.1"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",

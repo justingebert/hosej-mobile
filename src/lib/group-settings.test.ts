@@ -93,7 +93,7 @@ test("days of the month", () => {
 // What gets saved
 
 test("only what changed is sent", () => {
-  const saved = { names: ["Jukebox"], everyDays: 14 };
+  const saved: { names: string[]; everyDays: number | null } = { names: ["Jukebox"], everyDays: 14 };
   assert.deepEqual(changedSettings(saved, { ...saved, everyDays: null }), { everyDays: null });
   assert.equal(changedSettings(saved, { ...saved }), null);
 });
