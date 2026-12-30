@@ -17,7 +17,6 @@ import {
 } from "@/lib/api/types/rally";
 import { useGroupId } from "@/lib/group-id";
 import { dayString, tomorrow } from "@/lib/rally-state";
-import { toastSuccess } from "@/lib/toast";
 
 type Draft = { task: string; days: number; startOn: Date | null };
 
@@ -38,15 +37,8 @@ export function CreateRallyScreen() {
         ...(startOn ? { startOn: dayString(startOn) } : {}),
       },
       {
-        onSuccess: () => {
-          // Unless they are already writing the next one.
-          setDraft((now) => (now === draft ? EMPTY : now));
-          toastSuccess(
-            startOn
-              ? `Your Rally starts on ${startOn.toLocaleDateString("en-US", { month: "long", day: "numeric" })}`
-              : "Your Rally is in line"
-          );
-        },
+        // Unless they are already writing the next one.
+        onSuccess: () => setDraft((now) => (now === draft ? EMPTY : now)),
       }
     );
   };

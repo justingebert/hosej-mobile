@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "./client";
 import { uploadImage, type PickedImage } from "./upload";
 import { haptics } from "@/lib/haptics";
+import { POINTS } from "@/lib/points";
 import type {
   CreateRallyInput,
   RallyDTO,
@@ -63,6 +64,7 @@ export function useCreateRally(groupId: string) {
       }),
     meta: {
       errorToastTitle: "Could not create rally",
+      points: POINTS.rally,
     },
     // It waits for its turn, but that can change what the page says comes next.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: rallyKeys.active(groupId) }),
@@ -106,6 +108,7 @@ export function useSubmitPhoto(groupId: string, rallyId: string, userId: string 
     },
     meta: {
       errorToastTitle: "Could not submit your photo",
+      points: POINTS.rallyPhoto,
     },
     onSuccess: async () => {
       haptics.success();
@@ -128,6 +131,7 @@ export function useVoteOnSubmission(groupId: string, rallyId: string) {
       }),
     meta: {
       errorToastTitle: "Could not submit your vote",
+      points: POINTS.rallyVote,
     },
     onSuccess: async () => {
       haptics.success();

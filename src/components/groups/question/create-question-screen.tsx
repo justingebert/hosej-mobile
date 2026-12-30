@@ -25,7 +25,6 @@ import {
   type QuestionKind,
 } from "@/lib/question-draft";
 import { KIND_NAMES } from "@/lib/question-kinds";
-import { toastSuccess } from "@/lib/toast";
 
 const KINDS: QuestionKind[] = ["custom", "users", "pairing", "rating", "text"];
 
@@ -58,7 +57,6 @@ export function CreateQuestionScreen() {
           // Unless they are already writing the next one.
           setDraft((now) => (now === draft ? EMPTY_DRAFT : now));
           setPicture((now) => (now === picture ? null : now));
-          toastSuccess("Your question is in the pool");
         },
       }
     );

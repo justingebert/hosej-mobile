@@ -4,6 +4,7 @@ import { apiFetch } from "./client";
 import { uploadImage, type PickedImage } from "./upload";
 import { haptics } from "@/lib/haptics";
 import { useAuth } from "@/lib/auth/auth-context";
+import { POINTS } from "@/lib/points";
 import type {
   ActiveQuestionsResponseDTO,
   CreateQuestionInput,
@@ -58,6 +59,7 @@ export function useCreateQuestion(groupId: string) {
     },
     meta: {
       errorToastTitle: "Could not create question",
+      points: POINTS.question,
     },
   });
 }
@@ -107,6 +109,7 @@ export function useVoteOnQuestion(groupId: string) {
       ),
     meta: {
       errorToastTitle: "Could not submit vote",
+      points: POINTS.questionVote,
     },
     onSuccess: async (_data, variables) => {
       haptics.success();
