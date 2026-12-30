@@ -8,6 +8,7 @@ import {
   initialWindowMetrics,
 } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
+import { PointsFlight } from "@/components/ui/points";
 import { toastConfig } from "@/components/ui/toast";
 import { AuthProvider } from "@/lib/auth/auth-context";
 import { PushBridge } from "@/lib/push/hooks";
@@ -26,6 +27,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
               {children}
             </AuthProvider>
             <StatusBar style="auto" />
+            <PointsFlight />
             <Toast config={toastConfig} topOffset={60} />
           </QueryClientProvider>
         </SafeAreaProvider>

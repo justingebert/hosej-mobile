@@ -157,6 +157,9 @@ new RNR components by copying the uniwind source manually.
 - `CountBadge` — how much is new, on a card's corner. Goes after the card, both in one
   View; the card's label has to say the number.
 - `ProgressRing` — how many answered, 0 to 100. Needs a `label` to be read out.
+- Points — an action that gives some says so in its mutation: `meta: { points: POINTS.rally }`
+  (`lib/points`, same numbers as the server). They then fly from the pressed `Button` to the
+  `HeaderTrophy`, which the page needs in its header. No success toast on top of that.
 - `ResultBar` — one answer with its share, the same for every kind of question.
 - `useHeaderOptions`, `HeaderButton`, `HeaderBackButton` (`ui/header`) — the
   system's header in the app's colors. Titles are the navigator's `title`.

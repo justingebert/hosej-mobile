@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { haptics } from "@/lib/haptics";
+import { POINTS } from "@/lib/points";
 import { apiFetch } from "./client";
 import type { PhotoboothDTO, PhotoboothResponseDTO } from "./types/photobooth";
 import { uploadImage } from "./upload";
@@ -53,7 +54,7 @@ export function useSendPhotobooth(groupId: string, photoboothId: string, userId:
         body: JSON.stringify({ backKey, frontKey }),
       });
     },
-    meta: { errorToastTitle: "Couldn’t send your photos" },
+    meta: { errorToastTitle: "Couldn’t send your photos", points: POINTS.photobooth },
     onSuccess: () => haptics.success(),
     // Also after an error: it may be over by now, or the answer got lost on the way.
     onSettled: () => queryClient.invalidateQueries({ queryKey: photoboothKeys.latest(groupId) }),

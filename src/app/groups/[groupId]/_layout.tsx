@@ -4,9 +4,9 @@ import {
   useNavigationState,
   useRoute,
 } from "expo-router/react-navigation";
-import { Trophy } from "lucide-react-native";
 
-import { HeaderBackButton, HeaderButton, useHeaderOptions } from "@/components/ui/header";
+import { HeaderBackButton, useHeaderOptions } from "@/components/ui/header";
+import { HeaderTrophy } from "@/components/ui/points";
 import { useGroup } from "@/lib/api/groups";
 import { GroupIdProvider } from "@/lib/group-id";
 
@@ -20,6 +20,10 @@ export default function GroupLayout() {
   const { key } = useRoute();
   const firstPage = useNavigationState(
     (state) => state.routes.find((route) => route.key === key)?.state?.routes[0].key
+  );
+
+  const trophy = () => (
+    <HeaderTrophy onPress={() => router.push(`/groups/${groupId}/leaderboard` as Href)} />
   );
 
   const tabTitles: Record<string, string> = {
@@ -52,33 +56,27 @@ export default function GroupLayout() {
           name="(tabs)"
           options={({ route }) => {
             const tab = getFocusedRouteNameFromRoute(route) ?? "dashboard";
-            const hasLeaderboard = tab === "dashboard" || tab === "stats";
             return {
               title: tabTitles[tab],
               headerLeft: () => (
                 <HeaderBackButton label="All groups" onPress={() => router.dismissTo("/")} />
               ),
-              headerRight: hasLeaderboard
-                ? () => (
-                    <HeaderButton
-                      icon={Trophy}
-                      label="Leaderboard"
-                      onPress={() => router.push(`/groups/${groupId}/leaderboard` as Href)}
-                    />
-                  )
-                : undefined,
+              headerRight: tab === "history" || tab === "settings" ? undefined : trophy,
             };
           }}
         />
         <Stack.Screen
           name="question"
-          options={{ title: "Today’s question", animation: "fade_from_bottom" }}
+          options={{ title: "Today’s question", animation: "fade_from_bottom", headerRight: trophy }}
         />
         <Stack.Screen
           name="photobooth"
-          options={{ title: "Photobooth", animation: "fade_from_bottom" }}
+          options={{ title: "Photobooth", animation: "fade_from_bottom", headerRight: trophy }}
         />
-        <Stack.Screen name="rally" options={{ title: "Rally", animation: "fade_from_bottom" }} />
+        <Stack.Screen
+          name="rally"
+          options={{ title: "Rally", animation: "fade_from_bottom", headerRight: trophy }}
+        />
         <Stack.Screen
           name="jukebox"
           options={{ title: "Jukebox", animation: "fade_from_bottom" }}

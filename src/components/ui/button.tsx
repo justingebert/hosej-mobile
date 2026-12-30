@@ -1,9 +1,10 @@
 import { TextClassContext } from "@/components/ui/text";
 import { haptics, type HapticStyle } from "@/lib/haptics";
+import { rememberPress } from "@/lib/points";
 import { cn } from "@/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
-import { Children, isValidElement, type ReactNode } from "react";
-import { Pressable, View, type ViewProps } from "react-native";
+import { Children, isValidElement, useRef, type ReactNode } from "react";
+import { Pressable, View, type ViewInstance, type ViewProps } from "react-native";
 import { ButtonSurface } from "./button-surface";
 
 const buttonVariants = cva("shrink-0 flex-row items-center justify-center gap-2", {
@@ -66,8 +67,13 @@ function Button({
   accessibilityLabel,
   ...props
 }: ButtonProps) {
+  const ref = useRef<ViewInstance>(null);
+
   function handlePress() {
     if (haptic) haptics[haptic]();
+    ref.current?.measureInWindow((x, y, width, height) =>
+      rememberPress({ x: x + width / 2, y: y + height / 2 })
+    );
     onPress?.();
   }
 
@@ -96,7 +102,7 @@ function Button({
     >
       {/* Claiming the touch keeps a pressable card around the button from
           firing too: React Native doesn't know the native button took it. */}
-      <View {...props} className={layout} onStartShouldSetResponder={() => true}>
+      <View {...props} ref={ref} className={layout} onStartShouldSetResponder={() => true}>
         <ButtonSurface
           variant={variant ?? "default"}
           label={accessibilityLabel ?? textOf(children)}
