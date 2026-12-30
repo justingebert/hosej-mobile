@@ -1,10 +1,9 @@
-// Christmas and New Year 2026 on a group's Home: a firework in the card, snow on the
-// cards, party hats on the faces.
+// New Year 2026 on a group's Home: a firework in the card and party hats on the faces.
 // It stops by itself. To take it out, delete this file and the lines in
 // group-dashboard-screen.tsx and avatar-stack.tsx that then no longer compile.
 import { useIsFocused } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, useColorScheme, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, { useReducedMotion } from "react-native-reanimated";
 import Svg, { Circle, G, Path } from "react-native-svg";
 import { useUniwind } from "uniwind";
@@ -12,13 +11,7 @@ import { useUniwind } from "uniwind";
 /** The switch: on until the end of 6 January 2027. `false` turns it off now. */
 export const CHRISTMAS = Date.now() < new Date(2027, 0, 7).getTime();
 
-/** Always the same "random" number from 0 to 1 for the same input. */
-function noise(seed: number) {
-  const value = Math.sin(seed * 127.1 + 11.7) * 43758.5453;
-  return value - Math.floor(value);
-}
-
-/** A firework behind the content of a card. Goes first inside the card. */
+/** A firework behind the content of a card. Goes inside the card. */
 export function Firework() {
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
 
@@ -27,8 +20,8 @@ export function Firework() {
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      className="overflow-hidden rounded-[32px]"
-      style={StyleSheet.absoluteFill}
+      className="overflow-hidden rounded-[28px]"
+      style={[StyleSheet.absoluteFill, { zIndex: -1 }]}
       onLayout={({ nativeEvent }) => setSize(nativeEvent.layout)}
     >
       {size
@@ -114,62 +107,6 @@ function Burst({
       </Svg>
     </Animated.View>
   );
-}
-
-const ABOVE = 8;
-const CAP_HEIGHT = 44;
-
-/** Snow lying on the top edge of a card. Goes last inside the card. */
-export function SnowCap({ seed, depth = 1 }: { seed: number; depth?: number }) {
-  const [width, setWidth] = useState(0);
-  // White snow can't be seen on a white page or, in dark mode, on the white active card.
-  const page = useColorScheme();
-  const { theme: card } = useUniwind();
-  const [snow, shade] =
-    page === "dark" && card === "dark" ? ["#ffffff", "#c9d8e8"] : ["#e6eff8", "#b9cee4"];
-
-  return (
-    <View
-      pointerEvents="none"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{ position: "absolute", left: 0, right: 0, top: -ABOVE, height: CAP_HEIGHT }}
-      onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
-    >
-      {width > 0 ? (
-        <Svg width={width} height={CAP_HEIGHT}>
-          <Path d={capPath(width, seed, depth, 2.5)} fill={shade} />
-          <Path d={capPath(width, seed, depth, 0)} fill={snow} />
-        </Svg>
-      ) : null}
-    </View>
-  );
-}
-
-function capPath(width: number, seed: number, depth: number, lower: number) {
-  const side = ABOVE + 9 * depth;
-  const steps = Math.max(4, Math.round(width / 38 / 2) * 2);
-  // Along the bottom from right to left: thick and thin places in turn, thick at both ends.
-  const points = Array.from({ length: steps + 1 }, (_, index) => {
-    const thick = index % 2 === 0;
-    const shift = index > 0 && index < steps ? (noise(seed * 7 + index) - 0.5) * 14 : 0;
-    return {
-      x: width - 13 - (index * (width - 26)) / steps + shift,
-      y: ABOVE + (thick ? 13 + noise(seed * 31 + index) * 9 : 4 + noise(seed * 57 + index) * 5) * depth + lower,
-    };
-  });
-  const [first] = points;
-  const last = points[steps];
-
-  let path = `M0 ${side} C0 6 14 1 32 1 L${width - 32} 1 C${width - 14} 1 ${width} 6 ${width} ${side}`;
-  path += ` C${width} ${first.y - 3} ${width - 5} ${first.y} ${first.x} ${first.y}`;
-  for (let index = 1; index <= steps; index++) {
-    const from = points[index - 1];
-    const to = points[index];
-    const middle = (from.x + to.x) / 2;
-    path += ` C${middle} ${from.y} ${middle} ${to.y} ${to.x} ${to.y}`;
-  }
-  return `${path} C5 ${last.y} 0 ${last.y - 3} 0 ${side} Z`;
 }
 
 /** Cone, and its stripes and pompom. */
