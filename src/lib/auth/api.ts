@@ -1,6 +1,7 @@
 import { fetch } from "expo/fetch";
 import { API_URL } from "@/lib/config";
 import { ApiError } from "@/lib/api/errors";
+import { HEADERS } from "@/lib/api/headers";
 
 // Compact user summary returned by every mobile auth endpoint (server-side
 // `authUserSummary`). The full profile is fetched separately via GET /api/users.
@@ -31,7 +32,7 @@ async function authPost(path: string, body: unknown): Promise<AuthResponse> {
   try {
     res = await fetch(`${API_URL}${path}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-hosej-client": "mobile" },
+      headers: HEADERS,
       body: JSON.stringify(body),
     });
   } catch {
@@ -84,7 +85,7 @@ export async function logout(refreshToken: string): Promise<void> {
   try {
     await fetch(`${API_URL}/api/auth/mobile/logout`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-hosej-client": "mobile" },
+      headers: HEADERS,
       body: JSON.stringify({ refreshToken }),
     });
   } catch {

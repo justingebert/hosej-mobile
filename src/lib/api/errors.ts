@@ -12,6 +12,11 @@ export class ApiError extends Error {
   }
 }
 
+/** The server refused the sign-in itself, so trying again won't help. No connection or a broken server isn't that. */
+export function isSignInOver(error: unknown): boolean {
+  return error instanceof ApiError && [400, 401, 403].includes(error.status);
+}
+
 export function getErrorMessage(error: unknown, fallback = "Something went wrong."): string {
   if (error instanceof Error) return error.message;
   if (typeof error === "string") return error;

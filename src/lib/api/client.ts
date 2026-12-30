@@ -1,6 +1,7 @@
 import { fetch } from "expo/fetch";
 import { API_URL } from "@/lib/config";
-import { ApiError, getErrorMessage } from "@/lib/api/errors";
+import { ApiError, getErrorMessage, isSignInOver } from "@/lib/api/errors";
+import { HEADERS } from "@/lib/api/headers";
 import { refreshTokens } from "@/lib/auth/api";
 import {
   clearTokens,
@@ -59,8 +60,7 @@ async function rawFetch(
     return await fetch(`${API_URL}${path}`, {
       ...options,
       headers: {
-        "Content-Type": "application/json",
-        "x-hosej-client": "mobile",
+        ...HEADERS,
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...options.headers,
       },
@@ -106,10 +106,6 @@ async function doRefresh(): Promise<RefreshResult> {
     return { status: "refreshed", accessToken: res.accessToken };
   } catch (error) {
     if (getAuthRevision() !== revision) return { status: "stale" };
-    return isTerminalRefreshError(error) ? { status: "failed" } : { status: "unavailable", error };
+    return isSignInOver(error) ? { status: "failed" } : { status: "unavailable", error };
   }
-}
-
-function isTerminalRefreshError(error: unknown): boolean {
-  return error instanceof ApiError && [400, 401, 403].includes(error.status);
 }
