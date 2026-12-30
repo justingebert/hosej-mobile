@@ -1,10 +1,3 @@
----
-paths:
-  - "src/app/**/*.tsx"
-  - "src/components/**/*.tsx"
-  - "src/global.css"
----
-
 # UI Components
 
 Reusable primitives live in `src/components/ui/`, styled with uniwind

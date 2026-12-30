@@ -46,8 +46,12 @@ app-example
 .vscode
 
 #custom
-.claude/*
-!.claude/rules/
+.claude
 example
 .agents
 skills-lock.json
+
+# Notes stay local, only these are shared
+docs/*
+!docs/screens.md
+!docs/ui.md
