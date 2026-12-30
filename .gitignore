@@ -46,7 +46,8 @@ app-example
 .vscode
 
 #custom
-.claude
+.claude/*
+!.claude/rules/
 example
 .agents
 skills-lock.json
