@@ -41,7 +41,7 @@ export function startedLabel(startedAt: string, now = new Date()): string {
         : start.toLocaleDateString(
             "en-US",
             days < 7
-              ? { weekday: "long" }
+              ? { weekday: "short" }
               : {
                   month: "short",
                   day: "numeric",

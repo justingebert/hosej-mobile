@@ -6,7 +6,7 @@ import {
   HomeCardSkeleton,
   HomeRing,
 } from "@/components/groups/home-card";
-import { Pictures } from "@/components/groups/pictures";
+import { EmptyPlaces, Pictures } from "@/components/groups/pictures";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
@@ -40,12 +40,15 @@ export function PhotoboothCard({
   const open = () => router.push(`/groups/${groupId}/photobooth` as Href);
 
   const todo = !!photobooth && needsYou(photobooth, userId);
-  const when = photobooth ? startedLabel(photobooth.startedAt) : null;
+  const when = photobooth
+    ? startedLabel(photobooth.startedAt)
+    : photobooth === null
+      ? "Surprise time"
+      : null;
   const pictures = photosInOrder(photobooth?.photos ?? [], userId).map(({ _id, backUrl }) => ({
     uri: backUrl,
     cacheKey: _id,
   }));
-  const line = photobooth === null ? "The first one comes at a surprise time." : null;
 
   return (
     <HomeCard
@@ -66,7 +69,7 @@ export function PhotoboothCard({
       }
       // While the button is there, a screen reader finds the texts and the button one by one.
       accessible={!todo}
-      accessibilityLabel={["Photobooth", news > 0 && `${news} new`, when, line]
+      accessibilityLabel={["Photobooth", news > 0 && `${news} new`, when]
         .filter(Boolean)
         .join(", ")}
       onPress={open}
@@ -80,8 +83,8 @@ export function PhotoboothCard({
           >
             <Text>Take your photo</Text>
           </Button>
-        ) : line ? (
-          <Text variant="secondary">{line}</Text>
+        ) : photobooth === null ? (
+          <EmptyPlaces />
         ) : (
           <Pictures max={7} pictures={pictures} />
         )}
