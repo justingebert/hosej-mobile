@@ -1,6 +1,8 @@
 // What the group's settings say and send, as plain rules.
 // Tests: node --test src/lib/group-settings.test.ts
 
+import type { GroupFeaturesDTO, GroupWithAdminDTO, UpdateGroupInput } from "@/lib/api/types/group";
+
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -125,4 +127,32 @@ export function jukeboxProblem(names: string[], days: number[]): string | null {
   // Without a day there would never be a new Jukebox again.
   if (days.length === 0) return "Pick at least one day.";
   return null;
+}
+
+/** Mirrors the server's per-settings-key merge onto the cached group. */
+export function applyGroupPatch(group: GroupWithAdminDTO, input: UpdateGroupInput): GroupWithAdminDTO {
+  const patch = input.features;
+  const { photobooth } = group.features;
+  const features: GroupFeaturesDTO = patch
+    ? {
+        questions: mergeSettings(group.features.questions, patch.questions),
+        rallies: mergeSettings(group.features.rallies, patch.rallies),
+        jukebox: mergeSettings(group.features.jukebox, patch.jukebox),
+        ...(photobooth && { photobooth: mergeSettings(photobooth, patch.photobooth) }),
+      }
+    : group.features;
+
+  return {
+    ...group,
+    ...(input.name === undefined ? {} : { name: input.name }),
+    features,
+  };
+}
+
+function mergeSettings<T extends { settings: object }>(
+  feature: T,
+  patch?: { settings?: Partial<T["settings"]> }
+): T {
+  if (!patch?.settings) return feature;
+  return { ...feature, settings: { ...feature.settings, ...patch.settings } };
 }
