@@ -110,6 +110,12 @@ export function ChatMessages({
           })}
         </View>
       )}
+      {/* More of the card below its end: it shows when you drag past the end on iOS. */}
+      <View
+        pointerEvents="none"
+        className="bg-surface"
+        style={{ position: "absolute", bottom: -1000, left: 0, right: 0, height: 1000 }}
+      />
     </Card>
   );
 }
