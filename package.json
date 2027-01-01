@@ -11,6 +11,7 @@
     "lint": "expo lint",
     "test": "node --import ./src/test/setup.ts --test \"src/**/*.test.ts\"",
     "check": "expo customize tsconfig.json && tsc --noEmit && tsc --noEmit -p tsconfig.test.json && npm run lint && npm test",
+    "update:preview": "npm run check && npx eas-cli@latest update --channel preview --environment production",
     "update:production": "node scripts/check-release.mjs && npm run check && npx eas-cli@latest update --channel production --environment production"
   },
   "dependencies": {

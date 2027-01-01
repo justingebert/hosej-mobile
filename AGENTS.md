@@ -32,6 +32,7 @@ node --import ./src/test/setup.ts --test src/lib/profile.test.ts   # one test fi
 - Both repos are public. No secrets, and nothing about a security hole that is still open.
 - `npm run update:production` sends the code to everybody's phone. Only when Justin asks. It only takes what is
   on GitHub's `main`.
+- `npm run update:preview` sends the code you have right now to phones with a preview build. They use the live server.
 - An update carries JavaScript, styles and images. A new or upgraded native package, `app.json` and the icon need a
   new build. Say so before you add one.
 
