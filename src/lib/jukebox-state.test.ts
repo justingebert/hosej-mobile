@@ -1,7 +1,14 @@
 // node --test src/lib/jukebox-state.test.ts
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { firstToOpen, inOrder, nextJukebox, openingDay, songLists } from "./jukebox-state.ts";
+import {
+  firstToOpen,
+  inOrder,
+  nextJukebox,
+  openingDay,
+  songLinks,
+  songLists,
+} from "./jukebox-state.ts";
 
 let count = 0;
 /** `mine`: my rating. The server also calls my own song rated. */
@@ -140,4 +147,20 @@ test("no days, no next one", () => {
 test("how the day is said", () => {
   assert.equal(openingDay(new Date(2027, 0, 1, 5), new Date(2026, 11, 24, 12)), "on January 1");
   assert.equal(openingDay(new Date(2027, 0, 1, 5), new Date(2027, 0, 1, 1)), "today");
+});
+
+// Links
+
+test("a link opens the song itself where its address is known, and a search elsewhere", () => {
+  const song = { title: "Haus am See", artist: "Peter Fox" };
+  const search = "Haus%20am%20See%20Peter%20Fox";
+  const appleMusicUrl = "https://music.apple.com/de/album/haus-am-see/1?i=2";
+
+  const fromSpotify = songLinks({ ...song, spotifyTrackId: "abc" });
+  assert.equal(fromSpotify.Spotify, "https://open.spotify.com/track/abc");
+  assert.equal(fromSpotify["Apple Music"], `https://music.apple.com/de/search?term=${search}`);
+
+  const fromApple = songLinks({ ...song, appleMusicUrl });
+  assert.equal(fromApple.Spotify, `https://open.spotify.com/search/${search}`);
+  assert.equal(fromApple["Apple Music"], appleMusicUrl);
 });
