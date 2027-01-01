@@ -3,6 +3,7 @@ import Svg, { Path } from "react-native-svg";
 import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { Text } from "@/components/ui/text";
 import type { JukeboxSongDTO } from "@/lib/api/types/jukebox";
+import { songLinks } from "@/lib/jukebox-state";
 
 // Lucide has no brand logos. The shapes are from simpleicons.org.
 const LOGOS = {
@@ -21,23 +22,17 @@ const LOGOS = {
 };
 
 export function SongLinks({ song }: { song: JukeboxSongDTO }) {
-  const term = encodeURIComponent(`${song.title} ${song.artist}`);
-
-  const links = [
-    { label: "Spotify", url: `https://open.spotify.com/track/${song.spotifyTrackId}` },
-    { label: "Apple Music", url: `https://music.apple.com/de/search?term=${term}` },
-    { label: "YouTube", url: `https://www.youtube.com/results?search_query=${term}` },
-  ] as const;
+  const links = songLinks(song);
 
   return (
     <View className="flex-row flex-wrap gap-1.5">
-      {links.map(({ label, url }) => (
+      {(["Spotify", "Apple Music", "YouTube"] as const).map((label) => (
         <HapticPressable
           key={label}
           haptic="light"
           role="link"
           accessibilityLabel={`Listen on ${label}`}
-          onPress={() => Linking.openURL(url)}
+          onPress={() => Linking.openURL(links[label])}
           className="min-h-11 grow flex-row items-center justify-center gap-1 rounded-full bg-card px-2 active:bg-control"
         >
           <Svg width={18} height={18} viewBox="0 0 24 24">

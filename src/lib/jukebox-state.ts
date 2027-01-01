@@ -43,6 +43,23 @@ function averageOf(ratings: Rating[]) {
   return ratings.reduce((sum, { rating }) => sum + rating, 0) / ratings.length;
 }
 
+/** Songs come from Apple. Only older ones have an id from Spotify. */
+export function songLinks(song: {
+  title: string;
+  artist: string;
+  spotifyTrackId?: string;
+  appleMusicUrl?: string;
+}) {
+  const search = encodeURIComponent(`${song.title} ${song.artist}`);
+  return {
+    Spotify: song.spotifyTrackId
+      ? `https://open.spotify.com/track/${song.spotifyTrackId}`
+      : `https://open.spotify.com/search/${search}`,
+    "Apple Music": song.appleMusicUrl ?? `https://music.apple.com/de/search?term=${search}`,
+    YouTube: `https://www.youtube.com/results?search_query=${search}`,
+  };
+}
+
 /**
  * As in the group's settings. The server creates them in that order, one after
  * the other, and sends the newest first.

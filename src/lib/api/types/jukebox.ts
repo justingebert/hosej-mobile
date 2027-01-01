@@ -20,7 +20,9 @@ export interface SongRatingDTO {
 // the server folds "can't rate this" into one flag.
 export interface JukeboxSongDTO {
   _id: string;
-  spotifyTrackId: string;
+  /** Only older songs, from Spotify. */
+  spotifyTrackId?: string;
+  appleMusicUrl?: string;
   title: string;
   artist: string;
   album: string;
