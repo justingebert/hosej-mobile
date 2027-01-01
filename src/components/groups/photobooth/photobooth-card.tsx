@@ -14,7 +14,6 @@ import type { GroupMemberDTO } from "@/lib/api/types/group";
 import type { PhotoboothDTO } from "@/lib/api/types/photobooth";
 import {
   countIn,
-  isNewFeature,
   isOpenNow,
   needsYou,
   photosInOrder,
@@ -53,7 +52,6 @@ export function PhotoboothCard({
   return (
     <HomeCard
       title="Photobooth"
-      tag={isNewFeature() ? <NewTag /> : null}
       tone={todo ? "active" : "plain"}
       news={news}
       corner={
@@ -90,14 +88,6 @@ export function PhotoboothCard({
         )}
       </View>
     </HomeCard>
-  );
-}
-
-function NewTag() {
-  return (
-    <View className="rounded-full bg-badge px-2 py-0.5">
-      <Text className="text-[13px] font-bold leading-[18px] text-badge-foreground">New</Text>
-    </View>
   );
 }
 

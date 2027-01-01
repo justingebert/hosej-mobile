@@ -1,7 +1,6 @@
 import { type Href, useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import { CHRISTMAS, Firework } from "@/components/groups/christmas";
 import {
   HOME_ROWS,
   HomeCard,
@@ -193,7 +192,6 @@ function MainCard({
       onPress={state.action === "start" ? undefined : openQuestion}
       accessible={false}
     >
-      {CHRISTMAS ? <Firework /> : null}
       <View className={HOME_ROWS.question}>
         {state.action === "start" ? (
           <StartButtons groupId={groupId} />
@@ -201,7 +199,7 @@ function MainCard({
           <>
             <View className="mb-3 min-h-[45px] justify-center">
               {answered.length > 0 ? (
-                <AvatarStack people={answered} label="Answered" hats={CHRISTMAS} />
+                <AvatarStack people={answered} label="Answered" />
               ) : (
                 <Text variant="secondary">Be the first</Text>
               )}
