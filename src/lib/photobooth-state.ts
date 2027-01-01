@@ -12,6 +12,14 @@ export function needsYou(photobooth: Photobooth, userId: string, now = Date.now(
   return isOpenNow(photobooth, now) && !photobooth.sentBy.includes(userId);
 }
 
+export type Side = "back" | "front";
+
+/** The camera that is on: the one you start with, then the other one. */
+export function nextCamera(taken: Record<Side, string | null>, first: Side): Side {
+  const second = first === "back" ? "front" : "back";
+  return taken[first] ? second : first;
+}
+
 /** How many of the people in the group today are in. */
 export function countIn(photobooth: Photobooth, members: { user: string }[]): number {
   return members.filter(({ user }) => photobooth.sentBy.includes(user)).length;

@@ -6,6 +6,7 @@ import {
   isNewFeature,
   lateLabel,
   needsYou,
+  nextCamera,
   photosInOrder,
   startedLabel,
 } from "./photobooth-state.ts";
@@ -53,6 +54,14 @@ test("yours comes first, the others stay in order", () => {
     photosInOrder(photos, "mia").map(({ userId }) => userId),
     ["mia", "ben", "lea", "tom"]
   );
+});
+
+test("takes the other camera second, whichever goes first", () => {
+  const none = { back: null, front: null };
+  assert.equal(nextCamera(none, "back"), "back");
+  assert.equal(nextCamera({ ...none, back: "a.jpg" }, "back"), "front");
+  assert.equal(nextCamera(none, "front"), "front");
+  assert.equal(nextCamera({ ...none, front: "b.jpg" }, "front"), "back");
 });
 
 test("is new until the snow is gone", () => {
