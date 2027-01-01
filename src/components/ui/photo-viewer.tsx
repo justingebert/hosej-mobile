@@ -15,7 +15,7 @@ import Toast from "react-native-toast-message";
 import { ScopedTheme } from "uniwind";
 import { HapticPressable } from "@/components/ui/haptic-pressable";
 import { Icon } from "@/components/ui/icon";
-import { Selfie } from "@/components/ui/selfie";
+import { PhotoWithSelfie } from "@/components/ui/selfie";
 import { Text } from "@/components/ui/text";
 import { toastConfig } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 export type ViewerPhoto = {
   id: string;
   uri: string;
-  /** A second photo in its corner. Both are then three to four. */
+  /** A second photo in its corner, tap it to see it big. Both are then three to four. */
   selfie?: string;
   /** What a screen reader calls it. */
   label?: string;
@@ -171,20 +171,13 @@ function Page({ photo, width, height }: { photo: ViewerPhoto; width: number; hei
         <View
           className="overflow-hidden rounded-[32px] bg-control"
           style={{ ...fitted(width - 12, height), borderCurve: "continuous" }}
-          accessible
-          accessibilityLabel={photo.label ?? "Photo"}
         >
-          <Image
-            source={{ uri: photo.uri, cacheKey: photo.id }}
-            style={{ flex: 1 }}
-            contentFit="cover"
-            transition={150}
+          <PhotoWithSelfie
+            uri={photo.uri}
+            selfie={photo.selfie}
+            cacheKey={photo.id}
+            label={photo.label ?? "Photo"}
             onError={() => setFailedUri(photo.uri)}
-          />
-          <Selfie
-            uri={photo.selfie}
-            cacheKey={`${photo.id}-selfie`}
-            className="left-3.5 top-3.5 w-[28%] rounded-[20px]"
           />
         </View>
       ) : (
