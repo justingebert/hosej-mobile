@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   countIn,
-  isNewFeature,
   lateLabel,
   needsYou,
   nextCamera,
@@ -62,9 +61,4 @@ test("takes the other camera second, whichever goes first", () => {
   assert.equal(nextCamera({ ...none, back: "a.jpg" }, "back"), "front");
   assert.equal(nextCamera(none, "front"), "front");
   assert.equal(nextCamera({ ...none, front: "b.jpg" }, "front"), "back");
-});
-
-test("is new until the snow is gone", () => {
-  assert.equal(isNewFeature(new Date(2027, 0, 6, 23, 59).getTime()), true);
-  assert.equal(isNewFeature(new Date(2027, 0, 7).getTime()), false);
 });

@@ -63,6 +63,3 @@ export function startedLabel(startedAt: string, now = new Date()): string {
 export function photosInOrder<P extends { userId: string }>(photos: P[], userId: string): P[] {
   return [...photos].sort((a, b) => Number(b.userId === userId) - Number(a.userId === userId));
 }
-
-/** The small "New" on the card: until the snow is gone, on 7 January 2027. */
-export const isNewFeature = (now = Date.now()) => now < new Date(2027, 0, 7).getTime();

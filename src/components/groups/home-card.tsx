@@ -8,8 +8,6 @@ import { Text } from "@/components/ui/text";
 
 type HomeCardProps = {
   title: string;
-  /** Next to the title. */
-  tag?: ReactNode;
   /** In the top right corner: how many are in, or when it was. */
   corner?: ReactNode;
   /** How much is new. The card's label or its button has to say it, too. */
@@ -27,7 +25,6 @@ type HomeCardProps = {
 /** Every card on a group's Home. No card changes its size or place when its state changes. */
 export function HomeCard({
   title,
-  tag,
   corner,
   news = 0,
   className,
@@ -38,12 +35,9 @@ export function HomeCard({
     <View className={className}>
       <Card size="small" className="grow gap-4 p-5" {...card}>
         <View className={HEADER}>
-          <View className="shrink flex-row items-center gap-2">
-            <Text variant="heading" numberOfLines={1} className="shrink">
-              {title}
-            </Text>
-            {tag}
-          </View>
+          <Text variant="heading" numberOfLines={1} className="shrink">
+            {title}
+          </Text>
           {corner}
         </View>
         {children}
