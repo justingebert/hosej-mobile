@@ -20,6 +20,11 @@
       },
       "channel": "development-device"
     },
+    "preview": {
+      "distribution": "internal",
+      "environment": "production",
+      "channel": "preview"
+    },
     "production": {
       "autoIncrement": true,
       "environment": "production",

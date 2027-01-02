@@ -29,6 +29,8 @@ npm run check      # types, lint and tests, the same as on GitHub
 ## Ship
 
 - JavaScript, styles and images: merge into `main`, get `main`, then `npm run update:production`.
+- Try an update first: `npm run update:preview`. It reaches only phones with a preview build
+  (`npx eas-cli@latest build -p ios --profile preview`), which takes the place of the app from TestFlight.
 - Native packages, `app.json`, icons: `npx eas-cli@latest build -p ios --profile production --submit`.
 
 ## Where things are
